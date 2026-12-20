@@ -133,7 +133,59 @@ make kernels                             # 本機 NVRTC sm_90 編譯
 
 ## 結果
 
-（Nest 執行後填入：execution ID、check 數、bench 表。）
+H200 SXM，`experiments/00.5-common/nest/`：
+
+| execution | commit | 結果 |
+| --- | --- | --- |
+| `7fae7b2e01f64a3e95a205e8e673c6b4` | 34e0875 | **全部通過**：`residual/streams` 16/16、`embedding/ngram` 15/15；ngram bench |
+| `62bd21a652594cd8b70a1e8170bac47f` | d25327b | streams 15/16（HF DeepSeek fixture 的 atol 1e-6 對 F32 太緊：F32 對 fp64 誤差到 8e-6；改為 2e-5 後通過）、ngram 15/15；streams 與 ngram bench |
+
+每個 host 的通過狀態（7fae7b2e）：
+
+| 項目 | qwen4 | deepseek | 其他 host |
+| --- | --- | --- | --- |
+| C016 | op 層 D=2048（T=64、8192）+ HF `Qwen4MoeTextGatedResidual` 組合前向/梯度 ✔ | op 層 D=5120（T=32、8192）+ HF mHC（Sinkhorn 20、HyperHead）前向/梯度 ✔ | — |
+| C018 | HF ids 逐位相同、16×128 gather/bwd（corpus/uniform/hot、T=2048/8192）✔ | 24×256 gather/bwd 同上 ✔（縮表；head 切法假設） | — |
+| C154 | ngram 與 streams 的 YAML packed 隔離 ✔，DocLayout = 訓練批次切法 ✔ | 同左 | 共用 DocLayout 與隔離工具已交付；attention、RoPE、conv、GDN、labels 的隔離 check 由各包自行呼叫 |
+
+### Bench：`residual/streams`（T=8192、R=4，μs / GB/s，62bd21a6）
+
+| 操作 | D=2048 F32 | D=2048 BF16 | D=4096 F32 | D=5120 F32 | D=5120 BF16 |
+| --- | --- | --- | --- | --- | --- |
+| read per-stream（deepseek pre） | 78 / 3867 | 50 / 3336 | 149 / 4063 | 184 / 4099 | 116 / 3620 |
+| read elementwise BF16 gate（qwen4） | 106 / 4104 | 76 / 3966 | 206 / 4232 | 256 / 4254 | 180 / 4200 |
+| read bwd per-stream（dx、dpre） | 173 / 3496 | 148 / 3184 | 331 / 3648 | 411 / 3671 | 349 / 3366 |
+| read bwd elementwise（dx、da） | 229 / 3810 | 206 / 3592 | 455 / 3839 | 565 / 3860 | 503 / 3669 |
+| write mix（deepseek post/comb） | 162 / 3533 | 106 / 2840 | 295 / 3874 | 361 / 3950 | 225 / 3354 |
+| write mix + stats + BF16 copy | 202 / 3493 | 145 / 3019 | 370 / 3808 | 454 / 3883 | 310 / 3518 |
+| write inject（qwen4 / Engram） | 150 / 3810 | 92 / 3286 | 281 / 4060 | 347 / 4111 | 206 / 3672 |
+| write bwd mix（dx、dcomb、dpost、dy） | 247 / 3674 | 257 / 2999 | 438 / 4138 | 541 / 4189 | 541 / 3570 |
+| write bwd inject（dinj、dy；dx = g） | 132 / 2788 | 132 / 2802 | 212 / 3484 | 254 / 3640 | 252 / 3657 |
+| expand | 86 / 3522 | 50 / 3345 | 166 / 3633 | 207 / 3643 | 117 / 3591 |
+
+都是記憶體頻寬受限，2.8–4.3 TB/s（H200 峰值 4.8）。寬度效應：同一 op 從 D=2048 到 4096/5120，F32 狀態的
+GB/s 提高 5–30%（D=2048 每個 token 的 block 只跑兩輪，歸約與排程開銷佔比較大）。`stats + copy` 多寫一份 BF16、
+省掉下一個子層再讀整個狀態（F32 D=5120 時讀一次狀態約 165 μs）。
+
+### Bench：`embedding/ngram`（縮小的本機表：每 head 1 000 003 列，BF16 表，F32 梯度；7fae7b2e）
+
+| 形狀 | T | id 模式 | 唯一列比 | 最熱列更新數 | gather μs | bwd dense μs（分塊 / 一 warp 一 id） | bwd sparse μs | 主機分組 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| qwen4 16×128（V=16.0M） | 2048 | corpus | 0.986 | 7 | 11.6 | 16.7 / 16.7 | 13.8 | 0.88 |
+| | 2048 | hot | 0.597 | 9829 | 11.5 | 28.1 / 1224 | 26.3 | 0.58 |
+| | 8192 | corpus | 0.970 | 23 | 31.8 | 87.0 / 87.0 | 63.7 | 3.86 |
+| | 8192 | uniform | 0.996 | 3 | 32.0 | 88.8 / 88.6 | 64.8 | 2.78 |
+| | 8192 | hot | 0.596 | 39417 | 30.4 | 89.8 / 9693 | 74.8 | 2.53 |
+| deepseek 24×256（V=24.0M） | 2048 | corpus | 0.986 | 7 | 24.5 | 50.3 / 49.7 | 32.2 | 1.02 |
+| | 2048 | hot | 0.598 | 14740 | 23.7 | 64.7 / 5332 | 54.7 | 0.90 |
+| | 8192 | corpus | 0.970 | 23 | 82.7 | 176.1 / 175.9 | 110.1 | 5.96 |
+| | 8192 | uniform | 0.994 | 3 | 82.8 | 179.7 / 179.6 | 112.0 | 4.42 |
+| | 8192 | hot | 0.596 | 59116 | 77.5 | 157.2 / 22246 | 116.5 | 3.93 |
+
+hash（contexts + ids）10–14 μs。最大的實測瓶頸是熱列反向：一個 warp 依序加完一個 id 時，deepseek T=8192 hot
+要 22.2 ms。改成分塊（64 個位置一塊）後 334 μs（62bd21a6），再把各塊部分和的合併從單一 warp 改成每個熱 id
+一個 16-warp block（固定順序）後 157 μs（7fae7b2e），比 uniform 還快（唯一列少）；整體快 141 倍，仍逐位可重現。
+主機分組（排序 196k 個 (id, p)）3–6 ms，單核；批次載入時與 GPU 重疊即可（11-bit LSD radix 實測不比 pdqsort 快）。
 
 ## 缺口（未驗證，不算通過）
 
