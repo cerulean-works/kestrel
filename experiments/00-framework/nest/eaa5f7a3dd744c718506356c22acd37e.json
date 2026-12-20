@@ -1,0 +1,49 @@
+{
+  "execution_id": "eaa5f7a3dd744c718506356c22acd37e",
+  "task": "parity",
+  "args": {
+    "config": "configs/tiny/base.yaml",
+    "set": [],
+    "steps": null,
+    "no_controls": false,
+    "candidates": "configs/tiny/unfused.yaml"
+  },
+  "experiment": "00-framework",
+  "idempotency_key": "kestrel-parity-8c20f08da139-4899d6a7a3",
+  "commit": "8c20f08da139e80d278f41a87ea92dfc69c85ed4",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 16,
+    "time": "1:30:00",
+    "memory": "128G"
+  },
+  "submitted_at": "2026-12-21T03:37:20+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:9dcb61daea7f778e95678b6dbd830a027fff997dcf70abe11843009bf4a53b87",
+    "bytes": 665606,
+    "archive_bytes": 191279
+  },
+  "status": {
+    "execution_id": "eaa5f7a3dd744c718506356c22acd37e",
+    "state": "RUNNING",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076348,
+    "slurm_state": "RUNNING",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "current",
+    "terminal": false,
+    "exit_code": null,
+    "exit_signal": null,
+    "outcome": null,
+    "build_log_tail": null,
+    "succeeded": false
+  },
+  "updated_at": "2026-12-21T03:37:54+08:00"
+}
