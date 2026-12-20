@@ -207,7 +207,8 @@ H200 bench（`c0a7559d`，中位數；TF/s 依上方 FLOPs 約定；naive 欄取
 | qwen35 packed YAML 文件 1×8192 | 332 (130) | 1506 (100) | — | — |
 
 演進（4×2048 前向+反向 µs，`b4d456d8` → `2c2f5dd3` → `2a40ea50` → `c0a7559d`）：qwen35
-2345+428 → 2241 → 2182 → 1944；nemotron — → 4212 → 4191 → 3221；gemma global — → 8443 → 6834
+2768 → 2241 → 2182 → 1944；maverick 3838 → 4171 → 4092 → 3965（D = 128 第一版較快，雙緩衝後
+略退，未追回）；nemotron — → 4212 → 4191 → 3221；gemma global — → 8443 → 6834
 → 5657；deepseek 12781 → 10803 → 8543 → 8364。頭組切分（`hs`）對照：nemotron base `hs=1` 4204 vs
 自動 `hs=8` 3221；qwen35 `hs=1` 2176 vs `hs=4` 1944；deepseek `hs=1` 8523 vs `hs=4` 8364。
 
@@ -217,6 +218,8 @@ H200 bench（`c0a7559d`，中位數；TF/s 依上方 FLOPs 約定；naive 欄取
   global 前向+反向的約 56%（4×2048：dK/dV 3191 µs、dQ ≈ 1.5 ms、前向 922 µs）。gemma global
   全 causal 的 flash 比 naive（物化 S、cuBLAS）慢 2.3–2.5 倍；deepseek（W=128）不受 naive 對照
   影響但 TF/s 低（56）。待改：D = 512 dK/dV 不重算的切法（例如 32 列 key tile × 4 欄組）。
+- deepseek（W=128、Hq=64、D=512）每個 query tile 只看 2–3 個 key tile，dQ（2.2 ms）與前向
+  （1.5 ms）受 Q/dO 載入與每 tile 固定成本限制，TF/s 低；未針對短滑窗另做 kernel。
 - qwen35（D = 256 全 causal）前向+反向仍比 naive 慢約 6–10%；主要在 dK/dV（4×2048：857 µs）與
   dQ（約 620 µs）。
 - 只支援 BF16 輸入；F32 模型設定用 `attention/naive`。
