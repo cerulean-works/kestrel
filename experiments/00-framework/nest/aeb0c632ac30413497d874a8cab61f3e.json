@@ -30,22 +30,22 @@
   },
   "status": {
     "execution_id": "aeb0c632ac30413497d874a8cab61f3e",
-    "state": "PREPARING",
-    "acknowledgement": "ACCEPTED",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
     "attempt": 1,
-    "slurm_job_id": null,
-    "slurm_state": null,
+    "slurm_job_id": 1076441,
+    "slurm_state": "COMPLETED",
     "platform": "default",
     "error_kind": null,
     "error_message": null,
     "cancel_requested": false,
-    "evidence": "recorded",
-    "terminal": false,
+    "evidence": "current",
+    "terminal": true,
     "exit_code": null,
     "exit_signal": null,
-    "outcome": null,
+    "outcome": "returned",
     "build_log_tail": null,
-    "succeeded": false
+    "succeeded": true
   },
-  "updated_at": "2026-12-21T04:09:53+08:00"
+  "updated_at": "2026-12-21T04:10:26+08:00"
 }
