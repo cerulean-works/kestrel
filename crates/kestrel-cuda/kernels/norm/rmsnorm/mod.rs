@@ -10,6 +10,15 @@
 //! Backward reads `dy` (dtype of `y`), `x`, `w`, `rstd` and writes or accumulates `dx`
 //! (F32) and `dw` (F32). No other state. The residual add before the norm is a separate
 //! op (`elementwise/residual_add`); `norm/add_rmsnorm` is the fused form.
+//!
+//! The 00.5 general form (every host model's weight semantics, eps, dtypes, BF16 cast order,
+//! grouped/strided rows, fused residual add) is in [`ex`] and re-exported here:
+//! [`forward_ex`], [`add_forward_ex`], [`backward_ex`], [`forward_general`],
+//! [`backward_general`], [`NormSpec`] presets. See `docs/common/dense-norm.md`.
+
+mod ex;
+pub mod golden;
+pub use ex::*;
 
 use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor};
 use crate::registry::{BenchArgs, BenchReport, CheckReport, OpEntry, rand_vec, time_iters};
@@ -22,8 +31,9 @@ pub const MODULE: KernelModule = KernelModule {
 
 pub const ENTRY: OpEntry = OpEntry {
     name: super::DIR,
-    summary: "RMSNorm y = w * x * rsqrt(mean(x^2)+eps); x F32 [rows,D], w F32 [D] -> y F32|BF16, saves rstd F32 [rows]",
-    modules: &[&MODULE],
+    summary: "RMSNorm y = w * x * rsqrt(mean(x^2)+eps); x F32 [rows,D], w F32 [D] -> y F32|BF16, saves rstd F32 [rows]; \
+              _ex: per-model (1+w)/w/none, eps, cast order, F32|BF16 x/y/dx, grouped+strided rows, fused add",
+    modules: &[&MODULE, &MODULE_EX],
     check: Some(check),
     bench: Some(bench),
 };
@@ -233,10 +243,21 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         r.compare("dw", &gpu.to_vec_f32(&gdw)?, &dw_ref, 1e-4, 1e-4);
         reports.push(r);
     }
+    reports.extend(ex::check_ex(gpu)?);
     Ok(reports)
 }
 
+/// Default: the 00.5 native sweep of the general kernel next to this kernel ([`bench_ex`]);
+/// `LEGACY=1` benchmarks only this kernel at `T`, `D`.
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
+    if args.get("LEGACY", 0) == 1 {
+        bench_legacy(gpu, args)
+    } else {
+        bench_ex(gpu, args)
+    }
+}
+
+fn bench_legacy(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let rows = args.get("T", 8192);
     let d = args.get("D", 2048);
     let dtype = args.dtype;
