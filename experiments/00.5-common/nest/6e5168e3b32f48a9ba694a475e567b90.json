@@ -1,0 +1,32 @@
+{
+  "execution_id": "6e5168e3b32f48a9ba694a475e567b90",
+  "task": "parity",
+  "args": {
+    "config": "configs/tiny/docs_flash.yaml",
+    "set": [],
+    "steps": null,
+    "no_controls": false,
+    "candidates": "",
+    "hf_reruns": 3,
+    "samples": 0,
+    "sample_config": ""
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-parity-ea7e21bf277c-96835f6259",
+  "commit": "ea7e21bf277ca1d30e379d83765ded5ae5612254",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 16,
+    "time": "1:30:00",
+    "memory": "128G"
+  },
+  "submitted_at": "2026-12-21T06:45:05+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:7388b0fe85043cfea1be7e50d42aeb1dae07fa351f91bc9c024331a31b4ade3e",
+    "bytes": 12019464,
+    "archive_bytes": 2192620
+  }
+}
