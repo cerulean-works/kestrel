@@ -160,8 +160,10 @@ __device__ __forceinline__ void zero(float (&x)[N][4]) {
 // ---------------------------------------------------------------------------------------
 // Forward. Grid (ceil(S/64), Hq, B * D/DO); 128 threads; each warp owns 16 query rows.
 // The output columns are split into D/DO chunks (DO = D except D = 512, where S = QK^T is
-// recomputed per 256-column half of O to keep the accumulator in registers).
-template <int D, int DO>
+// recomputed per 256-column half of O to keep the accumulator in registers). NB = 2
+// double-buffers the K/V tiles; NB = 1 overlaps the V load with Q K^T and the next K load
+// with softmax and P V.
+template <int D, int DO, int NB>
 __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                          const bf16_t* __restrict__ V, bf16_t* __restrict__ O,
                                          float* __restrict__ LSE, const int* __restrict__ doc_start,
@@ -170,8 +172,8 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
     constexpr int BM = 64, BN = 64, ST = D + 8, SV = DO + 8, NZ = D / DO;
     extern __shared__ __align__(16) unsigned char smem_raw[];
     bf16_t* sQ = (bf16_t*)smem_raw;
-    bf16_t* sK = sQ + BM * ST;
-    bf16_t* sV = sK + BN * ST;
+    bf16_t* sK = sQ + BM * ST;       // [NB][BN][ST]
+    bf16_t* sV = sK + NB * BN * ST;  // [NB][BN][SV]
 
     const int qt = gridDim.x - 1 - blockIdx.x;  // heavy (late) query tiles first
     const int h = blockIdx.y;
@@ -191,6 +193,7 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
 
     load_tile<BM, D, ST, 128>(sQ, gQ, D, S - q0);
     load_tile<BN, D, ST, 128>(sK, gK + (i64)kt0 * BN * D, D, S - kt0 * BN);
+    if (NB == 2) load_tile<BN, DO, SV, 128>(sV, gV + (i64)kt0 * BN * D, D, S - kt0 * BN);
     cp_commit();
 
     const int r0 = q0 + warp * 16 + g, r1 = r0 + 8;
@@ -207,16 +210,31 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
 
     for (int kt = kt0; kt <= kt1; ++kt) {
         const int n0 = kt * BN;
-        load_tile<BN, DO, SV, 128>(sV, gV + (i64)n0 * D, D, S - n0);
-        cp_commit();
-        cp_wait<1>();
-        __syncthreads();
+        const int buf = NB == 2 ? ((kt - kt0) & 1) : 0;
+        const bf16_t* cK = sK + buf * BN * ST;
+        const bf16_t* cV = sV + buf * BN * SV;
+        if (NB == 2) {
+            if (kt < kt1) {
+                load_tile<BN, D, ST, 128>(sK + (buf ^ 1) * BN * ST, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+                load_tile<BN, DO, SV, 128>(sV + (buf ^ 1) * BN * SV, gV + (i64)(n0 + BN) * D, D, S - n0 - BN);
+            }
+            cp_commit();
+            cp_wait<1>();
+            __syncthreads();
+        } else {
+            load_tile<BN, DO, SV, 128>(sV, gV + (i64)n0 * D, D, S - n0);
+            cp_commit();
+            cp_wait<1>();
+            __syncthreads();
+        }
         float s[BN / 8][4];
         zero(s);
-        gemm_nk<D, BN / 8, ST, ST>(s, sQ, warp * 16, sK, lane);
-        __syncthreads();
-        if (kt < kt1) load_tile<BN, D, ST, 128>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
-        cp_commit();
+        gemm_nk<D, BN / 8, ST, ST>(s, sQ, warp * 16, cK, lane);
+        if (NB == 1) {
+            __syncthreads();
+            if (kt < kt1) load_tile<BN, D, ST, 128>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+            cp_commit();
+        }
 
         const bool full = (n0 + BN - 1 <= q0) && (n0 >= lo_max);
         float mx0 = NEG_INF, mx1 = NEG_INF;
@@ -263,9 +281,11 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
             acc[d][2] *= al1;
             acc[d][3] *= al1;
         }
-        cp_wait<1>();
-        __syncthreads();
-        gemm_pk<BN / 8, DO / 8, SV>(acc, s, sV, 0, lane);
+        if (NB == 1) {
+            cp_wait<1>();
+            __syncthreads();
+        }
+        gemm_pk<BN / 8, DO / 8, SV>(acc, s, cV, 0, lane);
         __syncthreads();
     }
     l0 += __shfl_xor_sync(0xffffffffu, l0, 1);
@@ -323,7 +343,7 @@ __device__ __forceinline__ void dot_impl(const bf16_t* __restrict__ O, const bf1
 // ---------------------------------------------------------------------------------------
 // dQ. Grid (ceil(S/64), Hq, B * D/DC); 128 threads; each warp owns 16 query rows and
 // recomputes P from the saved LSE: dS = P (dO V^T - Di), dQ = scale * dS K.
-template <int D, int DC, int BN>
+template <int D, int DC, int BN, int NB>
 __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                         const bf16_t* __restrict__ V, const bf16_t* __restrict__ dO,
                                         const float* __restrict__ LSE, const float* __restrict__ Di,
@@ -333,8 +353,8 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
     extern __shared__ __align__(16) unsigned char smem_raw[];
     bf16_t* sQ = (bf16_t*)smem_raw;
     bf16_t* sdO = sQ + BM * ST;
-    bf16_t* sK = sdO + BM * ST;
-    bf16_t* sV = sK + BN * ST;
+    bf16_t* sK = sdO + BM * ST;      // [NB][BN][ST]
+    bf16_t* sV = sK + NB * BN * ST;  // [NB][BN][ST]
 
     const int qt = gridDim.x - 1 - blockIdx.x;
     const int h = blockIdx.y;
@@ -354,6 +374,7 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
     load_tile<BM, D, ST, 128>(sdO, dO + ((i64)b * S + q0) * ostride + h * D, ostride, S - q0);
     const int kt0 = lo_min / BN, kt1 = qlast / BN;
     load_tile<BN, D, ST, 128>(sK, gK + (i64)kt0 * BN * D, D, S - kt0 * BN);
+    if (NB == 2) load_tile<BN, D, ST, 128>(sV, gV + (i64)kt0 * BN * D, D, S - kt0 * BN);
     cp_commit();
 
     const int r0 = q0 + warp * 16 + g, r1 = r0 + 8;
@@ -369,13 +390,23 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
 
     for (int kt = kt0; kt <= kt1; ++kt) {
         const int n0 = kt * BN;
-        load_tile<BN, D, ST, 128>(sV, gV + (i64)n0 * D, D, S - n0);
+        const int buf = NB == 2 ? ((kt - kt0) & 1) : 0;
+        const bf16_t* cK = sK + buf * BN * ST;
+        const bf16_t* cV = sV + buf * BN * ST;
+        if (NB == 2) {
+            if (kt < kt1) {
+                load_tile<BN, D, ST, 128>(sK + (buf ^ 1) * BN * ST, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+                load_tile<BN, D, ST, 128>(sV + (buf ^ 1) * BN * ST, gV + (i64)(n0 + BN) * D, D, S - n0 - BN);
+            }
+        } else {
+            load_tile<BN, D, ST, 128>(sV, gV + (i64)n0 * D, D, S - n0);
+        }
         cp_commit();
         cp_wait<1>();
         __syncthreads();
         float s[BN / 8][4];
         zero(s);
-        gemm_nk<D, BN / 8, ST, ST>(s, sQ, warp * 16, sK, lane);
+        gemm_nk<D, BN / 8, ST, ST>(s, sQ, warp * 16, cK, lane);
         const bool full = (n0 + BN - 1 <= q0) && (n0 >= lo_max);
 #pragma unroll
         for (int j = 0; j < BN / 8; ++j) {
@@ -390,11 +421,13 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
                 s[j][e] = v;
             }
         }
-        cp_wait<0>();
-        __syncthreads();
+        if (NB == 1) {
+            cp_wait<0>();
+            __syncthreads();
+        }
         float dp[BN / 8][4];
         zero(dp);
-        gemm_nk<D, BN / 8, ST, ST>(dp, sdO, warp * 16, sV, lane);
+        gemm_nk<D, BN / 8, ST, ST>(dp, sdO, warp * 16, cV, lane);
 #pragma unroll
         for (int j = 0; j < BN / 8; ++j) {
             s[j][0] *= dp[j][0] - di0;
@@ -402,10 +435,12 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
             s[j][2] *= dp[j][2] - di1;
             s[j][3] *= dp[j][3] - di1;
         }
-        gemm_pk<BN / 8, DC / 8, ST>(acc, s, sK, z * DC, lane);
+        gemm_pk<BN / 8, DC / 8, ST>(acc, s, cK, z * DC, lane);
         __syncthreads();
-        if (kt < kt1) load_tile<BN, D, ST, 128>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
-        cp_commit();
+        if (NB == 1) {
+            if (kt < kt1) load_tile<BN, D, ST, 128>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+            cp_commit();
+        }
     }
     bf16_t* d0 = dQ + (((i64)b * Hq + h) * S + r0) * D + z * DC;
     bf16_t* d1 = d0 + 8 * D;

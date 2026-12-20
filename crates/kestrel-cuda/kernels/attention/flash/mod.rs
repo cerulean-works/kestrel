@@ -139,7 +139,10 @@ struct Plan {
     fwd_dc: usize,
     dq_dc: usize,
     dkv_dc: usize,
-    /// Key tile of dQ; column warps, query tile and Q/dO buffers of dK/dV.
+    /// K/V buffers of forward and dQ; key tile of dQ; column warps, query tile and Q/dO
+    /// buffers of dK/dV.
+    fwd_nb: usize,
+    dq_nb: usize,
     dq_bn: usize,
     dkv_wc: usize,
     dkv_bq: usize,
@@ -158,24 +161,25 @@ fn plan(dh: usize) -> Plan {
             }
         };
     }
-    let (names, fwd_dc, dq_dc, dq_bn, dkv_dc, dkv_wc, dkv_bq, dkv_nb) = match dh {
-        64 => (names!(64), 64, 64, 64, 64, 1, 64, 2),
-        96 => (names!(96), 96, 96, 64, 96, 1, 64, 2),
-        128 => (names!(128), 128, 128, 64, 128, 1, 64, 2),
-        256 => (names!(256), 256, 256, 32, 256, 2, 64, 2),
-        512 => (names!(512), 256, 256, 32, 256, 2, 32, 1),
+    #[rustfmt::skip]
+    let (names, fwd_dc, fwd_nb, dq_dc, dq_bn, dq_nb, dkv_dc, dkv_wc, dkv_bq, dkv_nb) = match dh {
+        64 => (names!(64), 64, 2, 64, 64, 2, 64, 1, 64, 2),
+        96 => (names!(96), 96, 2, 96, 64, 2, 96, 1, 64, 2),
+        128 => (names!(128), 128, 2, 128, 64, 2, 128, 1, 64, 2),
+        256 => (names!(256), 256, 1, 256, 32, 1, 256, 2, 64, 2),
+        512 => (names!(512), 256, 1, 256, 32, 1, 256, 2, 32, 1),
         _ => panic!("attention/flash: head dim {dh} not supported (supported: {HEAD_DIMS:?})"),
     };
-    Plan { names, fwd_dc, dq_dc, dkv_dc, dq_bn, dkv_wc, dkv_bq, dkv_nb }
+    Plan { names, fwd_dc, dq_dc, dkv_dc, fwd_nb, dq_nb, dq_bn, dkv_wc, dkv_bq, dkv_nb }
 }
 
 impl Plan {
     fn fwd_smem(&self, dh: usize) -> u32 {
         let st = dh + 8;
-        ((64 * st + 64 * st + 64 * (self.fwd_dc + 8)) * 2) as u32
+        ((64 * st + self.fwd_nb * 64 * (st + self.fwd_dc + 8)) * 2) as u32
     }
     fn dq_smem(&self, dh: usize) -> u32 {
-        ((2 * 64 + 2 * self.dq_bn) * (dh + 8) * 2) as u32
+        ((2 * 64 + self.dq_nb * 2 * self.dq_bn) * (dh + 8) * 2) as u32
     }
     fn dkv_smem(&self, dh: usize) -> u32 {
         let (bq, nb) = (self.dkv_bq, self.dkv_nb);
