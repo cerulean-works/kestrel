@@ -1,0 +1,9 @@
+[kestrel-smoke 02:45:14] node: {'hostname': '25a-hgpn001', 'python': '3.14.10', 'machine': 'x86_64', 'slurm_job_id': None, 'slurm_partition': None, 'cuda_visible_devices': '0', 'nvidia_smi': ['NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:BA:00.0'], 'nvidia_smi_banner': 'NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0'}
+[kestrel-smoke 02:45:37] python stack: {'torch': '2.16.0+cu132', 'torch_cuda': '13.2', 'torch_cuda_available': True, 'torch_device': 'NVIDIA H200', 'torch_capability': '9.0', 'torch_bf16_supported': True, 'torch_bf16_matmul_max_rel_err': 0.0032166505698114634, 'transformers': '5.27.1', 'accelerate': '1.16.0', 'trainer_import': 'transformers.trainer.Trainer', 'training_arguments_import': 'TrainingArguments'}
+[kestrel-smoke 02:45:39] toolchain: {'cuda_home': '/workspace/environments/f16b925252a1a7f2d84ed92c53de6801a94e5a47304d3e53c8c2f23d7bd2c2a4/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13', 'nvcc': 'Cuda compilation tools, release 13.2, V13.2.86', 'host_cxx': None, 'cc': None, 'cuda_arch': '90', 'linker': '/work/u9216411/nest-release/home/.cache/kestrel/zig-cc-x86_64', 'rustc': 'rustc 1.100.1 (20ddd0171 2026-11-25)', 'cargo': 'cargo 1.100.1 (3acc79c0c 2026-11-05)', 'rust_source': 'rustup-cache'}
+[kestrel-smoke 02:45:39] nvcc path: blocked
+[kestrel-smoke 02:45:39] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli  (CARGO_TARGET_DIR=/tmp/kestrel-target-kbytafht)
+[kestrel-smoke 02:45:54] built in 15.4s
+[kestrel-smoke 02:45:55] $ kestrel smoke --require-cuda --n 16777216 --backend nvrtc -> exit 0
+[kestrel-smoke 02:45:55] nvrtc path: pass
+[kestrel-smoke 02:45:55] checks: {'gpu_is_h200': True, 'kernel_matches_cpu': True, 'trainer_imports': True, 'torch_sees_gpu': True} passed=True

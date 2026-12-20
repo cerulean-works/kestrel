@@ -1,0 +1,133 @@
+{
+  "execution_id": "0f140c61ad8642b7b3dd2e46bb5e7654",
+  "task": "bootstrap-smoke",
+  "idempotency_key": "kestrel-bootstrap-smoke-30a29e94faf0-n16777216",
+  "commit": "30a29e94faf0fe1df2f0d6cd8360893d3072ab6c",
+  "dirty": false,
+  "n": 16777216,
+  "submitted_at": "2026-12-21T02:42:47+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:3a1797194103fa5aa42176e18c4b54df4a88d49b5d3935f383f0ffe04c251fa4",
+    "bytes": 285522,
+    "archive_bytes": 89978
+  },
+  "status": {
+    "execution_id": "0f140c61ad8642b7b3dd2e46bb5e7654",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076207,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T02:46:00+08:00",
+  "finished_at": "2026-12-21T02:47:01+08:00",
+  "result": {
+    "commit": "30a29e94faf0fe1df2f0d6cd8360893d3072ab6c",
+    "n": 16777216,
+    "source_root": "/workspace/jobs/0f140c61ad8642b7b3dd2e46bb5e7654/attempts/1/source",
+    "node": {
+      "hostname": "25a-hgpn001",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:BA:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "python_stack": {
+      "torch": "2.16.0+cu132",
+      "torch_cuda": "13.2",
+      "torch_cuda_available": true,
+      "torch_device": "NVIDIA H200",
+      "torch_capability": "9.0",
+      "torch_bf16_supported": true,
+      "torch_bf16_matmul_max_rel_err": 0.0032166505698114634,
+      "transformers": "5.27.1",
+      "accelerate": "1.16.0",
+      "trainer_import": "transformers.trainer.Trainer",
+      "training_arguments_import": "TrainingArguments"
+    },
+    "toolchain": {
+      "cuda_home": "/workspace/environments/f16b925252a1a7f2d84ed92c53de6801a94e5a47304d3e53c8c2f23d7bd2c2a4/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13",
+      "nvcc": "Cuda compilation tools, release 13.2, V13.2.86",
+      "host_cxx": null,
+      "cc": null,
+      "cuda_arch": "90",
+      "linker": "/work/u9216411/nest-release/home/.cache/kestrel/zig-cc-x86_64",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "rust_source": "rustup-cache"
+    },
+    "nvcc_path": {
+      "status": "blocked",
+      "reason": "no host C++ compiler (g++) in the runtime image; nvcc needs one"
+    },
+    "nvrtc_path": {
+      "status": "pass",
+      "exit_code": 0,
+      "args": [
+        "smoke",
+        "--require-cuda",
+        "--n",
+        "16777216",
+        "--backend",
+        "nvrtc"
+      ],
+      "result": {
+        "backend": "nvrtc",
+        "n": 16777216,
+        "seed": 24301,
+        "build": {
+          "version": "0.1.0",
+          "cuda": false,
+          "cuda_arch": "",
+          "nvcc_version": "",
+          "cuda_home": ""
+        },
+        "nvrtc_version": "13.2",
+        "compile_target": "sm_90",
+        "compile_ms": 51.79,
+        "device": {
+          "name": "NVIDIA H200",
+          "device_count": 1,
+          "device": 0,
+          "compute_capability": "9.0",
+          "multiprocessors": 132,
+          "total_global_mem": 150109880320,
+          "driver_api_version": 13000,
+          "runtime_version": 13020
+        },
+        "kernel_ms": 0.1063,
+        "max_abs_err": 0.0,
+        "mismatches": 0,
+        "first_mismatch": null,
+        "status": "pass",
+        "checksum_cpu": 4571.6348168849945
+      }
+    },
+    "build_log_tail": "$ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli\n   Compiling kestrel-cuda v0.1.0 (/workspace/jobs/0f140c61ad8642b7b3dd2e46bb5e7654/attempts/1/source/crates/kestrel-cuda)\n   Compiling kestrel-cli v0.1.0 (/workspace/jobs/0f140c61ad8642b7b3dd2e46bb5e7654/attempts/1/source/crates/kestrel-cli)\nwarning: linker stderr: ignoring deprecated linker optimization setting \"1\"\n  |\n  = note: `#[warn(linker_messages)]` on by default\n\nwarning: `kestrel-cli` (bin \"kestrel\") generated 1 warning\n    Finished `release` profile [optimized + debuginfo] target(s) in 15.32s\n",
+    "checks": {
+      "gpu_is_h200": true,
+      "kernel_matches_cpu": true,
+      "trainer_imports": true,
+      "torch_sees_gpu": true
+    },
+    "passed": true
+  }
+}
