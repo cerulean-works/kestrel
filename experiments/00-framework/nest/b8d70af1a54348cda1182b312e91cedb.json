@@ -1,0 +1,30 @@
+{
+  "execution_id": "b8d70af1a54348cda1182b312e91cedb",
+  "task": "ops",
+  "args": {
+    "ops": [],
+    "bench": [
+      "embedding/lookup"
+    ],
+    "dtype": "bf16",
+    "iters": 50,
+    "no_check": false
+  },
+  "experiment": "00-framework",
+  "idempotency_key": "kestrel-ops-5095c83a16f8-7202f86c9b-r1",
+  "commit": "5095c83a16f8ff276483404a32edbdbf165f7b91",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T03:43:34+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:21764a045cd57560ebd1e46990cb446f671336edae4de6670eeebe76c65a40bf",
+    "bytes": 860368,
+    "archive_bytes": 222987
+  }
+}

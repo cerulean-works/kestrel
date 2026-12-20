@@ -127,3 +127,56 @@ def compare(
         "scalars": scalars,
         "worst": worst,
     }
+
+
+def spread(
+    w0_dir: str | Path,
+    ref: str | Path,
+    hf_runs: dict[str, Path],
+    rust_runs: dict[str, Path],
+    ref_scalars: dict,
+    hf_scalars: dict[str, dict],
+    rust_scalars: dict[str, dict],
+) -> dict:
+    """
+    Deviation from the FP32 reference of every HF BF16 run and every Rust run, per
+    tensor and per scalar series. `overall[q]` is the median over tensors of
+    mean(Rust e) / mean(HF e): about 1 when Rust is as accurate as HF BF16, and
+    systematically above 1 when it is not. `flagged` lists the tensors whose Rust
+    mean exceeds 1.25 x the HF mean, with every sample.
+    """
+    w0 = tensors.load(w0_dir)
+    overall: dict = {}
+    flagged: list = []
+    for q in QUANTITIES:
+        R = _quantity(Path(ref), w0, q)
+        H = {n: _quantity(Path(d), w0, q) for n, d in hf_runs.items()}
+        X = {n: _quantity(Path(d), w0, q) for n, d in rust_runs.items()}
+        ratios = []
+        for name in R:
+            eh = [_rel(h[name], R[name]) for h in H.values()]
+            ex = [_rel(x[name], R[name]) for x in X.values()]
+            mh, mx = float(np.mean(eh)), float(np.mean(ex))
+            ratio = mx / mh if mh > 0 else float("inf") if mx > 0 else 1.0
+            ratios.append(ratio)
+            if ratio > 1.25:
+                flagged.append(
+                    {"quantity": q, "tensor": name, "ratio": ratio, "hf": eh, "rust": ex}
+                )
+        overall[q] = {
+            "median_ratio": float(np.median(ratios)),
+            "max_ratio": float(np.max(ratios)),
+            "n": len(ratios),
+        }
+    for key in ("loss", "grad_norm"):
+        r = np.asarray(ref_scalars[key], dtype=np.float64)
+        dh = [float(np.abs(np.asarray(v[key]) - r).max()) for v in hf_scalars.values()]
+        dx = [float(np.abs(np.asarray(v[key]) - r).max()) for v in rust_scalars.values()]
+        overall[key] = {"hf": dh, "rust": dx, "ratio": float(np.mean(dx) / np.mean(dh))}
+    flagged.sort(key=lambda f: -f["ratio"])
+    return {
+        "hf_runs": list(hf_runs),
+        "rust_runs": list(rust_runs),
+        "overall": overall,
+        "flagged": flagged[:20],
+    }

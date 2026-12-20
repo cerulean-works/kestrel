@@ -2,11 +2,16 @@
 50-update numerical parity on one GPU (the acceptance check of 00):
 
 1. data and initial weights from Rust (`kestrel data synth`, `kestrel init`);
-2. HF FP32 (reference, TF32 off), HF BF16 (tolerance scale) and HF BF16 with eager
-   attention (calibration rerun), all through `transformers.Trainer`;
+2. HF FP32 (reference, TF32 off), HF BF16 (tolerance scale), `--hf-reruns` more HF
+   BF16 runs and HF BF16 with eager attention (calibration), all through
+   `transformers.Trainer`;
 3. Rust BF16 with dumps (`kestrel train --dump`), plus negative controls
    (`--fault skip-update:N`, `--fault drop-row:N`) that must fail;
-4. `kestrel.parity.compare` for each candidate.
+4. `kestrel.parity.compare` for each candidate, strict (one HF BF16 run sets the
+   tolerance) and calibrated (largest deviation over all HF BF16 runs);
+5. spread: per tensor, the deviations of every HF BF16 run and of `--samples` extra
+   Rust runs of `--sample-config` (a valid but non-reproducible Rust variant), so a
+   failure can be told apart from sampling noise.
 """
 
 from __future__ import annotations
@@ -25,6 +30,9 @@ def add_arguments(p) -> None:
     p.add_argument("--steps", type=int, help="updates compared (default: train.steps)")
     p.add_argument("--no-controls", action="store_true", help="skip the negative controls")
     p.add_argument("--candidates", default="", help="extra Rust configs to compare (comma list)")
+    p.add_argument("--hf-reruns", type=int, default=3, help="extra HF BF16 sdpa runs")
+    p.add_argument("--samples", type=int, default=0, help="Rust runs of --sample-config")
+    p.add_argument("--sample-config", default="", help="Rust config sampled for the spread")
 
 
 def _config(path: Path, sets: list[str]) -> dict:
@@ -130,12 +138,15 @@ def run(args: dict) -> dict:
 
     # 2. HF references.
     hf = {}
-    for name, prec, attn in (
+    reruns = [
+        (f"hf_bf16_r{k}", "bf16", "sdpa") for k in range(1, int(args.get("hf_reruns", 3)) + 1)
+    ]
+    for name, prec, attn in [
         ("hf_fp32", "fp32", "sdpa"),
         ("hf_bf16", "bf16", "sdpa"),
-        ("hf_bf16_rerun", "bf16", "sdpa"),
+        *reruns,
         ("hf_bf16_eager", "bf16", "eager"),
-    ):
+    ]:
         log(f"HF {name}")
         hf[name] = run_hf(
             cfg["model"],
@@ -194,11 +205,15 @@ def run(args: dict) -> dict:
     if not args.get("no_controls"):
         controls["skip-update:25"] = rust("ctl_skip", args["config"], ["--fault", "skip-update:25"])
         controls["drop-row:10"] = rust("ctl_drop", args["config"], ["--fault", "drop-row:10"])
+    samples = {}
+    if args.get("sample_config"):
+        for k in range(int(args.get("samples") or 0)):
+            samples[f"sample{k + 1}"] = rust(f"sample{k + 1}", args["sample_config"], [])
 
     # 4. Compare. Strict: the tolerance comes from hf_bf16 alone. Calibrated: the
     # largest deviation over the HF BF16 runs (rerun, eager attention).
     ref_dir = work / "hf_fp32"
-    tol_names = ["hf_bf16", "hf_bf16_rerun", "hf_bf16_eager"]
+    tol_names = ["hf_bf16", *[n for n, _, _ in reruns], "hf_bf16_eager"]
     tol_dirs = [work / n for n in tol_names]
     ref_sc, tol_sc = hf["hf_fp32"], [hf[n] for n in tol_names]
     out["rust_scalars"] = {}
@@ -211,7 +226,7 @@ def run(args: dict) -> dict:
         results[name]["run"].pop("config", None)
         results[name]["run"].pop("profile", None)
     # HF BF16 variants scored against the strict bound: how noisy the bound itself is.
-    for n in ("hf_bf16_rerun", "hf_bf16_eager"):
+    for n in tol_names[1:]:
         results[f"calibration:{n}"] = parity.compare(
             init, ref_dir, tol_dirs[:1], work / n, ref_sc, tol_sc[:1], hf[n]
         )
@@ -231,9 +246,22 @@ def run(args: dict) -> dict:
         "candidates_pass_strict": all(results[n]["ok"] for n in cands),
         "candidates_pass_calibrated": all(results[n]["ok_calibrated"] for n in cands),
         "controls_caught": controls_caught,
-        "hf_bf16_rerun_pass_strict": results["calibration:hf_bf16_rerun"]["ok"],
-        "hf_bf16_eager_pass_strict": results["calibration:hf_bf16_eager"]["ok"],
+        "hf_bf16_variants_pass_strict": {
+            n: results[f"calibration:{n}"]["ok"] for n in tol_names[1:]
+        },
     }
+    out["spread"] = parity.spread(
+        init,
+        ref_dir,
+        {n: work / n for n in tol_names},
+        {"rust_bf16": cands["rust_bf16"] / "dump", **{k: v / "dump" for k, v in samples.items()}},
+        ref_sc,
+        dict(zip(tol_names, tol_sc, strict=True)),
+        {
+            "rust_bf16": out["rust_scalars"]["rust_bf16"],
+            **{k: _rust_scalars(v) for k, v in samples.items()},
+        },
+    )
     out["ok"] = out["verdict"]["candidates_pass_calibrated"] and (controls_caught or not controls)
     return out
 
@@ -290,6 +318,10 @@ def summary(result: dict) -> dict:
         "fusion_w_final": {
             k: {kk: v[kk] for kk in ("ok", "identical", "total")}
             for k, v in r.get("fusion_w_final", {}).items()
+        },
+        "spread": {
+            "overall": r.get("spread", {}).get("overall"),
+            "flagged": r.get("spread", {}).get("flagged"),
         },
     }
 
