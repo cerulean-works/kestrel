@@ -1,0 +1,4 @@
+# Packed documents (docs.yaml) with attention/flash.
+extends: docs.yaml
+model_config:
+  attention: flash
