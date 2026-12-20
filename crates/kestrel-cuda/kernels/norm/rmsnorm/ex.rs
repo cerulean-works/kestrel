@@ -365,10 +365,18 @@ pub fn backward_general(
     let sms = gpu.info().multiprocessors.max(1) as usize;
     let (k, v) = kind(g.group);
     let (blocks, threads) = match k {
-        Kind::Warp => (count.div_ceil(NX_WARPS).clamp(1, sms * 4), (32 * NX_WARPS) as u32),
+        // Resident blocks: the 1–2-chunk variants use <= ~60 registers, so an SM holds up to
+        // 2048 of their threads; the 4-chunk ones (~96 registers) about 640. More blocks than
+        // fit only lengthen the dw partial buffer. (Nest 5316a0c5: with 1024 threads/SM the
+        // BF16 backward was latency-bound, same time as the F32 one with 1.7x the bytes.)
+        Kind::Warp => {
+            let per_sm = if v <= 2 { 8 } else { 4 };
+            (count.div_ceil(NX_WARPS).clamp(1, sms * per_sm), (32 * NX_WARPS) as u32)
+        }
         Kind::Block => {
             let t = block_threads(g.group, v);
-            (count.clamp(1, sms * (1024 / t as usize).max(1)), t)
+            let threads_per_sm = if v == 1 { 2048 } else { 1024 };
+            (count.clamp(1, sms * (threads_per_sm / t as usize).max(1)), t)
         }
         Kind::Big => (count.clamp(1, sms * 2), 1024),
     };
