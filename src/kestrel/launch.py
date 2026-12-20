@@ -59,17 +59,31 @@ def h200_smoke(n: int = smoke.DEFAULT_N, commit: str | None = None) -> dict:
 
 
 def git_commit() -> tuple[str, bool]:
-    """HEAD of the checkout and whether the work tree differs from it."""
+    """HEAD of the checkout and whether the sources differ from it (records under
+    `experiments/` do not count: writing them must not make the next run "dirty")."""
     root = repo_root()
     sha = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
     ).stdout.strip()
-    dirty = bool(
-        subprocess.run(
-            ["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True
-        ).stdout.strip()
-    )
-    return sha, dirty
+    status = subprocess.run(
+        ["git", "status", "--porcelain", "--", ".", ":(exclude)experiments"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return sha, bool(status)
+
+
+def _retry(fn, *args, **kwargs):
+    """Calls a Nest API, waiting out the controller's per-account rate limit."""
+    for attempt in range(8):
+        try:
+            return fn(*args, **kwargs)
+        except nest.errors.ControllerRefusalError as exc:
+            if "Too many calls" not in str(exc) or attempt == 7:
+                raise
+            time.sleep(2 + 2 * attempt)
+    raise AssertionError("unreachable")
 
 
 def source_manifest() -> dict:
@@ -160,8 +174,8 @@ def submit_task(
         **(resources or {}),
     }
     remote = nest.remote(**res)(run_task)
-    existing = nest.Execution.find(key)
-    job = existing or remote.submit_with_key(key, task, args, commit=sha)
+    existing = _retry(nest.Execution.find, key)
+    job = existing or _retry(remote.submit_with_key, key, task, args, commit=sha)
     experiment = (
         mod.experiment(args)
         if hasattr(mod, "experiment")
@@ -193,7 +207,7 @@ def wait(execution_id: str) -> int:
     job = nest.Execution.attach(execution_id)
     last = None
     while True:
-        status = job.status()
+        status = _retry(job.status)
         line = (status.state, status.slurm_job_id, status.slurm_state)
         if line != last:
             print(
