@@ -59,6 +59,30 @@ pub struct Report {
     /// Host cost of the framework's per-launch steps measured alone, ns per call:
     /// function lookup, argument building, profiler hooks (off), shape checks.
     pub host_ns: Vec<(&'static str, f64)>,
+    /// Whole host path per launch with a stub `cuLaunchKernel` (no GPU work, no
+    /// driver time): direct, framework, and framework − direct over interleaved rounds.
+    pub host_direct_ns: Interval,
+    pub host_framework_ns: Interval,
+    pub host_diff_ns: Interval,
+}
+
+#[allow(clippy::too_many_arguments)]
+unsafe extern "C" fn stub_launch(
+    _f: crate::driver::CuFunction,
+    _gx: std::ffi::c_uint,
+    _gy: std::ffi::c_uint,
+    _gz: std::ffi::c_uint,
+    _bx: std::ffi::c_uint,
+    _by: std::ffi::c_uint,
+    _bz: std::ffi::c_uint,
+    _smem: std::ffi::c_uint,
+    _stream: crate::driver::CuStream,
+    params: *mut *mut std::ffi::c_void,
+    _extra: *mut *mut std::ffi::c_void,
+) -> crate::driver::CuResult {
+    // Read the first parameter like the driver would, so the arguments stay live.
+    std::hint::black_box(unsafe { *params });
+    0
 }
 
 /// Mean host time of `f` in ns over `iters` calls (no GPU work).
@@ -268,7 +292,32 @@ pub fn run(gpu: &Gpu, cfg: &Config) -> Result<Report> {
             }),
         ),
     ];
+    // Whole host path with the driver's launch replaced by a stub.
+    let real = gpu.api();
+    let mut stub = *real;
+    stub.launch = stub_launch;
+    let stub: &'static crate::driver::DriverApi = Box::leak(Box::new(stub));
+    let prev = gpu.swap_api(stub);
+    let (mut hd, mut hf, mut hdiff) = (Vec::new(), Vec::new(), Vec::new());
+    for round in 0..cfg.rounds.max(10) {
+        let mut d = || host_ns(iters, || direct.launch(gpu));
+        let f = || host_ns(iters, || framework(&out_fw));
+        let (a, b) = if round % 2 == 0 {
+            let a = d();
+            (a, f())
+        } else {
+            let b = f();
+            (d(), b)
+        };
+        hd.push(a);
+        hf.push(b);
+        hdiff.push(b - a);
+    }
+    gpu.swap_api(prev);
     Ok(Report {
+        host_direct_ns: interval(&hd),
+        host_framework_ns: interval(&hf),
+        host_diff_ns: interval(&hdiff),
         host_ns: host,
         n,
         launches_per_trial: l,

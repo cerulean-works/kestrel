@@ -89,6 +89,7 @@ unsafe impl Sync for Library {}
 macro_rules! dyn_api {
     ($vis:vis struct $name:ident { $($field:ident = [$($sym:literal),+] : fn($($arg:ty),*) -> $ret:ty;)* }) => {
         #[allow(non_snake_case, dead_code)]
+        #[derive(Clone, Copy)]
         $vis struct $name {
             $(pub(crate) $field: unsafe extern "C" fn($($arg),*) -> $ret,)*
         }

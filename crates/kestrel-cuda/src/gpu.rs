@@ -250,7 +250,9 @@ struct Profiler {
 }
 
 struct Inner {
-    api: &'static DriverApi,
+    /// Swappable only so the overhead benchmark can time the host path against a
+    /// stub `cuLaunchKernel` ([`Gpu::swap_api`]).
+    api: Cell<&'static DriverApi>,
     device: CuDevice,
     ctx: CuContext,
     stream: CuStream,
@@ -278,28 +280,29 @@ struct Inner {
 
 impl Drop for Inner {
     fn drop(&mut self) {
+        let api = self.api.get();
         // SAFETY: tears down what `Gpu::open` created; every tensor holds an Rc to this,
         // so none is alive any more.
         unsafe {
-            (self.api.stream_sync)(self.stream);
+            (api.stream_sync)(self.stream);
             for (_, ptrs) in self.pool.borrow_mut().drain() {
                 for p in ptrs {
-                    (self.api.mem_free)(p);
+                    (api.mem_free)(p);
                 }
             }
             let prof = self.profiler.get_mut();
             for (_, a, b) in prof.pending.drain(..) {
-                (self.api.event_destroy)(a);
-                (self.api.event_destroy)(b);
+                (api.event_destroy)(a);
+                (api.event_destroy)(b);
             }
             for e in prof.free_events.drain(..) {
-                (self.api.event_destroy)(e);
+                (api.event_destroy)(e);
             }
             for (_, m) in self.modules.get_mut().drain() {
-                (self.api.module_unload)(m);
+                (api.module_unload)(m);
             }
-            (self.api.stream_destroy)(self.stream);
-            (self.api.ctx_release)(self.device);
+            (api.stream_destroy)(self.stream);
+            (api.ctx_release)(self.device);
         }
     }
 }
@@ -525,7 +528,7 @@ impl Gpu {
             info.compute_capability.0, info.compute_capability.1
         );
         Ok(Gpu(Rc::new(Inner {
-            api,
+            api: Cell::new(api),
             device,
             ctx,
             stream,
@@ -558,8 +561,14 @@ impl Gpu {
     pub fn target(&self) -> &str {
         &self.0.target
     }
+    #[inline(always)]
     pub(crate) fn api(&self) -> &'static DriverApi {
-        self.0.api
+        self.0.api.get()
+    }
+    /// Replaces the driver function table, returning the previous one. For the
+    /// overhead benchmark only: it times host work against a stub launch.
+    pub(crate) fn swap_api(&self, api: &'static DriverApi) -> &'static DriverApi {
+        self.0.api.replace(api)
     }
     pub fn stream_raw(&self) -> CuStream {
         self.0.stream

@@ -45,6 +45,10 @@ def summary(result: dict) -> dict:
                 "verdict": x.get("verdict"),
                 "same_function": x.get("same_function"),
                 "framework_call": x.get("framework_call"),
+                "host_diff_ns_ci95": x.get("host_path_ns", {}).get("diff", {}).get("ci95"),
+                "host_direct_ns": x.get("host_path_ns", {}).get("direct", {}).get("mean"),
+                "host_framework_ns": x.get("host_path_ns", {}).get("framework", {}).get("mean"),
+                "host_ns": x.get("host_ns"),
             }
         )
     return {"ok": result.get("result", {}).get("ok"), "sizes": out}
