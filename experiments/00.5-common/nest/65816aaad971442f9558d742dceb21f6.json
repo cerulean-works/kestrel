@@ -1,0 +1,61 @@
+{
+  "execution_id": "65816aaad971442f9558d742dceb21f6",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "recurrent/gdn",
+      "conv/short_conv"
+    ],
+    "bench": [
+      "recurrent/gdn:B=8,S=1024,Hk=16,Hv=16",
+      "recurrent/gdn:B=4,S=2048,Hk=16,Hv=16",
+      "recurrent/gdn:B=1,S=8192,Hk=16,Hv=16",
+      "recurrent/gdn:B=8,S=1024,Hk=16,Hv=32",
+      "recurrent/gdn:B=4,S=2048,Hk=16,Hv=32",
+      "recurrent/gdn:B=1,S=8192,Hk=16,Hv=32",
+      "recurrent/gdn:docs=1,Hk=16,Hv=32,rec=1",
+      "recurrent/gdn:B=4,S=2048,Hk=16,Hv=32,delta=0"
+    ],
+    "dtype": "bf16",
+    "iters": 20,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-c62047158f47-5d2a767377-r1",
+  "commit": "c62047158f4781e31c5dc5eeae62bee89bbaab32",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "1:00:00"
+  },
+  "submitted_at": "2026-12-21T05:24:43+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/recurrent",
+    "digest": "sha256:fea59ca06b49fc213f5d044ea612862b7c6a24747481df3f1ee3740f848497dd",
+    "bytes": 3922632,
+    "archive_bytes": 623003
+  },
+  "status": {
+    "execution_id": "65816aaad971442f9558d742dceb21f6",
+    "state": "QUEUED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076570,
+    "slurm_state": null,
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "current",
+    "terminal": false,
+    "exit_code": null,
+    "exit_signal": null,
+    "outcome": null,
+    "build_log_tail": null,
+    "succeeded": false
+  },
+  "updated_at": "2026-12-21T05:25:08+08:00"
+}

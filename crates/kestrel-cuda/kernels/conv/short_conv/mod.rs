@@ -43,6 +43,7 @@ pub const ENTRY: OpEntry = OpEntry {
 /// Widest kernel the CUDA code handles (`CONV_MAXW`).
 pub const MAX_W: usize = 4;
 const TT: usize = 32;
+const VT: usize = 64;
 const THREADS: u32 = 128;
 
 /// Document structure of the token rows: `b*s` tokens in rows of `s`; `doc_start[t]` is the
@@ -89,25 +90,47 @@ fn sfx(d: DType) -> &'static str {
     }
 }
 
-fn fwd_name(x: DType, y: DType) -> &'static str {
-    match (sfx(x), sfx(y)) {
-        ("bf16", "bf16") => "short_conv_fwd_bf16_bf16",
-        ("bf16", "f32") => "short_conv_fwd_bf16_f32",
-        ("f32", "f32") => "short_conv_fwd_f32_f32",
-        _ => "short_conv_fwd_f32_bf16",
+fn fwd_name(x: DType, y: DType, v4: bool) -> &'static str {
+    let k = (sfx(x), sfx(y));
+    let names = match k {
+        ("bf16", "bf16") => ["short_conv_fwd_bf16_bf16", "short_conv_fwd_v4_bf16_bf16"],
+        ("bf16", "f32") => ["short_conv_fwd_bf16_f32", "short_conv_fwd_v4_bf16_f32"],
+        ("f32", "f32") => ["short_conv_fwd_f32_f32", "short_conv_fwd_v4_f32_f32"],
+        _ => ["short_conv_fwd_f32_bf16", "short_conv_fwd_v4_f32_bf16"],
+    };
+    names[v4 as usize]
+}
+
+fn bwd_name(x: DType, dy: DType, dx: DType, v4: bool) -> &'static str {
+    let names = match (sfx(x), sfx(dy), sfx(dx)) {
+        ("bf16", "bf16", "bf16") => ["short_conv_bwd_bf16_bf16_bf16", "short_conv_bwd_v4_bf16_bf16_bf16"],
+        ("bf16", "bf16", "f32") => ["short_conv_bwd_bf16_bf16_f32", "short_conv_bwd_v4_bf16_bf16_f32"],
+        ("bf16", "f32", "f32") => ["short_conv_bwd_bf16_f32_f32", "short_conv_bwd_v4_bf16_f32_f32"],
+        ("bf16", "f32", "bf16") => ["short_conv_bwd_bf16_f32_bf16", "short_conv_bwd_v4_bf16_f32_bf16"],
+        ("f32", "f32", "f32") => ["short_conv_bwd_f32_f32_f32", "short_conv_bwd_v4_f32_f32_f32"],
+        ("f32", "bf16", "f32") => ["short_conv_bwd_f32_bf16_f32", "short_conv_bwd_v4_f32_bf16_f32"],
+        k => panic!("short_conv: unsupported dtypes x/dy/dx {k:?}"),
+    };
+    names[v4 as usize]
+}
+
+/// Kernel path: 4 channels per thread with sliding windows (`V4`, needs C, ld and the column
+/// offsets to be multiples of 4) or one channel per thread (`Scalar`, any layout).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Path {
+    Auto,
+    Scalar,
+}
+
+impl Path {
+    fn v4(self, c: usize, views: &[&Cols]) -> bool {
+        self == Path::Auto && c.is_multiple_of(4) && views.iter().all(|v| v.ld().is_multiple_of(4) && v.col.is_multiple_of(4))
     }
 }
 
-fn bwd_name(x: DType, dy: DType, dx: DType) -> &'static str {
-    match (sfx(x), sfx(dy), sfx(dx)) {
-        ("bf16", "bf16", "bf16") => "short_conv_bwd_bf16_bf16_bf16",
-        ("bf16", "bf16", "f32") => "short_conv_bwd_bf16_bf16_f32",
-        ("bf16", "f32", "f32") => "short_conv_bwd_bf16_f32_f32",
-        ("bf16", "f32", "bf16") => "short_conv_bwd_bf16_f32_bf16",
-        ("f32", "f32", "f32") => "short_conv_bwd_f32_f32_f32",
-        ("f32", "bf16", "f32") => "short_conv_bwd_f32_bf16_f32",
-        k => panic!("short_conv: unsupported dtypes x/dy/dx {k:?}"),
-    }
+/// `(channels per thread, tokens per tile)` of a path.
+fn geometry(v4: bool) -> (usize, usize) {
+    if v4 { (4, VT) } else { (1, TT) }
 }
 
 fn check_shapes(x: &Cols, w: &Tensor, bias: Option<&Tensor>, docs: &Docs) -> (usize, usize, usize) {
@@ -136,12 +159,29 @@ pub fn forward(
     docs: Docs,
     y: &Tensor,
 ) -> Result<()> {
+    forward_path(gpu, x, w, bias, act, docs, y, Path::Auto)
+}
+
+/// [`forward`] on a chosen kernel path.
+#[allow(clippy::too_many_arguments)]
+pub fn forward_path(
+    gpu: &Gpu,
+    x: Cols,
+    w: &Tensor,
+    bias: Option<&Tensor>,
+    act: Act,
+    docs: Docs,
+    y: &Tensor,
+    path: Path,
+) -> Result<()> {
     let (t, c, width) = check_shapes(&x, w, bias, &docs);
     assert_eq!(y.numel(), t * c);
-    let f = gpu.function(&MODULE, fwd_name(x.t.dtype(), y.dtype()))?;
+    let v4 = path.v4(c, &[&x]);
+    let (cpt, tile) = geometry(v4);
+    let f = gpu.function(&MODULE, fwd_name(x.t.dtype(), y.dtype(), v4))?;
     gpu.launch(
         &f,
-        (c.div_ceil(THREADS as usize) as u32, t.div_ceil(TT) as u32, 1),
+        (c.div_ceil(cpt * THREADS as usize) as u32, t.div_ceil(tile) as u32, 1),
         (THREADS, 1, 1),
         0,
         &Args::new()
@@ -160,10 +200,11 @@ pub fn forward(
 }
 
 /// Rows of the `dw`/`db` partial buffer: about 8 blocks per SM.
-fn partial_rows(gpu: &Gpu, t: usize, c: usize) -> usize {
-    let bx = c.div_ceil(THREADS as usize);
+fn partial_rows(gpu: &Gpu, t: usize, c: usize, v4: bool) -> usize {
+    let (cpt, tile) = geometry(v4);
+    let bx = c.div_ceil(cpt * THREADS as usize);
     let target = 8 * gpu.info().multiprocessors.max(1) as usize;
-    target.div_ceil(bx).clamp(1, t.div_ceil(TT))
+    target.div_ceil(bx).clamp(1, t.div_ceil(tile))
 }
 
 /// Backward: `dx` (a [`Cols`] view, BF16 or F32) is overwritten or, with `accumulate_dx`,
@@ -183,6 +224,26 @@ pub fn backward(
     db: Option<&Tensor>,
     accumulate_w: bool,
 ) -> Result<()> {
+    backward_path(gpu, dy, x, w, bias, act, docs, dx, accumulate_dx, dw, db, accumulate_w, Path::Auto)
+}
+
+/// [`backward`] on a chosen kernel path.
+#[allow(clippy::too_many_arguments)]
+pub fn backward_path(
+    gpu: &Gpu,
+    dy: &Tensor,
+    x: Cols,
+    w: &Tensor,
+    bias: Option<&Tensor>,
+    act: Act,
+    docs: Docs,
+    dx: Cols,
+    accumulate_dx: bool,
+    dw: &Tensor,
+    db: Option<&Tensor>,
+    accumulate_w: bool,
+    path: Path,
+) -> Result<()> {
     let (t, c, width) = check_shapes(&x, w, bias, &docs);
     assert_eq!(dy.numel(), t * c);
     assert_eq!(dx.t.rows(), t);
@@ -191,12 +252,13 @@ pub fn backward(
     if let Some(db) = db {
         assert_eq!((db.numel(), db.dtype()), (c, DType::F32));
     }
-    let rows = partial_rows(gpu, t, c);
+    let v4 = path.v4(c, &[&x, &dx]);
+    let rows = partial_rows(gpu, t, c, v4);
     let part = gpu.empty(&[rows, c, width + 1], DType::F32)?;
-    let f = gpu.function(&MODULE, bwd_name(x.t.dtype(), dy.dtype(), dx.t.dtype()))?;
+    let f = gpu.function(&MODULE, bwd_name(x.t.dtype(), dy.dtype(), dx.t.dtype(), v4))?;
     gpu.launch(
         &f,
-        (c.div_ceil(THREADS as usize) as u32, rows as u32, 1),
+        (c.div_ceil(geometry(v4).0 * THREADS as usize) as u32, rows as u32, 1),
         (THREADS, 1, 1),
         0,
         &Args::new()
@@ -353,6 +415,7 @@ fn run_gpu(
     layout: &DocLayout,
     y_dt: DType,
     dx_dt: DType,
+    path: Path,
 ) -> Result<Run> {
     let width = MAX_W;
     let c = w.len() / width;
@@ -363,12 +426,12 @@ fn run_gpu(
     let ds = gpu.upload_i32(&layout.doc_start, &[t])?;
     let docs = Docs { s: layout.s, doc_start: Some(&ds) };
     let gy = gpu.empty(&[t, c], y_dt)?;
-    forward(gpu, Cols { t: &gx, col }, &gw, gb.as_ref(), Act::Silu, docs, &gy)?;
+    forward_path(gpu, Cols { t: &gx, col }, &gw, gb.as_ref(), Act::Silu, docs, &gy, path)?;
     let gdy = gpu.upload(dy, &[t, c], DType::BF16)?;
     let gdx = gpu.zeros(&[t, ld], dx_dt)?;
     let gdw = gpu.zeros(&[c, width], DType::F32)?;
     let gdb = gpu.zeros(&[c], DType::F32)?;
-    backward(
+    backward_path(
         gpu,
         &gdy,
         Cols { t: &gx, col },
@@ -381,6 +444,7 @@ fn run_gpu(
         &gdw,
         gb.as_ref().map(|_| &gdb),
         false,
+        path,
     )?;
     Ok((
         gpu.to_vec_f32(&gy)?,
@@ -417,10 +481,14 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         let x = take_cols(&xm, h.ld, h.col, h.c);
         let y_ref = cpu_forward(&x, &w, b.as_deref(), Act::Silu, &pos, h.c, MAX_W);
         let (dx_ref, dw_ref, db_ref) = cpu_backward(&dy, &x, &w, b.as_deref(), Act::Silu, &pos, h.c, MAX_W);
-        for (y_dt, dx_dt) in [(DType::F32, DType::F32), (DType::BF16, DType::BF16)] {
-            let (y, dx, dw, db) = run_gpu(gpu, &xm, h.ld, h.col, &w, b.as_deref(), &dy, &layout, y_dt, dx_dt)?;
+        for (y_dt, dx_dt, path) in [
+            (DType::F32, DType::F32, Path::Auto),
+            (DType::BF16, DType::BF16, Path::Auto),
+            (DType::F32, DType::F32, Path::Scalar),
+        ] {
+            let (y, dx, dw, db) = run_gpu(gpu, &xm, h.ld, h.col, &w, b.as_deref(), &dy, &layout, y_dt, dx_dt, path)?;
             let mut r = CheckReport::new(format!(
-                "{} C={} W=4 bias={} docs=[1,70,86,3|160] y={y_dt} dx={dx_dt}",
+                "{} C={} W=4 bias={} docs=[1,70,86,3|160] y={y_dt} dx={dx_dt} path={path:?}",
                 h.name, h.c, h.bias
             ));
             // F32 outputs: FP32 sums of <= 4 products and __expf in SiLU (2 ulp) against
@@ -451,7 +519,7 @@ fn check_packed(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let t = layout.s;
     let (x, w, b, dy) = inputs(t, c, c, true, 7);
     let b = b.as_deref();
-    let (y, dx, dw, db) = run_gpu(gpu, &x, c, 0, &w, b, &dy, &layout, DType::F32, DType::F32)?;
+    let (y, dx, dw, db) = run_gpu(gpu, &x, c, 0, &w, b, &dy, &layout, DType::F32, DType::F32, Path::Auto)?;
     let pos = doc_pos(t, Some(&layout.doc_start), t);
     let y_ref = cpu_forward(&x, &w, b, Act::Silu, &pos, c, MAX_W);
     let (dx_ref, dw_ref, db_ref) = cpu_backward(&dy, &x, &w, b, Act::Silu, &pos, c, MAX_W);
@@ -470,7 +538,7 @@ fn check_packed(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     for (start, len) in layout.docs() {
         let one = DocLayout::single_row(&[len]);
         let sl = |v: &[f32]| v[start * c..(start + len) * c].to_vec();
-        let (yd, dxd, dwd, dbd) = run_gpu(gpu, &sl(&x), c, 0, &w, b, &sl(&dy), &one, DType::F32, DType::F32)?;
+        let (yd, dxd, dwd, dbd) = run_gpu(gpu, &sl(&x), c, 0, &w, b, &sl(&dy), &one, DType::F32, DType::F32, Path::Auto)?;
         y_a.extend(yd);
         dx_a.extend(dxd);
         dw_a.iter_mut().zip(&dwd).for_each(|(a, v)| *a += v);
@@ -495,7 +563,7 @@ fn check_packed(gpu: &Gpu) -> Result<Vec<CheckReport>> {
             dy2[start * c..(start + len) * c].copy_from_slice(&dyr);
         }
     }
-    let (y2, dx2, _, _) = run_gpu(gpu, &x2, c, 0, &w, b, &dy2, &layout, DType::F32, DType::F32)?;
+    let (y2, dx2, _, _) = run_gpu(gpu, &x2, c, 0, &w, b, &dy2, &layout, DType::F32, DType::F32, Path::Auto)?;
     let keep = |v: &[f32]| -> Vec<f32> {
         layout
             .docs()
