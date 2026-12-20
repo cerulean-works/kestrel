@@ -26,6 +26,10 @@ pub struct TrainConfig {
     pub seed: u64,
     pub batch_size: usize,
     pub seq_len: usize,
+    /// Microbatches (of `batch_size` rows each) per optimizer update (HF
+    /// `gradient_accumulation_steps`). The loss of every microbatch is scaled by
+    /// 1 / (targets over the whole update); gradients accumulate across them.
+    pub grad_accum: usize,
     /// Updates to run (the CLI may override).
     pub steps: usize,
     /// Updates the LR schedule is laid out for (>= steps; HF `max_steps`).
@@ -149,6 +153,7 @@ impl RunConfig {
             seed: v.usize_or(&t("seed"), 0)? as u64,
             batch_size: v.usize_req(&t("batch_size"))?,
             seq_len: v.usize_req(&t("seq_len"))?,
+            grad_accum: v.usize_or(&t("grad_accum"), 1)?,
             steps,
             total_steps: v.usize_or(&t("total_steps"), steps)?,
             warmup_steps: v.usize_or(&t("warmup_steps"), 0)?,
@@ -165,6 +170,9 @@ impl RunConfig {
             log_every: v.usize_or(&t("log_every"), 1)?.max(1),
             timing_warmup: v.usize_or(&t("timing_warmup"), 5)?,
         };
+        if train.grad_accum == 0 {
+            return Err(Error::Config("train.grad_accum must be >= 1".into()));
+        }
         if train.total_steps < train.steps {
             return Err(Error::Config(format!(
                 "train.total_steps {} < train.steps {}",
@@ -243,5 +251,20 @@ mod tests {
         assert_eq!(c.train.lr, 2e-3);
         assert_eq!(c.train.steps, 7);
         assert_eq!(c.train.total_steps, 1000);
+    }
+
+    #[test]
+    fn grad_accum() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/tiny");
+        assert_eq!(
+            RunConfig::load(&root.join("base.yaml"), &[])
+                .unwrap()
+                .train
+                .grad_accum,
+            1
+        );
+        let c = RunConfig::load(&root.join("accum.yaml"), &[]).unwrap();
+        assert_eq!((c.train.grad_accum, c.train.batch_size), (4, 1));
+        assert!(RunConfig::load(&root.join("base.yaml"), &["train.grad_accum=0".into()]).is_err());
     }
 }

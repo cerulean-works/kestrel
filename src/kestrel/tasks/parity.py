@@ -67,6 +67,7 @@ def _rust_scalars(run_dir: Path) -> dict:
         "loss": [s["loss"] for s in steps],
         "grad_norm": [s["grad_norm"] for s in steps],
         "lr": [s["lr"] for s in steps],
+        "targets": [s.get("targets") for s in steps],
         "step_ms": [s["ms"] for s in steps],
     }
 
@@ -112,6 +113,7 @@ def run(args: dict) -> dict:
 
     # 1. Shared data (rows for every update) and initial weights.
     b, s = int(tr["batch_size"]), int(tr["seq_len"])
+    accum = int(tr.get("grad_accum", 1) or 1)
     vocab = int(cfg["model_config"]["vocab"])
     data_dir = work / "data"
     rt.run(
@@ -121,7 +123,7 @@ def run(args: dict) -> dict:
             "--vocab",
             str(vocab),
             "--rows",
-            str(b * steps),
+            str(b * accum * steps),
             "--seq",
             str(s),
             "--seed",
@@ -249,11 +251,22 @@ def run(args: dict) -> dict:
         out["fusion_grad1"][name] = _bitwise(base / "grad1", d / "dump" / "grad1")
         out["fusion_w_final"][name] = _bitwise(base / "w_final", d / "dump" / "w_final")
     out["results"] = results
+    # Loss normalisation: Rust's targets per update must equal HF's num_items_in_batch.
+    hf_items = hf["hf_fp32"].get("num_items") or []
+    rust_items = out["rust_scalars"]["rust_bf16"].get("targets") or []
+    out["num_items"] = {
+        "grad_accum": accum,
+        "hf_model_accepts_loss_kwargs": hf["hf_fp32"].get("model_accepts_loss_kwargs"),
+        "hf": hf_items[:3],
+        "rust": rust_items[:3],
+        "equal": bool(hf_items) and hf_items == rust_items,
+    }
     controls_caught = all(not results[f"control:{k}"]["ok_calibrated"] for k in controls)
     out["verdict"] = {
         "candidates_pass_strict": all(results[n]["ok"] for n in cands),
         "candidates_pass_calibrated": all(results[n]["ok_calibrated"] for n in cands),
         "controls_caught": controls_caught,
+        "targets_match_hf_num_items": out["num_items"]["equal"],
         "hf_bf16_variants_pass_strict": {
             n: results[f"calibration:{n}"]["ok"] for n in tol_names[1:]
         },

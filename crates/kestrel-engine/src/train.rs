@@ -1,5 +1,6 @@
-//! The shared training step and loop: batch → forward/backward → grad norm and clip →
-//! AdamW → records. Models never see the optimizer, the schedule or the records.
+//! The shared training step and loop: `train.grad_accum` batches → forward/backward
+//! (gradients accumulate) → grad norm and clip → AdamW → records, once per update.
+//! Models never see the optimizer, the schedule or the records.
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -23,7 +24,8 @@ use crate::value::Value;
 pub enum Fault {
     /// Compute everything at update `n` but do not apply the update.
     SkipUpdate(usize),
-    /// At update `n`, drop the loss of batch row 0 (still dividing by the full count).
+    /// At update `n`, drop the loss of row 0 of its first microbatch (still dividing by
+    /// the full count).
     DropRow(usize),
 }
 
@@ -78,6 +80,7 @@ pub struct Summary {
     pub steps: Vec<StepRecord>,
     pub timing: Stats,
     pub tokens_per_s: f64,
+    /// Model FLOPs of one update (summed over its microbatches).
     pub flops_per_step: f64,
     pub mfu: Option<f64>,
     pub peak_bytes: usize,
@@ -132,7 +135,9 @@ pub fn train(
     }
 
     let mut dev = DeviceBatch::new(gpu, tc.batch_size, tc.seq_len, model.vocab())?;
-    let loss = gpu.zeros(&[1], DType::F32)?;
+    let accum = tc.grad_accum;
+    // Loss of each microbatch of an update (already scaled by 1 / update targets).
+    let losses = gpu.zeros(&[accum], DType::F32)?;
     let peak = mfu::peak_flops(&gpu.info().name);
     let mut records = Vec::with_capacity(steps);
     let mut flops_per_step = 0.0;
@@ -146,19 +151,30 @@ pub fn train(
         let c0 = gpu.counters();
         let t0 = Instant::now();
 
-        let mut hb: HostBatch = data.next_batch()?;
-        let scale = 1.0 / hb.n_targets.max(1) as f32;
+        // One update = `accum` microbatches. The loss scale is 1 / (targets over the whole
+        // update), as HF Trainer's `num_items_in_batch`, so the accumulated gradient is
+        // that of the token-mean loss over the update.
+        let mut hbs: Vec<HostBatch> = (0..accum)
+            .map(|_| data.next_batch())
+            .collect::<Result<_>>()?;
+        let n_targets: usize = hbs.iter().map(|h| h.n_targets).sum();
+        let scale = 1.0 / n_targets.max(1) as f32;
         if opts.fault == Some(Fault::DropRow(step)) {
-            for t in &mut hb.targets[..hb.s] {
+            let s = hbs[0].s;
+            for t in &mut hbs[0].targets[..s] {
                 *t = -1;
             }
         }
-        dev.upload(gpu, &hb)?;
-        let fl = model.flops(hb.b, hb.s, &hb.doc_lengths);
-        flops_per_step = fl.step();
-
-        model.params().zero_grads(gpu)?;
-        model.forward_backward(gpu, &dev, scale, &loss)?;
+        flops_per_step = 0.0;
+        for (k, hb) in hbs.iter().enumerate() {
+            // Stream-ordered: the upload waits for the previous microbatch's kernels.
+            dev.upload(gpu, hb)?;
+            flops_per_step += model.flops(hb.b, hb.s, &hb.doc_lengths).step();
+            if k == 0 {
+                model.params().zero_grads(gpu)?;
+            }
+            model.forward_backward(gpu, &dev, scale, &losses.narrow0(k, 1))?;
+        }
         if step == 1
             && opts.dump
             && let Some(r) = &run
@@ -188,7 +204,12 @@ pub fn train(
         // it is well below the step time, launch and framework overhead is hidden
         // behind GPU execution.
         let issue_ms = t0.elapsed().as_secs_f64() * 1e3;
-        let l = gpu.to_vec_f32(&loss)?[0];
+        // Update loss = sum of the scaled microbatch losses, summed in order in F32 as HF
+        // Trainer accumulates `tr_loss` (one microbatch: exactly its loss).
+        let l = {
+            let v = gpu.to_vec_f32(&losses)?;
+            v[1..].iter().fold(v[0], |a, &x| a + x)
+        };
         let norm = gpu.to_vec_f32(&set.norm)?[0];
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         let dc = gpu.counters().delta(&c0);
@@ -200,7 +221,7 @@ pub fn train(
                 "step {step}: loss {l}, grad norm {norm}"
             )));
         }
-        let tokens = hb.b * hb.s;
+        let tokens: usize = hbs.iter().map(|h| h.b * h.s).sum();
         let mfu_step = peak.map(|p| mfu::mfu_percent(flops_per_step, ms / 1e3, 1, p));
         if let Some(r) = &mut run {
             r.step(&obj! {
@@ -208,7 +229,7 @@ pub fn train(
                 "tokens" => tokens, "tokens_per_s" => tokens as f64 / (ms / 1e3), "mfu" => mfu_step,
                 "launches" => dc.launches, "gemms" => dc.gemms, "allocs" => dc.device_allocs,
                 "syncs" => dc.syncs, "h2d" => dc.h2d, "d2h" => dc.d2h, "compiles" => dc.compiles,
-                "batch" => hb.index,
+                "batch" => hbs[0].index, "targets" => n_targets,
             })?;
         }
         if opts.verbose && (step % tc.log_every == 0 || step == 1 || step == steps) {
@@ -238,7 +259,7 @@ pub fn train(
             .map(|r| r.issue_ms)
             .collect::<Vec<_>>(),
     );
-    let tokens = tc.batch_size * tc.seq_len;
+    let tokens = tc.batch_size * tc.seq_len * accum;
     let tokens_per_s = tokens as f64 / (timing.median / 1e3);
     let mfu_v = peak.map(|p| mfu::mfu_percent(flops_per_step, timing.median / 1e3, 1, p));
     let mem = gpu.mem_stats();
@@ -275,6 +296,7 @@ pub fn train(
         "params" => model.params().numel(),
         "steps" => steps,
         "fault" => opts.fault.map(|f| f.describe()),
+        "grad_accum" => accum,
         "tokens_per_step" => tokens,
         "flops_per_step" => flops_per_step,
         "timing_ms" => timing.to_value(),

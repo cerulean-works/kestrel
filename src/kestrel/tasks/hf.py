@@ -33,6 +33,7 @@ def run(args: dict) -> dict:
     steps = int(args["steps"])
     work = Path(tempfile.mkdtemp(prefix="kestrel-hf-"))
     b, s = int(tr["batch_size"]), int(tr["seq_len"])
+    accum = int(tr.get("grad_accum", 1) or 1)
     data = work / "data"
     rt.run(
         [
@@ -41,7 +42,7 @@ def run(args: dict) -> dict:
             "--vocab",
             str(cfg["model_config"]["vocab"]),
             "--rows",
-            str(b * steps),
+            str(b * accum * steps),
             "--seq",
             str(s),
             "--seed",
@@ -97,7 +98,7 @@ def run(args: dict) -> dict:
     warm = int(tr.get("timing_warmup", 5))
     hf_ms = statistics.median(hf["step_ms"][warm:])
     rust_ms = rust["run"]["timing_ms"]["median"]
-    tokens = b * s
+    tokens = b * s * accum
     return {
         "ok": True,
         "build": rt.facts,
