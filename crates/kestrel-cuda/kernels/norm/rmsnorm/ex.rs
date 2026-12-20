@@ -182,6 +182,8 @@ enum Kind {
 pub const WARP_MAX_G: usize = 512;
 pub const BLOCK_MAX_G: usize = 8192;
 const NX_WARPS: usize = 8;
+/// Row groups of the dw column-sum kernel (`NX_CS_ROWS`).
+const NX_CS_ROWS: u32 = 16;
 
 /// Kernel for a group size, and its chunks per thread `v` (1, 2 or 4 four-element chunks:
 /// the fewest that cover the group with 32 lanes or <= 512 threads).
@@ -421,8 +423,8 @@ pub fn backward_general(
         let f = gpu.function(&MODULE_EX, "nx_colsum")?;
         gpu.launch(
             &f,
-            (p.div_ceil(256) as u32, 1, 1),
-            (256, 1, 1),
+            (p.div_ceil(32) as u32, 1, 1),
+            (32, NX_CS_ROWS, 1),
             0,
             &Args::new().ptr(part).ptr(d).i32(blocks as i32).i32(p as i32).i32(accumulate_dw as i32),
         )?;

@@ -372,14 +372,27 @@ __device__ __forceinline__ void nx_bwd_big(const TY* __restrict__ dy, i64 dy_rs,
     }
 }
 
-// dw[j] (+)= sum_b partial[b, j], fixed order.
-extern "C" __global__ void __launch_bounds__(256) nx_colsum(const float* __restrict__ partial, float* __restrict__ dw,
-                                                            int blocks, int P, int accumulate) {
-    const int j = blockIdx.x * blockDim.x + threadIdx.x;
-    if (j >= P) return;
+// dw[j] (+)= sum_b partial[b, j]. Block (32, NX_CS_ROWS): threadIdx.x picks the column
+// (coalesced), threadIdx.y sums rows y, y + NX_CS_ROWS, ...; the row sums are then added in y
+// order. The partition is fixed, so the result is deterministic. (A single thread per column
+// summing hundreds of partial rows serially was the dγ bottleneck: Nest 32fa4d77.)
+#define NX_CS_ROWS 16
+extern "C" __global__ void __launch_bounds__(32 * NX_CS_ROWS) nx_colsum(const float* __restrict__ partial,
+                                                                       float* __restrict__ dw, int blocks, int P,
+                                                                       int accumulate) {
+    __shared__ float part[NX_CS_ROWS][33];
+    const int j = blockIdx.x * 32 + threadIdx.x;
     float s = 0.0f;
-    for (int b = 0; b < blocks; ++b) s += partial[(i64)b * P + j];
-    dw[j] = accumulate ? dw[j] + s : s;
+    if (j < P)
+        for (int b = threadIdx.y; b < blocks; b += NX_CS_ROWS) s += partial[(i64)b * P + j];
+    part[threadIdx.y][threadIdx.x] = s;
+    __syncthreads();
+    if (threadIdx.y == 0 && j < P) {
+        float t = 0.0f;
+#pragma unroll
+        for (int r = 0; r < NX_CS_ROWS; ++r) t += part[r][threadIdx.x];
+        dw[j] = accumulate ? dw[j] + t : t;
+    }
 }
 
 // ---------------------------------------------------------------- entry points
