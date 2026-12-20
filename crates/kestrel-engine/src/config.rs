@@ -14,6 +14,7 @@
 use std::path::{Path, PathBuf};
 
 use kestrel_cuda::DType;
+use kestrel_cuda::ops::loss::mtp_labels::Boundary;
 
 use crate::error::{Error, Result};
 use crate::schedule::Schedule;
@@ -55,6 +56,10 @@ pub struct DataConfig {
     pub doc_masking: bool,
     /// Mean document length of synthetic data when `eos` is set.
     pub mean_doc: usize,
+    /// Where next-token targets stop (`loss/mtp_labels`): `row` (default; an `eos` token
+    /// predicts the next document's first token, as HF does) or `document` (no target
+    /// crosses a document; needs `eos` and `doc_masking`).
+    pub label_boundary: Boundary,
 }
 
 #[derive(Clone, Debug)]
@@ -176,7 +181,18 @@ impl RunConfig {
             eos: v.get("data.eos").and_then(Value::as_i64).map(|x| x as i32),
             doc_masking: v.bool_or("data.doc_masking", false)?,
             mean_doc: v.usize_or("data.mean_doc", 512)?,
+            label_boundary: {
+                let b = v.str_or("data.label_boundary", "row")?;
+                Boundary::parse(b).ok_or_else(|| {
+                    Error::Config(format!("data.label_boundary: row or document, got {b}"))
+                })?
+            },
         };
+        if data.label_boundary == Boundary::Document && (data.eos.is_none() || !data.doc_masking) {
+            return Err(Error::Config(
+                "data.label_boundary: document needs data.eos and data.doc_masking".into(),
+            ));
+        }
         Ok(RunConfig {
             model,
             experiment: v.str_or("experiment", "scratch")?.to_string(),

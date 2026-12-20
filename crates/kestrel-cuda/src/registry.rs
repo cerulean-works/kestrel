@@ -239,6 +239,319 @@ pub mod packed {
                 .binary_search(&((t + 1) as i32))
                 .is_ok()
         }
+
+        /// Documents of `b` rows of `s` tokens split the way the trainer splits them
+        /// (`kestrel_engine::data::HostBatch::from_rows`): with `eos`, a document ends
+        /// *after* each `eos` token (the `eos` belongs to the document it closes, as in
+        /// HF Qwen4's n-gram segments); every row end also ends a document. Without
+        /// `eos` each row is one document.
+        pub fn from_tokens(tokens: &[i32], b: usize, s: usize, eos: Option<i32>) -> DocLayout {
+            assert_eq!(
+                tokens.len(),
+                b * s,
+                "tokens {} != b*s = {b}*{s}",
+                tokens.len()
+            );
+            let mut lengths = Vec::new();
+            for row in tokens.chunks_exact(s) {
+                let mut start = 0usize;
+                for (i, &tok) in row.iter().enumerate() {
+                    if eos == Some(tok) || i + 1 == s {
+                        lengths.push(i + 1 - start);
+                        start = i + 1;
+                    }
+                }
+            }
+            Self::rows(&lengths, s)
+        }
+
+        /// Number of documents (after cutting at row ends).
+        pub fn n_docs(&self) -> usize {
+            self.lengths.len()
+        }
+
+        /// Global token range of document `d`.
+        pub fn doc_range(&self, d: usize) -> std::ops::Range<usize> {
+            self.cu_seqlens[d] as usize..self.cu_seqlens[d + 1] as usize
+        }
+
+        /// Per token: 1 if it is the last token of its document, else 0 (`[b*s]`). A
+        /// next-token label at such a token would cross a boundary (C154 labels).
+        pub fn doc_end_mask(&self) -> Vec<i32> {
+            let mut m = vec![0i32; self.b * self.s];
+            for w in self.cu_seqlens[1..].iter() {
+                m[*w as usize - 1] = 1;
+            }
+            m
+        }
+
+        /// Next-token targets that never cross a document boundary: `targets[t] =
+        /// tokens[t+1]` inside a document, `ignore` at each document's last token.
+        pub fn targets(&self, tokens: &[i32], ignore: i32) -> Vec<i32> {
+            assert_eq!(tokens.len(), self.b * self.s);
+            let end = self.doc_end_mask();
+            (0..tokens.len())
+                .map(|t| if end[t] == 1 { ignore } else { tokens[t + 1] })
+                .collect()
+        }
+
+        /// Global index of the first token of each token's document (`[b*s]`; the row
+        /// offset plus `doc_start`), for kernels that index a flat `[b*s]` buffer.
+        pub fn global_doc_start(&self) -> Vec<i32> {
+            self.doc_start
+                .iter()
+                .enumerate()
+                .map(|(t, &d)| ((t / self.s) * self.s) as i32 + d)
+                .collect()
+        }
+
+        /// Copies the per-token metadata to the GPU (all I32).
+        pub fn upload(&self, gpu: &crate::gpu::Gpu) -> crate::gpu::Result<DeviceDocLayout> {
+            let n = self.b * self.s;
+            Ok(DeviceDocLayout {
+                positions: gpu.upload_i32(&self.positions, &[n])?,
+                doc_start: gpu.upload_i32(&self.doc_start, &[n])?,
+                cu_seqlens: gpu.upload_i32(&self.cu_seqlens, &[self.cu_seqlens.len()])?,
+                doc_id: gpu.upload_i32(&self.doc_id, &[n])?,
+                doc_end: gpu.upload_i32(&self.doc_end_mask(), &[n])?,
+                n_docs: self.n_docs(),
+                max_len: self.lengths.iter().copied().max().unwrap_or(0),
+            })
+        }
+    }
+
+    /// Device copy of a [`DocLayout`]: the same arrays as I32 tensors.
+    pub struct DeviceDocLayout {
+        /// `[b*s]` position within the document.
+        pub positions: crate::gpu::Tensor,
+        /// `[b*s]` row-local index of the document's first token.
+        pub doc_start: crate::gpu::Tensor,
+        /// `[docs+1]` global document offsets (flash-attention varlen `cu_seqlens`).
+        pub cu_seqlens: crate::gpu::Tensor,
+        /// `[b*s]` document index.
+        pub doc_id: crate::gpu::Tensor,
+        /// `[b*s]` 1 at each document's last token.
+        pub doc_end: crate::gpu::Tensor,
+        pub n_docs: usize,
+        /// Longest document (flash-attention varlen `max_seqlen`).
+        pub max_len: usize,
+    }
+
+    /// Document-isolation harness (C154) for any op that must not let one document
+    /// influence another: attention, RoPE positions, short convolution, recurrent state,
+    /// n-gram contexts, labels.
+    ///
+    /// The op is wrapped in a closure that runs it on a [`Run`]: a layout plus the
+    /// global token indices it covers (the closure gathers its per-token inputs from
+    /// those indices) and, per run token, whether to use *alternative* inputs (a second,
+    /// different set of per-token inputs the closure also holds). It returns named
+    /// outputs: [`Output::per_token`] rows (`len = run tokens × width`, outputs or
+    /// per-token gradients) or [`Output::summed`] tensors (parameter gradients summed
+    /// over tokens). [`check`] then verifies:
+    ///
+    /// 1. **isolated = packed**: each document run alone (a one-row layout of its
+    ///    length) gives the same per-token rows as the packed run, and the summed
+    ///    outputs of the per-document runs add up to the packed summed outputs;
+    /// 2. **replace previous document**: swapping document `d`'s inputs for the
+    ///    alternative ones leaves every other document's per-token rows unchanged (for
+    ///    each `d` in `replace`, by default every document but the last).
+    pub mod isolation {
+        use super::DocLayout;
+        use crate::registry::CheckReport;
+
+        /// One execution of the op under test.
+        pub struct Run {
+            pub layout: DocLayout,
+            /// Global token index (in the packed layout) of each run token.
+            pub tokens: Vec<usize>,
+            /// Per run token: use the alternative inputs.
+            pub alt: Vec<bool>,
+        }
+
+        pub struct Output {
+            pub name: String,
+            pub summed: bool,
+            pub data: Vec<f32>,
+        }
+
+        impl Output {
+            /// Rows per token (`data.len()` must be a multiple of the run's tokens).
+            pub fn per_token(name: impl Into<String>, data: Vec<f32>) -> Output {
+                Output {
+                    name: name.into(),
+                    summed: false,
+                    data,
+                }
+            }
+            /// A tensor summed over tokens (compared as a sum over per-document runs).
+            pub fn summed(name: impl Into<String>, data: Vec<f32>) -> Output {
+                Output {
+                    name: name.into(),
+                    summed: true,
+                    data,
+                }
+            }
+        }
+
+        /// Tolerances: `per_token` for isolated-vs-packed rows (0 for bitwise),
+        /// `summed` for sums of per-document summed outputs, `replace` for rows after
+        /// replacing another document.
+        #[derive(Clone, Copy, Debug)]
+        pub struct Tolerance {
+            pub per_token: (f64, f64),
+            pub summed: (f64, f64),
+            pub replace: (f64, f64),
+        }
+
+        impl Tolerance {
+            /// Bitwise per-token and replacement comparisons; `summed` as given.
+            pub fn exact(summed_atol: f64, summed_rtol: f64) -> Tolerance {
+                Tolerance {
+                    per_token: (0.0, 0.0),
+                    summed: (summed_atol, summed_rtol),
+                    replace: (0.0, 0.0),
+                }
+            }
+        }
+
+        /// Runs the checks described in the module docs and returns one report.
+        /// `replace`: documents whose inputs are swapped (`None` = all but the last).
+        pub fn check<E>(
+            name: impl Into<String>,
+            layout: &DocLayout,
+            tol: Tolerance,
+            replace: Option<&[usize]>,
+            mut run: impl FnMut(&Run) -> Result<Vec<Output>, E>,
+        ) -> Result<CheckReport, E> {
+            let n = layout.b * layout.s;
+            let full = Run {
+                layout: layout.clone(),
+                tokens: (0..n).collect(),
+                alt: vec![false; n],
+            };
+            let packed = run(&full)?;
+            let mut rep = CheckReport::new(name);
+            let mut sums: Vec<Vec<f64>> = packed
+                .iter()
+                .map(|o| {
+                    if o.summed {
+                        vec![0.0; o.data.len()]
+                    } else {
+                        Vec::new()
+                    }
+                })
+                .collect();
+            // Per-token rows of every document run alone, stitched back together.
+            let mut stitched: Vec<Vec<f32>> = packed
+                .iter()
+                .map(|o| {
+                    if o.summed {
+                        Vec::new()
+                    } else {
+                        vec![f32::NAN; o.data.len()]
+                    }
+                })
+                .collect();
+            for d in 0..layout.n_docs() {
+                let range = layout.doc_range(d);
+                let one = Run {
+                    layout: DocLayout::single_row(&[range.len()]),
+                    tokens: range.clone().collect(),
+                    alt: vec![false; range.len()],
+                };
+                let outs = run(&one)?;
+                assert_eq!(outs.len(), packed.len(), "isolation: output count changed");
+                for (i, o) in outs.iter().enumerate() {
+                    if o.summed {
+                        for (s, &v) in sums[i].iter_mut().zip(&o.data) {
+                            *s += v as f64;
+                        }
+                    } else {
+                        let w = packed[i].data.len() / n;
+                        assert_eq!(o.data.len(), w * range.len(), "{}: width", o.name);
+                        stitched[i][range.start * w..range.end * w].copy_from_slice(&o.data);
+                    }
+                }
+            }
+            for (i, o) in packed.iter().enumerate() {
+                if o.summed {
+                    let s: Vec<f32> = sums[i].iter().map(|&v| v as f32).collect();
+                    rep.compare(
+                        &format!("sum of docs = packed: {}", o.name),
+                        &s,
+                        &o.data,
+                        tol.summed.0,
+                        tol.summed.1,
+                    );
+                } else {
+                    let (a, r) = tol.per_token;
+                    rep.compare(
+                        &format!("isolated = packed: {}", o.name),
+                        &stitched[i],
+                        &o.data,
+                        a,
+                        r,
+                    );
+                }
+            }
+            // Replace one document at a time; all other documents must not change.
+            let all: Vec<usize> = (0..layout.n_docs().saturating_sub(1)).collect();
+            let replace = replace.unwrap_or(&all);
+            let mut worst: Vec<(f32, f32)> = vec![(0.0, 0.0); packed.len()];
+            let mut ok = vec![true; packed.len()];
+            for &d in replace {
+                let range = layout.doc_range(d);
+                let mut alt = vec![false; n];
+                alt[range.clone()].iter_mut().for_each(|a| *a = true);
+                let outs = run(&Run {
+                    layout: layout.clone(),
+                    tokens: (0..n).collect(),
+                    alt,
+                })?;
+                for (i, o) in outs.iter().enumerate() {
+                    if o.summed {
+                        continue;
+                    }
+                    let w = o.data.len() / n;
+                    let (atol, rtol) = tol.replace;
+                    for t in (0..n).filter(|t| !range.contains(t)) {
+                        for j in t * w..(t + 1) * w {
+                            let (g, want) = (o.data[j], packed[i].data[j]);
+                            let err = if g == want { 0.0 } else { (g - want).abs() };
+                            if err.is_nan() || err as f64 > atol + rtol * want.abs() as f64 {
+                                ok[i] = false;
+                            }
+                            if err.is_nan() || err > worst[i].0 {
+                                worst[i] = (if err.is_nan() { f32::INFINITY } else { err }, want);
+                            }
+                        }
+                    }
+                }
+            }
+            for (i, o) in packed.iter().enumerate() {
+                if o.summed || replace.is_empty() {
+                    continue;
+                }
+                let (abs, want) = worst[i];
+                let rel = if want.abs() > 1e-6 {
+                    abs as f64 / want.abs() as f64
+                } else {
+                    0.0
+                };
+                rep.errors.push((
+                    format!(
+                        "replace doc, others unchanged: {} ({} docs)",
+                        o.name,
+                        replace.len()
+                    ),
+                    abs as f64,
+                    rel,
+                    tol.replace.0,
+                ));
+                rep.passed &= ok[i];
+            }
+            Ok(rep)
+        }
     }
 
     #[cfg(test)]
@@ -262,6 +575,70 @@ pub mod packed {
             assert_eq!(l.positions, vec![0, 1, 2, 0, 0, 1, 2, 0]);
             assert_eq!(l.doc_start, vec![0, 0, 0, 3, 0, 0, 0, 3]);
             assert_eq!(l.doc_id, vec![0, 0, 0, 1, 2, 2, 2, 3]);
+        }
+
+        #[test]
+        fn from_tokens_matches_trainer_rule() {
+            // Same case as kestrel_engine::data's test: eos=0 ends a document.
+            let l = DocLayout::from_tokens(&[5, 6, 0, 7, 8, 0], 1, 6, Some(0));
+            assert_eq!(l.positions, vec![0, 1, 2, 0, 1, 2]);
+            assert_eq!(l.doc_start, vec![0, 0, 0, 3, 3, 3]);
+            assert_eq!(l.lengths, vec![3, 3]);
+            let l = DocLayout::from_tokens(&[1, 0, 2, 3, 4, 5], 2, 3, Some(0));
+            assert_eq!(l.lengths, vec![2, 1, 3]);
+            assert_eq!(l.global_doc_start(), vec![0, 0, 2, 3, 3, 3]);
+            assert_eq!(l.doc_end_mask(), vec![0, 1, 1, 0, 0, 1]);
+            assert_eq!(
+                l.targets(&[1, 0, 2, 3, 4, 5], -1),
+                vec![0, -1, -1, 4, 5, -1]
+            );
+            let nb = DocLayout::from_tokens(&[1, 0, 2, 3, 4, 5], 2, 3, None);
+            assert_eq!(nb, DocLayout::unpacked(2, 3));
+            assert_eq!(nb.doc_range(1), 3..6);
+        }
+
+        /// A causal running sum within documents passes; one that leaks across a
+        /// boundary fails both the isolation and the replacement check.
+        #[test]
+        fn isolation_harness_catches_leaks() {
+            use super::isolation::{Output, Tolerance, check};
+            let layout = DocLayout::rows(&[3, 1, 5, 4, 2, 1], 8);
+            let n = layout.b * layout.s;
+            let a: Vec<f32> = (0..n).map(|i| (i as f32 * 0.37).sin()).collect();
+            let b: Vec<f32> = (0..n).map(|i| (i as f32 * 1.91).cos() + 2.0).collect();
+            for leak in [false, true] {
+                let rep = check::<()>(
+                    "cumsum",
+                    &layout,
+                    Tolerance::exact(1e-6, 1e-6),
+                    None,
+                    |run| {
+                        let x: Vec<f32> = run
+                            .tokens
+                            .iter()
+                            .zip(&run.alt)
+                            .map(|(&t, &alt)| if alt { b[t] } else { a[t] })
+                            .collect();
+                        let gs = run.layout.global_doc_start();
+                        let mut y = vec![0f32; x.len()];
+                        let mut acc = 0f32;
+                        for t in 0..x.len() {
+                            if !leak && gs[t] as usize == t {
+                                acc = 0.0;
+                            }
+                            acc += x[t];
+                            y[t] = acc;
+                        }
+                        let total = vec![x.iter().sum::<f32>()];
+                        Ok(vec![
+                            Output::per_token("y", y),
+                            Output::summed("sum x", total),
+                        ])
+                    },
+                )
+                .unwrap();
+                assert_eq!(rep.passed, !leak, "{rep:?}");
+            }
         }
     }
 }

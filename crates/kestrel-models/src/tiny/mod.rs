@@ -1,6 +1,9 @@
 //! `tiny`: a small Llama-architecture decoder (RMSNorm, RoPE, causal MHA, SwiGLU MLP,
 //! untied LM head), the framework's end-to-end test model and the minimal example of a
-//! model plug-in. Parameter names and math follow `transformers.LlamaForCausalLM`, so
+//! model plug-in. Opt-in (00.5 shared components; defaults keep the 00 path): a tied head
+//! (`tie_word_embeddings`, C006) and the chunked/fused head + loss of
+//! `loss/linear_cross_entropy` (`head_loss`, C140), and `attention/flash` instead of
+//! `attention/naive` (`attention: flash`, C001/C154). Parameter names and math follow `transformers.LlamaForCausalLM`, so
 //! the HF reference (`src/kestrel/reference/tiny/`) loads the same weights.
 //!
 //! Mixed precision follows `torch.autocast(bfloat16)` over FP32 parameters:
@@ -17,6 +20,7 @@ use kestrel_cuda::ops::elementwise::{cast, residual_add};
 use kestrel_cuda::ops::embedding::lookup as embedding;
 use kestrel_cuda::ops::gemm::cublas as linear;
 use kestrel_cuda::ops::loss::cross_entropy;
+use kestrel_cuda::ops::loss::linear_cross_entropy::{self as head_ce, HeadLoss, Variant};
 use kestrel_cuda::ops::norm::{add_rmsnorm, rmsnorm};
 use kestrel_cuda::ops::position::rope::{self, Heads, RopeTable};
 use kestrel_cuda::{DType, Gpu, Tensor};
@@ -42,6 +46,12 @@ pub struct Config {
     pub fused_add_rmsnorm: bool,
     /// Sorted (bitwise reproducible) embedding backward; `false` uses atomics.
     pub deterministic_embedding: bool,
+    /// The LM head is the input embedding (`model.embed_tokens.weight`, HF
+    /// `tie_word_embeddings`): one parameter, one gradient, one update.
+    pub tie_word_embeddings: bool,
+    /// Head + loss through `loss/linear_cross_entropy` (`materialized`, `chunked`, `fused`;
+    /// rows per chunk `head_chunk_rows`). `None`: the original GEMM + `loss/cross_entropy`.
+    pub head_loss: Option<HeadLoss>,
     /// `attention: flash` uses `attention/flash` (BF16 only) instead of `attention/naive`.
     pub flash_attention: bool,
 }
@@ -63,6 +73,16 @@ impl Config {
             init_std: v.f64_or("init_std", 0.02)?,
             fused_add_rmsnorm: v.bool_or("fused_add_rmsnorm", true)?,
             deterministic_embedding: v.bool_or("deterministic_embedding", true)?,
+            tie_word_embeddings: v.bool_or("tie_word_embeddings", false)?,
+            head_loss: match v.get("head_loss").and_then(Value::as_str) {
+                None => None,
+                Some(name) => Some(
+                    HeadLoss::new(
+                        Variant::parse(name).ok_or_else(|| Error::Config(format!("tiny: head_loss {name:?}: materialized, chunked or fused")))?,
+                    )
+                    .chunk_rows(v.get("head_chunk_rows").and_then(Value::as_i64).map(|r| r as usize)),
+                ),
+            },
             flash_attention: match v.str_or("attention", "naive")? {
                 "naive" => false,
                 "flash" => true,
@@ -139,7 +159,8 @@ impl Tiny {
         let mut ps = ParamStore::new(compute);
         let (d, hd, f) = (cfg.hidden, cfg.heads * cfg.head_dim, cfg.ffn);
         let w = Init::Normal { std: cfg.init_std };
-        let embed = ps.add(gpu, "model.embed_tokens.weight", &[cfg.vocab, d], w, true, false)?;
+        // A tied embedding also serves the head GEMM, so it keeps a compute-dtype copy.
+        let embed = ps.add(gpu, "model.embed_tokens.weight", &[cfg.vocab, d], w, true, cfg.tie_word_embeddings)?;
         let mut layers = Vec::with_capacity(cfg.layers);
         for i in 0..cfg.layers {
             let n = |s: &str| format!("model.layers.{i}.{s}");
@@ -156,7 +177,11 @@ impl Tiny {
             });
         }
         let norm = ps.add(gpu, "model.norm.weight", &[d], Init::Ones, false, false)?;
-        let head = ps.add(gpu, "lm_head.weight", &[cfg.vocab, d], w, true, true)?;
+        let head = if cfg.tie_word_embeddings {
+            embed
+        } else {
+            ps.add(gpu, "lm_head.weight", &[cfg.vocab, d], w, true, true)?
+        };
         let rope = RopeTable::new(gpu, cfg.rope_theta, cfg.head_dim, cfg.max_positions)?;
         Ok(Tiny {
             cfg,
@@ -284,17 +309,30 @@ impl Model for Tiny {
         }
         let (xf, yf, rstdf) = self.add_norm(gpu, &h, pending.as_ref(), self.norm)?;
         drop((h, pending));
-        let logits = gpu.empty(&[t, c.vocab], cd)?;
-        linear::forward(gpu, "lm_head", &yf, ps.w(self.head), &logits)?;
-        // Loss and its gradient; `logits` now holds dlogits.
-        cross_entropy::forward_backward(gpu, &logits, &batch.targets, loss_scale, loss)?;
+        // Head + loss, forward and backward. With a tied head, `self.head` is the embedding:
+        // its dW lands in the embedding's gradient before the embedding backward adds to it.
+        let dyf = gpu.empty(&[t, d], DType::F32)?;
+        if let Some(hl) = &c.head_loss {
+            let g = head_ce::Grads {
+                loss,
+                loss_accumulate: false,
+                dx: &dyf,
+                dx_accumulate: false,
+                dw: ps.grad(self.head),
+                dw_accumulate: true,
+            };
+            head_ce::forward_backward(gpu, hl, &yf, ps.w(self.head), &batch.targets, loss_scale, &g)?;
+        } else {
+            let logits = gpu.empty(&[t, c.vocab], cd)?;
+            linear::forward(gpu, "lm_head", &yf, ps.w(self.head), &logits)?;
+            // Loss and its gradient; `logits` now holds dlogits.
+            cross_entropy::forward_backward(gpu, &logits, &batch.targets, loss_scale, loss)?;
+            let dlogits = logits;
+            linear::backward_weight(gpu, "lm_head.dw", &dlogits, &yf, ps.grad(self.head), true)?;
+            linear::backward_input(gpu, "lm_head.dx", &dlogits, ps.w(self.head), &dyf, false)?;
+        }
 
         // ---- backward ----
-        let dlogits = logits;
-        linear::backward_weight(gpu, "lm_head.dw", &dlogits, &yf, ps.grad(self.head), true)?;
-        let dyf = gpu.empty(&[t, d], DType::F32)?;
-        linear::backward_input(gpu, "lm_head.dx", &dlogits, ps.w(self.head), &dyf, false)?;
-        drop(dlogits);
         // `dres`: gradient of the residual stream, updated in place layer by layer.
         let dres = gpu.empty(&[t, d], DType::F32)?;
         rmsnorm::backward(gpu, &dyf, &xf, ps.master(self.norm), &rstdf, &dres, false, ps.grad(self.norm), true)?;
@@ -386,12 +424,13 @@ impl Model for Tiny {
             "rms_norm_eps" => c.eps as f64,
             "rope_theta" => c.rope_theta,
             "max_position_embeddings" => c.max_positions,
-            "tie_word_embeddings" => false,
+            "tie_word_embeddings" => c.tie_word_embeddings,
             "fused_add_rmsnorm" => c.fused_add_rmsnorm,
             "deterministic_embedding" => c.deterministic_embedding,
             "attention" => if c.flash_attention { "flash" } else { "naive" },
             "compute_dtype" => self.cd().name(),
             "params" => self.ps.numel(),
+            "head_loss" => c.head_loss.map_or("none", |h| h.variant.name()),
         }
     }
 }

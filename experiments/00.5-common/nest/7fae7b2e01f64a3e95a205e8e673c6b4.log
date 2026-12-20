@@ -1,0 +1,5 @@
+[kestrel 05:43:47] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:44:05] built in 18.0s
+[kestrel 05:44:09] $ kestrel op compile --target sm_90 residual/streams embedding/ngram -> exit 0 (3.8s)
+[kestrel 05:44:51] $ kestrel op check residual/streams embedding/ngram -> exit 0 (42.0s)
+[kestrel 05:44:53] $ kestrel op bench embedding/ngram --dtype bf16 --iters 30 -> exit 0 (2.1s)

@@ -1,0 +1,9 @@
+# Tied head on packed documents (docs.yaml) with labels that never cross a document
+# (data.label_boundary: document, loss/mtp_labels). The HF reference masks the target of
+# every end-of-document token the same way. Head + loss on the original materialized path.
+extends: docs.yaml
+experiment: 00.5-common
+model_config:
+  tie_word_embeddings: true
+data:
+  label_boundary: document

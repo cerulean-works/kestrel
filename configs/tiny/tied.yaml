@@ -1,0 +1,7 @@
+# base with a tied head (C006, 00.5 vocab_loss): lm_head.weight is model.embed_tokens.weight,
+# one parameter, one gradient (head dW + embedding scatter-add), one AdamW update.
+# HF reference: LlamaForCausalLM(tie_word_embeddings=True).
+extends: base.yaml
+experiment: 00.5-common
+model_config:
+  tie_word_embeddings: true

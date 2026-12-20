@@ -1,0 +1,2493 @@
+{
+  "execution_id": "9438e730f62146fc8d8e2e2b784cea6d",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "loss/linear_cross_entropy",
+      "loss/cross_entropy"
+    ],
+    "bench": [
+      "loss/linear_cross_entropy"
+    ],
+    "dtype": "bf16",
+    "iters": 20,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-056ec365c969-51c79b4376",
+  "commit": "056ec365c969566d66d2113e9421ff8439b0edfa",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T05:09:32+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/vocab-loss",
+    "digest": "sha256:0d7fe8d26f25ec530693c32fb9bee72dba6221102b895b3ce76670f92e547b55",
+    "bytes": 3801041,
+    "archive_bytes": 597236
+  },
+  "status": {
+    "execution_id": "9438e730f62146fc8d8e2e2b784cea6d",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076541,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T05:11:42+08:00",
+  "finished_at": "2026-12-21T05:12:23+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "loss/linear_cross_entropy",
+        "loss/cross_entropy"
+      ],
+      "bench": [
+        "loss/linear_cross_entropy"
+      ],
+      "dtype": "bf16",
+      "iters": 20,
+      "no_check": false,
+      "experiment": "00.5-common"
+    },
+    "commit": "056ec365c969566d66d2113e9421ff8439b0edfa",
+    "node": {
+      "hostname": "25a-hgpn018",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:4B:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 15.073174676042981,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "loss/linear_cross_entropy",
+          "loss/cross_entropy"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "loss/linear_cross_entropy/linear_cross_entropy.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 459880,
+            "ms": 716.028259
+          },
+          {
+            "module": "loss/cross_entropy/cross_entropy.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 50920,
+            "ms": 121.551863
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 0.8528447810094804
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "loss/linear_cross_entropy",
+          "loss/cross_entropy"
+        ],
+        "exit_code": 1,
+        "lines": [
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "CE kernel vs loss/cross_entropy T=37 V=1000 bf16: bitwise",
+            "passed": true,
+            "errors": [
+              {
+                "what": "dlogits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "row_loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 25279.714906999998
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "CE kernel vs loss/cross_entropy T=37 V=1000 f32: bitwise",
+            "passed": true,
+            "errors": [
+              {
+                "what": "dlogits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "row_loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 25279.745119000003
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "fused T=37 V=1000 D=64 bf16 softcap=30: accumulate into loss/dx/dW",
+            "passed": true,
+            "errors": [
+              {
+                "what": "loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dW",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.000648961661341853,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 25279.751154999998
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "fused T=37 V=1024 D=64 bf16 softcap=30: accumulate into loss/dx/dW",
+            "passed": true,
+            "errors": [
+              {
+                "what": "loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dW",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.7325017325017324e-05,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 25279.760904
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "small [-] T=37 V=1000 D=96 C=16 softcap=None logit-std~3 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 1.215261795195488e-06,
+                "max_rel": 9.97879115516078e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.0004871027586723642,
+                "max_rel": 3.9995520290656986e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 1.0750059037389903e-07,
+                "max_rel": 1.2754275179336182e-06,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (252 sampled rows) (rel-norm)",
+                "max_abs": 1.2821924855188627e-08,
+                "max_rel": 9.367631499215703e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 1.215261795195488e-06,
+                "max_rel": 9.97879115516078e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.0004871027586723642,
+                "max_rel": 3.9995520290656986e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 1.0750059037389903e-07,
+                "max_rel": 1.2754275179336182e-06,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (252 sampled rows) (rel-norm)",
+                "max_abs": 9.85910730832984e-09,
+                "max_rel": 5.8657874536168905e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 2.6158747878923805e-07,
+                "max_rel": 2.1479543173024358e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.00048614908435595794,
+                "max_rel": 3.9917215046448426e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 1.0750059037389903e-07,
+                "max_rel": 1.2752550365316445e-06,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (252 sampled rows) (rel-norm)",
+                "max_abs": 9.85910730832984e-09,
+                "max_rel": 5.838315190404686e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.584719558956554e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.603528279951437e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 0.1 MiB, chunked peak-extra 0.0 MiB, fused peak-extra 0.0 MiB",
+            "ms": 25279.787899
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "small [-] T=37 V=1024 D=96 C=16 softcap=Some(30.0) logit-std~20 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 2.548432910032261e-06,
+                "max_rel": 8.27404148490097e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.0037933652688835195,
+                "max_rel": 0.00012317501045069586,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 4.6222973107412635e-07,
+                "max_rel": 1.1855745280508479e-06,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (255 sampled rows) (rel-norm)",
+                "max_abs": 5.0200148551948764e-09,
+                "max_rel": 7.560145276344201e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 2.548432910032261e-06,
+                "max_rel": 8.27404148490097e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.0037933652688835195,
+                "max_rel": 0.00012317501045069586,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 4.6222973107412635e-07,
+                "max_rel": 1.1855745280508479e-06,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (255 sampled rows) (rel-norm)",
+                "max_abs": 5.079040750477493e-09,
+                "max_rel": 5.4325204193372775e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 2.548432910032261e-06,
+                "max_rel": 8.27404148490097e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.0037933652688835195,
+                "max_rel": 0.00012317501045069586,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 4.6222973107412635e-07,
+                "max_rel": 1.1855745280508479e-06,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (255 sampled rows) (rel-norm)",
+                "max_abs": 5.079040750477493e-09,
+                "max_rel": 5.4325204193372775e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 3.725290298461914e-09,
+                "max_rel": 6.273430624584484e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 3.725290298461914e-09,
+                "max_rel": 6.273430624584484e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "softcap changes the loss (control)",
+                "max_abs": 1.6673692945403515,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 0.1 MiB, chunked peak-extra 0.0 MiB, fused peak-extra 0.0 MiB",
+            "ms": 25279.844531
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "small [-] T=37 V=1000 D=96 C=16 softcap=Some(30.0) logit-std~20 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 2.0934020312779467e-06,
+                "max_rel": 6.050021976367937e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 2.1534104348575056e-06,
+                "max_rel": 6.223448834852015e-08,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 6.827285239929815e-08,
+                "max_rel": 1.568987646896073e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (252 sampled rows) (rel-norm)",
+                "max_abs": 1.1374428871002706e-08,
+                "max_rel": 1.2799368175187606e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 2.0934020312779467e-06,
+                "max_rel": 6.050021976367937e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 2.1534104348575056e-06,
+                "max_rel": 6.223448834852015e-08,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 1.3785419550327305e-07,
+                "max_rel": 2.2065063011218032e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (252 sampled rows) (rel-norm)",
+                "max_abs": 1.046718746400277e-08,
+                "max_rel": 1.25361599603341e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 1.7212952343470533e-06,
+                "max_rel": 4.974617316703268e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 1.6612868307674944e-06,
+                "max_rel": 4.801190439099503e-08,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 1.3785419550327305e-07,
+                "max_rel": 2.2104458755261516e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (252 sampled rows) (rel-norm)",
+                "max_abs": 1.046718746400277e-08,
+                "max_rel": 1.253789690438747e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 7.450580596923828e-09,
+                "max_rel": 5.6107724778941186e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 7.450580596923828e-09,
+                "max_rel": 5.622757070112176e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "softcap changes the loss (control)",
+                "max_abs": 1.5017168693937355,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 0.1 MiB, chunked peak-extra 0.1 MiB, fused peak-extra 0.1 MiB",
+            "ms": 25279.882828
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "small [-] T=37 V=1024 D=96 C=16 softcap=None logit-std~3 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 5.805783303003409e-07,
+                "max_rel": 4.984861705577845e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 5.783491552335818e-07,
+                "max_rel": 4.965721947351301e-08,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 2.530187603877465e-08,
+                "max_rel": 2.3129484423689743e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (255 sampled rows) (rel-norm)",
+                "max_abs": 1.0930491380067853e-08,
+                "max_rel": 1.3470206458369615e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 5.805783303003409e-07,
+                "max_rel": 4.984861705577845e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 5.783491552335818e-07,
+                "max_rel": 4.965721947351301e-08,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 2.9194213331529273e-08,
+                "max_rel": 2.609406455702958e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (255 sampled rows) (rel-norm)",
+                "max_abs": 8.936372272380644e-09,
+                "max_rel": 1.1383464144699847e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 5.805783303003409e-07,
+                "max_rel": 4.984861705577845e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 5.783491552335818e-07,
+                "max_rel": 4.965721947351301e-08,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 2.9194213331529273e-08,
+                "max_rel": 2.60967137909599e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (255 sampled rows) (rel-norm)",
+                "max_abs": 9.402033559688383e-09,
+                "max_rel": 1.1406912992168302e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 7.450580596923828e-09,
+                "max_rel": 9.125763870404434e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 7.450580596923828e-09,
+                "max_rel": 9.295109579076203e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 0.1 MiB, chunked peak-extra 0.1 MiB, fused peak-extra 0.1 MiB",
+            "ms": 25279.905280000003
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "native [gemma] T=37 V=262144 D=1536 C=16 softcap=Some(30.0) logit-std~3 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 1.3623838974297087e-05,
+                "max_rel": 7.657753130284714e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.000335121428459928,
+                "max_rel": 1.883632651984143e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 8.441985952078318e-07,
+                "max_rel": 3.740065692633505e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.3918012881086739e-08,
+                "max_rel": 9.08934543671016e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 1.3623838974297087e-05,
+                "max_rel": 7.657753130284714e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.000335121428459928,
+                "max_rel": 1.883632651984143e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 8.488552080809092e-07,
+                "max_rel": 3.0651837379728765e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (285 sampled rows) (rel-norm)",
+                "max_abs": 9.157781963309297e-09,
+                "max_rel": 6.041249865271371e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 1.3623838974297087e-05,
+                "max_rel": 7.657753130284714e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.000335121428459928,
+                "max_rel": 1.883632651984143e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 8.488552080809092e-07,
+                "max_rel": 3.065185990228013e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (285 sampled rows) (rel-norm)",
+                "max_abs": 9.157781963309297e-09,
+                "max_rel": 6.041249865271371e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.073117743229e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.073118082365055e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 18.5 MiB, chunked peak-extra 8.0 MiB, fused peak-extra 8.0 MiB",
+            "ms": 25279.930481
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "native, saturating softcap [gemma] T=37 V=262144 D=1536 C=16 softcap=Some(30.0) logit-std~40 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 2.078333089627904e-06,
+                "max_rel": 4.508576980689073e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.0021177485607637436,
+                "max_rel": 4.5938706383864955e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 4.764205665336307e-06,
+                "max_rel": 2.6931988303758124e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (285 sampled rows) (rel-norm)",
+                "max_abs": 8.447205254724643e-09,
+                "max_rel": 8.414452216918781e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 2.078333089627904e-06,
+                "max_rel": 4.508576980689073e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.0021177485607637436,
+                "max_rel": 4.5938706383864955e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 2.418853675884014e-06,
+                "max_rel": 1.5303375938810365e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (285 sampled rows) (rel-norm)",
+                "max_abs": 6.909710956182202e-09,
+                "max_rel": 5.4980388386466853e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 2.078333089627904e-06,
+                "max_rel": 4.508576980689073e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.0021177485607637436,
+                "max_rel": 4.5938706383864955e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 2.418853675884014e-06,
+                "max_rel": 1.5303375938810365e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (285 sampled rows) (rel-norm)",
+                "max_abs": 6.909710956182202e-09,
+                "max_rel": 5.4980388386466853e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 7.450580596923828e-09,
+                "max_rel": 6.692570696015212e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 7.450580596923828e-09,
+                "max_rel": 6.692570696015212e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "softcap changes the loss (control)",
+                "max_abs": 4.31507358542042,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 18.5 MiB, chunked peak-extra 8.0 MiB, fused peak-extra 8.0 MiB",
+            "ms": 25279.950746000002
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "native [qwen35, qwen4] T=37 V=248320 D=2048 C=16 softcap=None logit-std~3 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 7.396166331830045e-06,
+                "max_rel": 3.8185374073449277e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.001701052933210434,
+                "max_rel": 8.781530915772458e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 3.6868327375500637e-07,
+                "max_rel": 2.2328398698376702e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.32942224589927e-08,
+                "max_rel": 8.396062200382647e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 7.396166331830045e-06,
+                "max_rel": 3.8185374073449277e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.001701052933210434,
+                "max_rel": 8.781530915772458e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 3.431718784054766e-07,
+                "max_rel": 2.1131799738035417e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (285 sampled rows) (rel-norm)",
+                "max_abs": 9.415447532745702e-09,
+                "max_rel": 5.449781989631377e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 7.396166331830045e-06,
+                "max_rel": 3.8185374073449277e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.001701052933210434,
+                "max_rel": 8.781530915772458e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 3.431718784054766e-07,
+                "max_rel": 2.1131794795079372e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (285 sampled rows) (rel-norm)",
+                "max_abs": 9.415447532745702e-09,
+                "max_rel": 5.449781989631377e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 6.825272940242734e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 6.825271436072177e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 17.5 MiB, chunked peak-extra 7.6 MiB, fused peak-extra 7.6 MiB",
+            "ms": 25279.969662
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "native [deepseek] T=37 V=129280 D=5120 C=16 softcap=None logit-std~3 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 3.177270738063953e-05,
+                "max_rel": 1.9576043118150767e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.0002973046818190994,
+                "max_rel": 1.83181345134448e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 1.3448592104804528e-06,
+                "max_rel": 6.109852247257039e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.6462941537787046e-08,
+                "max_rel": 1.2868283254107442e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 3.177270738063953e-05,
+                "max_rel": 1.9576043118150767e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.0002973046818190994,
+                "max_rel": 1.83181345134448e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 1.3448592104804528e-06,
+                "max_rel": 6.109852247257039e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.490142831350738e-08,
+                "max_rel": 1.0458520923367153e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 3.177270738063953e-05,
+                "max_rel": 1.9576043118150767e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.0002973046818190994,
+                "max_rel": 1.83181345134448e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 1.3448592104804528e-06,
+                "max_rel": 6.10985252070238e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.490142831350738e-08,
+                "max_rel": 1.0458520923367153e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.571964012206785e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.571968770853182e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 9.1 MiB, chunked peak-extra 3.9 MiB, fused peak-extra 3.9 MiB",
+            "ms": 25279.990297
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "native [maverick] T=37 V=202048 D=5120 C=16 softcap=None logit-std~3 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 6.99789557891961e-05,
+                "max_rel": 4.009988816729452e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.0003351782078802046,
+                "max_rel": 1.9206351754393017e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 2.9717591470039897e-06,
+                "max_rel": 0.0001466656736614117,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.6731538821090908e-08,
+                "max_rel": 1.4597456422164916e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 6.99789557891961e-05,
+                "max_rel": 4.009988816729452e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.0003351782078802046,
+                "max_rel": 1.9206351754393017e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 2.9717591470039897e-06,
+                "max_rel": 0.0001466656736614117,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.4904441819618697e-08,
+                "max_rel": 1.267153188895336e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 6.99789557891961e-05,
+                "max_rel": 4.009988816729452e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.0003351782078802046,
+                "max_rel": 1.9206351754393017e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 2.9717591470039897e-06,
+                "max_rel": 0.0001466656736614117,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.4904441819618697e-08,
+                "max_rel": 1.267153188895336e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.399204583054603e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.399204583054603e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 14.3 MiB, chunked peak-extra 6.2 MiB, fused peak-extra 6.2 MiB",
+            "ms": 25280.007057
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "native [nemotron] T=37 V=131072 D=4096 C=16 softcap=None logit-std~3 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 2.5521794615457338e-05,
+                "max_rel": 1.651289357131474e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.00023503857312512366,
+                "max_rel": 1.5207521389523228e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 9.935609023544248e-07,
+                "max_rel": 4.946987973898187e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.857500590840555e-08,
+                "max_rel": 1.458013394712718e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 2.5521794615457338e-05,
+                "max_rel": 1.651289357131474e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.00023503857312512366,
+                "max_rel": 1.5207521389523228e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 9.935609023544248e-07,
+                "max_rel": 4.946987973898187e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.49013480443827e-08,
+                "max_rel": 1.2469916252889894e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 2.5521794615457338e-05,
+                "max_rel": 1.651289357131474e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.00023503857312512366,
+                "max_rel": 1.5207521389523228e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 9.935609023544248e-07,
+                "max_rel": 4.946987973898187e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (285 sampled rows) (rel-norm)",
+                "max_abs": 1.49013480443827e-08,
+                "max_rel": 1.2469916252889894e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.578078149641734e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.578078149641734e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 9.3 MiB, chunked peak-extra 4.0 MiB, fused peak-extra 4.0 MiB",
+            "ms": 25280.023641
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "native [huginn] T=37 V=65536 D=5280 C=16 softcap=None logit-std~3 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "materialized loss",
+                "max_abs": 2.7912787112782667e-05,
+                "max_rel": 1.8311209886716912e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "materialized loss vs exact logits",
+                "max_abs": 0.001013401672960157,
+                "max_rel": 6.64852219172634e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "materialized dx (rel-norm)",
+                "max_abs": 1.1053091180297813e-06,
+                "max_rel": 6.270545988012787e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "materialized dW (283 sampled rows) (rel-norm)",
+                "max_abs": 1.6699125748864674e-08,
+                "max_rel": 1.09806299164839e-07,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked loss",
+                "max_abs": 2.7912787112782667e-05,
+                "max_rel": 1.8311209886716912e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "chunked loss vs exact logits",
+                "max_abs": 0.001013401672960157,
+                "max_rel": 6.64852219172634e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "chunked dx (rel-norm)",
+                "max_abs": 1.1053091180297813e-06,
+                "max_rel": 6.270545988012787e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW (283 sampled rows) (rel-norm)",
+                "max_abs": 1.2009254618527976e-08,
+                "max_rel": 8.052264380753776e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "fused loss",
+                "max_abs": 2.7912787112782667e-05,
+                "max_rel": 1.8311209886716912e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "fused loss vs exact logits",
+                "max_abs": 0.001013401672960157,
+                "max_rel": 6.64852219172634e-05,
+                "atol": 0.005
+              },
+              {
+                "what": "fused dx (rel-norm)",
+                "max_abs": 1.1053091180297813e-06,
+                "max_rel": 6.270545981990899e-05,
+                "atol": 0.003
+              },
+              {
+                "what": "fused dW (283 sampled rows) (rel-norm)",
+                "max_abs": 1.2009254618527976e-08,
+                "max_rel": 8.052264380753776e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "chunked dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.52893931288881e-08,
+                "atol": 0.01
+              },
+              {
+                "what": "fused dW vs materialized, all rows (rel-norm)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 7.52897666008739e-08,
+                "atol": 0.01
+              }
+            ],
+            "note": "CPU f64 reference with BF16 logits/dlogits modeled; materialized peak-extra 4.6 MiB, chunked peak-extra 2.0 MiB, fused peak-extra 2.0 MiB",
+            "ms": 25280.039372
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "tied gemma T=33 V=262144 D=1536 embed scale 39.191837 softcap=Some(30.0)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "tied grad == head dW + embedding dW (bitwise, sampled rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "loss",
+                "max_abs": 1.7255947071248556e-06,
+                "max_rel": 5.8907290376697574e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "dx (rel-norm)",
+                "max_abs": 1.282109171434065e-10,
+                "max_rel": 1.410808842348103e-08,
+                "atol": 0.003
+              },
+              {
+                "what": "tied grad vs CPU (head + scale·scatter(dx)) (rel-norm)",
+                "max_abs": 2.326788012263492e-08,
+                "max_rel": 3.362604983260419e-08,
+                "atol": 0.003
+              }
+            ],
+            "note": "one F32 gradient: head dW (cuBLAS, β=1) then embedding/lookup backward_sorted; HF: lm_head.weight is model.embed_tokens.weight, embedding output × √D (Gemma), head unscaled",
+            "ms": 25280.053772
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "tied qwen35 T=33 V=248320 D=2048 embed scale 1 softcap=None",
+            "passed": true,
+            "errors": [
+              {
+                "what": "tied grad == head dW + embedding dW (bitwise, sampled rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "loss",
+                "max_abs": 3.2345724321203306e-06,
+                "max_rel": 1.904033940797982e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "dx (rel-norm)",
+                "max_abs": 9.313225746154785e-10,
+                "max_rel": 9.288969537271937e-10,
+                "atol": 0.003
+              },
+              {
+                "what": "tied grad vs CPU (head + scale·scatter(dx)) (rel-norm)",
+                "max_abs": 3.725290298461914e-09,
+                "max_rel": 1.7874404395967857e-09,
+                "atol": 0.003
+              }
+            ],
+            "note": "one F32 gradient: head dW (cuBLAS, β=1) then embedding/lookup backward_sorted; HF: lm_head.weight is model.embed_tokens.weight, embedding output × √D (Gemma), head unscaled",
+            "ms": 25280.062663
+          },
+          {
+            "op": "loss/linear_cross_entropy",
+            "case": "tied huginn T=33 V=65536 D=5280 embed scale 1 softcap=None",
+            "passed": false,
+            "errors": [
+              {
+                "what": "tied grad == head dW + embedding dW (bitwise, sampled rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "loss",
+                "max_abs": 0.01785990497592138,
+                "max_rel": 0.00016155578541449215,
+                "atol": 0.0001
+              },
+              {
+                "what": "dx (rel-norm)",
+                "max_abs": 4.656612873077393e-10,
+                "max_rel": 7.48988678862429e-10,
+                "atol": 0.003
+              },
+              {
+                "what": "tied grad vs CPU (head + scale·scatter(dx)) (rel-norm)",
+                "max_abs": 1.862645149230957e-09,
+                "max_rel": 1.7913127940312535e-09,
+                "atol": 0.003
+              }
+            ],
+            "note": "one F32 gradient: head dW (cuBLAS, β=1) then embedding/lookup backward_sorted; HF: lm_head.weight is model.embed_tokens.weight, embedding output × √D (Gemma), head unscaled",
+            "ms": 25280.070318
+          },
+          {
+            "op": "loss/cross_entropy",
+            "case": "T=37 V=1000 f32 (4 ignored rows)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "dlogits",
+                "max_abs": 1.862645149230957e-09,
+                "max_rel": 3.4766436760083307e-07,
+                "atol": 1e-08
+              }
+            ],
+            "note": "",
+            "ms": 2.030321
+          },
+          {
+            "op": "loss/cross_entropy",
+            "case": "T=37 V=1000 bf16 (4 ignored rows)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "dlogits",
+                "max_abs": 4.7208741307258606e-05,
+                "max_rel": 0.0038341530205518535,
+                "atol": 1e-08
+              }
+            ],
+            "note": "",
+            "ms": 2.036106
+          }
+        ],
+        "stderr_tail": "kestrel op check: 1 failing case(s)\n",
+        "seconds": 25.583471616031602
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "loss/linear_cross_entropy",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "gemma T=8192 V=262144 D=1536 C=8192 softcap=30 bf16 peak_extra_MiB=4160",
+              "ms": {
+                "n": 20,
+                "mean": 41.07355976104736,
+                "median": 40.11289596557617,
+                "min": 39.38467025756836,
+                "max": 46.98303985595703,
+                "stdev": 2.2281843505982186,
+                "p10": 39.56695365905762,
+                "p90": 44.10567321777344
+              },
+              "tflops": 493.38769549205057,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "gemma T=8192 V=262144 D=1536 C=4096 softcap=30 bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 41.25853977203369,
+                "median": 40.4506893157959,
+                "min": 39.776702880859375,
+                "max": 45.30268859863281,
+                "stdev": 1.643708472069355,
+                "p10": 40.09247169494629,
+                "p90": 44.10278167724609
+              },
+              "tflops": 489.2675411649803,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "gemma T=8192 V=262144 D=1536 C=4096 softcap=30 bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 36.29539852142334,
+                "median": 36.12923240661621,
+                "min": 34.66944122314453,
+                "max": 38.51590347290039,
+                "stdev": 1.1391311147859855,
+                "p10": 35.038011169433595,
+                "p90": 37.99272689819336
+              },
+              "tflops": 547.7893656092099,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "gemm_only",
+              "shape": "gemma T=8192 V=262144 D=1536 C=4096 softcap=30 bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 30.11108636856079,
+                "median": 30.27246379852295,
+                "min": 29.043264389038086,
+                "max": 30.6778564453125,
+                "stdev": 0.5248995841151308,
+                "p10": 29.29283447265625,
+                "p90": 30.59457321166992
+              },
+              "tflops": 653.7693605544473,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "ce3_only",
+              "shape": "gemma T=8192 V=262144 D=1536 C=4096 softcap=30 bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 13.937972736358642,
+                "median": 13.92252779006958,
+                "min": 13.904064178466797,
+                "max": 14.09011173248291,
+                "stdev": 0.05172642759076959,
+                "p10": 13.910598373413086,
+                "p90": 13.973471927642823
+              },
+              "tflops": null,
+              "gbps": 1233.9619243750951,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "online_ce_only",
+              "shape": "gemma T=8192 V=262144 D=1536 C=4096 softcap=30 bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 5.714260768890381,
+                "median": 5.714335918426514,
+                "min": 5.711359977722168,
+                "max": 5.718656063079834,
+                "stdev": 0.0018565893055664145,
+                "p10": 5.712015867233276,
+                "p90": 5.7160258293151855
+              },
+              "tflops": null,
+              "gbps": 2254.838020014048,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "qwen35 T=8192 V=248320 D=2048 C=8192 softcap=none bf16 peak_extra_MiB=3880",
+              "ms": {
+                "n": 20,
+                "mean": 46.73067684173584,
+                "median": 46.46998405456543,
+                "min": 45.338111877441406,
+                "max": 49.53398513793945,
+                "stdev": 1.1647420034455107,
+                "p10": 45.443803024291995,
+                "p90": 47.885292816162114
+              },
+              "tflops": 537.910872389555,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "qwen35 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 46.963169479370116,
+                "median": 47.27174377441406,
+                "min": 44.20918273925781,
+                "max": 48.94764709472656,
+                "stdev": 1.3919187397517527,
+                "p10": 44.850852966308594,
+                "p90": 48.48963813781738
+              },
+              "tflops": 528.7875518619968,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "qwen35 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 40.91266994476318,
+                "median": 40.57268714904785,
+                "min": 39.63811111450195,
+                "max": 42.67145538330078,
+                "stdev": 1.0019482900832093,
+                "p10": 39.82791252136231,
+                "p90": 42.43356437683106
+              },
+              "tflops": 616.0969711198095,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "gemm_only",
+              "shape": "qwen35 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 38.045529747009276,
+                "median": 38.13064002990723,
+                "min": 36.491455078125,
+                "max": 38.684608459472656,
+                "stdev": 0.6179154753533379,
+                "p10": 37.24291458129883,
+                "p90": 38.62369041442871
+              },
+              "tflops": 655.5544214079329,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "ce3_only",
+              "shape": "qwen35 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 11.661057615280152,
+                "median": 11.630784034729004,
+                "min": 11.619263648986816,
+                "max": 12.019968032836914,
+                "stdev": 0.09413535255784808,
+                "p10": 11.621689319610596,
+                "p90": 11.673081207275391
+              },
+              "tflops": null,
+              "gbps": 1399.2091566146237,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "online_ce_only",
+              "shape": "qwen35 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 3.210579204559326,
+                "median": 3.210752010345459,
+                "min": 3.2040960788726807,
+                "max": 3.2161920070648193,
+                "stdev": 0.003041676846870876,
+                "p10": 3.2070656299591063,
+                "p90": 3.2141504764556883
+              },
+              "tflops": null,
+              "gbps": 3801.422408417885,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "qwen4 T=8192 V=248320 D=2048 C=8192 softcap=none bf16 peak_extra_MiB=3880",
+              "ms": {
+                "n": 20,
+                "mean": 46.93307247161865,
+                "median": 46.31171226501465,
+                "min": 45.36928176879883,
+                "max": 52.155616760253906,
+                "stdev": 1.8099681020906762,
+                "p10": 45.477058792114256,
+                "p90": 49.76946868896484
+              },
+              "tflops": 539.7492003681176,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "qwen4 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 46.944108963012695,
+                "median": 47.149024963378906,
+                "min": 44.67094421386719,
+                "max": 49.552223205566406,
+                "stdev": 1.5572885752650893,
+                "p10": 44.77568092346191,
+                "p90": 48.81017646789551
+              },
+              "tflops": 530.1638725749934,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "qwen4 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 40.97111358642578,
+                "median": 40.617231369018555,
+                "min": 39.677215576171875,
+                "max": 42.41212844848633,
+                "stdev": 1.0692832772898408,
+                "p10": 39.70535659790039,
+                "p90": 42.38788833618164
+              },
+              "tflops": 615.421308154121,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "gemm_only",
+              "shape": "qwen4 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 38.03168621063232,
+                "median": 38.17835235595703,
+                "min": 37.276222229003906,
+                "max": 38.578590393066406,
+                "stdev": 0.4976214468375151,
+                "p10": 37.34110984802246,
+                "p90": 38.5465576171875
+              },
+              "tflops": 654.7351606392652,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "ce3_only",
+              "shape": "qwen4 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 11.658041667938232,
+                "median": 11.638480186462402,
+                "min": 11.62281608581543,
+                "max": 11.774656295776367,
+                "stdev": 0.05054219495599836,
+                "p10": 11.62654733657837,
+                "p90": 11.768115520477295
+              },
+              "tflops": null,
+              "gbps": 1398.2839047085722,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "online_ce_only",
+              "shape": "qwen4 T=8192 V=248320 D=2048 C=4096 softcap=none bf16 peak_extra_MiB=1940",
+              "ms": {
+                "n": 20,
+                "mean": 3.210955226421356,
+                "median": 3.2114239931106567,
+                "min": 3.203968048095703,
+                "max": 3.2172160148620605,
+                "stdev": 0.0033141978487416053,
+                "p10": 3.206432056427002,
+                "p90": 3.2146271467208862
+              },
+              "tflops": null,
+              "gbps": 3800.626969899902,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "deepseek T=8192 V=129280 D=5120 C=8192 softcap=none bf16 peak_extra_MiB=2020",
+              "ms": {
+                "n": 20,
+                "mean": 53.45704021453857,
+                "median": 52.81745719909668,
+                "min": 51.31244659423828,
+                "max": 59.85004806518555,
+                "stdev": 2.18564276453949,
+                "p10": 51.540797805786134,
+                "p90": 56.567712020874026
+              },
+              "tflops": 615.9777276774396,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "deepseek T=8192 V=129280 D=5120 C=8192 softcap=none bf16 peak_extra_MiB=2020",
+              "ms": {
+                "n": 20,
+                "mean": 53.661586952209475,
+                "median": 53.53932762145996,
+                "min": 51.62604904174805,
+                "max": 56.7151985168457,
+                "stdev": 1.3994381012972352,
+                "p10": 52.02975654602051,
+                "p90": 55.76467208862305
+              },
+              "tflops": 607.6725037943767,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "deepseek T=8192 V=129280 D=5120 C=8192 softcap=none bf16 peak_extra_MiB=2020",
+              "ms": {
+                "n": 20,
+                "mean": 50.02712478637695,
+                "median": 50.206207275390625,
+                "min": 48.07222366333008,
+                "max": 50.890113830566406,
+                "stdev": 0.7855858666292601,
+                "p10": 49.09058380126953,
+                "p90": 50.81854362487793
+              },
+              "tflops": 648.0150370399966,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "gemm_only",
+              "shape": "deepseek T=8192 V=129280 D=5120 C=8192 softcap=none bf16 peak_extra_MiB=2020",
+              "ms": {
+                "n": 20,
+                "mean": 48.99971370697021,
+                "median": 48.77470397949219,
+                "min": 48.422401428222656,
+                "max": 49.714271545410156,
+                "stdev": 0.5217114606235256,
+                "p10": 48.43078269958496,
+                "p90": 49.688359069824216
+              },
+              "tflops": 667.033823124368,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "ce3_only",
+              "shape": "deepseek T=8192 V=129280 D=5120 C=8192 softcap=none bf16 peak_extra_MiB=2020",
+              "ms": {
+                "n": 20,
+                "mean": 6.16813600063324,
+                "median": 6.165087938308716,
+                "min": 6.126399993896484,
+                "max": 6.2775678634643555,
+                "stdev": 0.041985502250416,
+                "p10": 6.130105829238891,
+                "p90": 6.235520124435425
+              },
+              "tflops": null,
+              "gbps": 1374.2697857322503,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "online_ce_only",
+              "shape": "deepseek T=8192 V=129280 D=5120 C=8192 softcap=none bf16 peak_extra_MiB=2020",
+              "ms": {
+                "n": 20,
+                "mean": 1.6532687902450562,
+                "median": 1.6527999639511108,
+                "min": 1.6509439945220947,
+                "max": 1.6586560010910034,
+                "stdev": 0.001762442874208345,
+                "p10": 1.651759970188141,
+                "p90": 1.6550880074501038
+              },
+              "tflops": null,
+              "gbps": 3844.609570785276,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "maverick T=8192 V=202048 D=5120 C=8192 softcap=none bf16 peak_extra_MiB=3157",
+              "ms": {
+                "n": 20,
+                "mean": 83.21183128356934,
+                "median": 82.98051071166992,
+                "min": 80.77305603027344,
+                "max": 91.39958190917969,
+                "stdev": 2.492230961949591,
+                "p10": 81.05891647338868,
+                "p90": 85.68681030273437
+              },
+              "tflops": 612.7588712028636,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "maverick T=8192 V=202048 D=5120 C=5120 softcap=none bf16 peak_extra_MiB=1973",
+              "ms": {
+                "n": 20,
+                "mean": 84.29833641052247,
+                "median": 84.7064323425293,
+                "min": 81.68224334716797,
+                "max": 85.99270629882812,
+                "stdev": 1.451720817367829,
+                "p10": 82.37971954345703,
+                "p90": 85.94729309082031
+              },
+              "tflops": 600.2737061325954,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "maverick T=8192 V=202048 D=5120 C=5120 softcap=none bf16 peak_extra_MiB=1973",
+              "ms": {
+                "n": 20,
+                "mean": 79.05225296020508,
+                "median": 79.15443420410156,
+                "min": 76.94563293457031,
+                "max": 80.41273498535156,
+                "stdev": 0.985889993080488,
+                "p10": 77.95419998168946,
+                "p90": 80.21143264770508
+              },
+              "tflops": 642.377708675293,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "gemm_only",
+              "shape": "maverick T=8192 V=202048 D=5120 C=5120 softcap=none bf16 peak_extra_MiB=1973",
+              "ms": {
+                "n": 20,
+                "mean": 77.49336967468261,
+                "median": 77.3869743347168,
+                "min": 76.80233764648438,
+                "max": 79.01312255859375,
+                "stdev": 0.6414601207274028,
+                "p10": 76.86345443725585,
+                "p90": 78.16082153320312
+              },
+              "tflops": 657.0491289088861,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "ce3_only",
+              "shape": "maverick T=8192 V=202048 D=5120 C=5120 softcap=none bf16 peak_extra_MiB=1973",
+              "ms": {
+                "n": 20,
+                "mean": 9.529987144470216,
+                "median": 9.498752117156982,
+                "min": 9.48425579071045,
+                "max": 9.844127655029297,
+                "stdev": 0.085792134189199,
+                "p10": 9.490063667297363,
+                "p90": 9.57222385406494
+              },
+              "tflops": null,
+              "gbps": 1394.016557615277,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "online_ce_only",
+              "shape": "maverick T=8192 V=202048 D=5120 C=5120 softcap=none bf16 peak_extra_MiB=1973",
+              "ms": {
+                "n": 20,
+                "mean": 2.660414385795593,
+                "median": 2.660799980163574,
+                "min": 2.656735897064209,
+                "max": 2.663327932357788,
+                "stdev": 0.0017649777697912846,
+                "p10": 2.658051300048828,
+                "p90": 2.662438464164734
+              },
+              "tflops": null,
+              "gbps": 3732.359955666221,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "nemotron T=8192 V=131072 D=4096 C=8192 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 44.46279354095459,
+                "median": 43.51435089111328,
+                "min": 42.426273345947266,
+                "max": 49.229217529296875,
+                "stdev": 2.1222689019257466,
+                "p10": 42.623151779174805,
+                "p90": 48.383527755737305
+              },
+              "tflops": 606.4270413376004,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "nemotron T=8192 V=131072 D=4096 C=8192 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 44.36317195892334,
+                "median": 44.13377571105957,
+                "min": 42.967105865478516,
+                "max": 46.71974563598633,
+                "stdev": 1.0941441633582576,
+                "p10": 43.2642318725586,
+                "p90": 46.07606430053711
+              },
+              "tflops": 597.9157378101079,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "nemotron T=8192 V=131072 D=4096 C=8192 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 40.99725894927978,
+                "median": 40.99363136291504,
+                "min": 39.556766510009766,
+                "max": 42.39958572387695,
+                "stdev": 0.9170220548376787,
+                "p10": 39.58510513305664,
+                "p90": 42.14319038391113
+              },
+              "tflops": 643.7165527740049,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "gemm_only",
+              "shape": "nemotron T=8192 V=131072 D=4096 C=8192 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 39.94652481079102,
+                "median": 39.705984115600586,
+                "min": 39.38643264770508,
+                "max": 40.87376022338867,
+                "stdev": 0.5220744279013654,
+                "p10": 39.40632362365723,
+                "p90": 40.531455993652344
+              },
+              "tflops": 664.5919917208645,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "ce3_only",
+              "shape": "nemotron T=8192 V=131072 D=4096 C=8192 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 6.235475206375122,
+                "median": 6.2320640087127686,
+                "min": 6.185215950012207,
+                "max": 6.387231826782227,
+                "stdev": 0.05095710422516355,
+                "p10": 6.186153411865234,
+                "p90": 6.28295373916626
+              },
+              "tflops": null,
+              "gbps": 1378.3450522958042,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "online_ce_only",
+              "shape": "nemotron T=8192 V=131072 D=4096 C=8192 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 1.6632143974304199,
+                "median": 1.6632000207901,
+                "min": 1.6609280109405518,
+                "max": 1.664896011352539,
+                "stdev": 0.0009881833856300664,
+                "p10": 1.6618848085403441,
+                "p90": 1.6643840074539185
+              },
+              "tflops": null,
+              "gbps": 3873.527455188177,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "huginn T=8192 V=65536 D=5280 C=8192 softcap=none bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 26.90857276916504,
+                "median": 26.85495948791504,
+                "min": 26.60678482055664,
+                "max": 27.40764808654785,
+                "stdev": 0.2304943844624686,
+                "p10": 26.66570281982422,
+                "p90": 27.18376941680908
+              },
+              "tflops": 633.3307074923638,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "huginn T=8192 V=65536 D=5280 C=8192 softcap=none bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 27.574590301513673,
+                "median": 27.12712001800537,
+                "min": 26.707775115966797,
+                "max": 30.28384017944336,
+                "stdev": 1.020122006242056,
+                "p10": 26.72859878540039,
+                "p90": 29.161920738220214
+              },
+              "tflops": 626.97663743409,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "huginn T=8192 V=65536 D=5280 C=8192 softcap=none bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 26.434777641296385,
+                "median": 26.598559379577637,
+                "min": 25.251264572143555,
+                "max": 27.162431716918945,
+                "stdev": 0.6332847925887061,
+                "p10": 25.615319061279298,
+                "p90": 27.129151916503908
+              },
+              "tflops": 639.4357773082548,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "gemm_only",
+              "shape": "huginn T=8192 V=65536 D=5280 C=8192 softcap=none bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 24.98809461593628,
+                "median": 25.026495933532715,
+                "min": 24.488832473754883,
+                "max": 25.62566375732422,
+                "stdev": 0.3325920576795348,
+                "p10": 24.529136848449706,
+                "p90": 25.447696685791016
+              },
+              "tflops": 679.6025515250451,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "ce3_only",
+              "shape": "huginn T=8192 V=65536 D=5280 C=8192 softcap=none bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 3.173401582241058,
+                "median": 3.1556639671325684,
+                "min": 3.1444480419158936,
+                "max": 3.2252800464630127,
+                "stdev": 0.03238125315350166,
+                "p10": 3.1480191230773924,
+                "p90": 3.222585606575012
+              },
+              "tflops": null,
+              "gbps": 1361.0344259508317,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "online_ce_only",
+              "shape": "huginn T=8192 V=65536 D=5280 C=8192 softcap=none bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 0.8666783958673477,
+                "median": 0.8665759861469269,
+                "min": 0.8653119802474976,
+                "max": 0.8692160248756409,
+                "stdev": 0.0010420625042893207,
+                "p10": 0.8653984010219574,
+                "p90": 0.867907190322876
+              },
+              "tflops": null,
+              "gbps": 3717.187555961013,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "huginn T=2048 V=65536 D=5280 C=2048 softcap=none bf16 peak_extra_MiB=256",
+              "ms": {
+                "n": 20,
+                "mean": 6.961049556732178,
+                "median": 6.97271990776062,
+                "min": 6.487648010253906,
+                "max": 7.125311851501465,
+                "stdev": 0.12626643117858094,
+                "p10": 6.922217464447021,
+                "p90": 7.040323162078858
+              },
+              "tflops": 609.8076043908655,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "huginn T=2048 V=65536 D=5280 C=2048 softcap=none bf16 peak_extra_MiB=256",
+              "ms": {
+                "n": 20,
+                "mean": 7.026347208023071,
+                "median": 7.02236795425415,
+                "min": 6.976384162902832,
+                "max": 7.0820159912109375,
+                "stdev": 0.02845912451458685,
+                "p10": 6.99836802482605,
+                "p90": 7.0646015167236325
+              },
+              "tflops": 605.4962728724757,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "huginn T=2048 V=65536 D=5280 C=2048 softcap=none bf16 peak_extra_MiB=256",
+              "ms": {
+                "n": 20,
+                "mean": 6.602166366577149,
+                "median": 6.579040050506592,
+                "min": 6.550271987915039,
+                "max": 6.710303783416748,
+                "stdev": 0.04930641169865267,
+                "p10": 6.553337717056275,
+                "p90": 6.67266879081726
+              },
+              "tflops": 646.2975738706123,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "huginn T=32768 V=65536 D=5280 C=32768 softcap=none bf16 peak_extra_MiB=4096",
+              "ms": {
+                "n": 20,
+                "mean": 108.21170196533203,
+                "median": 107.4256477355957,
+                "min": 105.00764465332031,
+                "max": 114.48092651367188,
+                "stdev": 3.0537881742095268,
+                "p10": 105.17550354003906,
+                "p90": 113.07559051513672
+              },
+              "tflops": 633.2964557596739,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "huginn T=32768 V=65536 D=5280 C=16384 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 109.3113338470459,
+                "median": 109.36460494995117,
+                "min": 107.0222396850586,
+                "max": 113.4439697265625,
+                "stdev": 1.4489712626146516,
+                "p10": 107.67732620239258,
+                "p90": 110.75495986938476
+              },
+              "tflops": 622.0685568221436,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "huginn T=32768 V=65536 D=5280 C=16384 softcap=none bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 103.3384853363037,
+                "median": 103.47696304321289,
+                "min": 102.32425689697266,
+                "max": 104.12287902832031,
+                "stdev": 0.5898880714698972,
+                "p10": 102.66617202758789,
+                "p90": 104.0433334350586
+              },
+              "tflops": 657.463071661942,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "gemma T=2048 V=262144 D=1536 C=2048 softcap=30 bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 10.772539234161377,
+                "median": 10.755856037139893,
+                "min": 10.487936019897461,
+                "max": 11.01961612701416,
+                "stdev": 0.1734531348075825,
+                "p10": 10.584886074066162,
+                "p90": 11.008425617218018
+              },
+              "tflops": 460.0100919821978,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "gemma T=2048 V=262144 D=1536 C=2048 softcap=30 bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 10.953172731399537,
+                "median": 10.981919765472412,
+                "min": 10.699263572692871,
+                "max": 11.225695610046387,
+                "stdev": 0.18455156283756807,
+                "p10": 10.70916805267334,
+                "p90": 11.18833236694336
+              },
+              "tflops": 450.5407461223752,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "gemma T=2048 V=262144 D=1536 C=2048 softcap=30 bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 9.485569620132447,
+                "median": 9.498144149780273,
+                "min": 9.348896026611328,
+                "max": 9.5316162109375,
+                "stdev": 0.04947532924703602,
+                "p10": 9.43651180267334,
+                "p90": 9.527827072143555
+              },
+              "tflops": 520.9230610704577,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "materialized",
+              "shape": "gemma T=32768 V=262144 D=1536 C=32768 softcap=30 bf16 peak_extra_MiB=16384",
+              "ms": {
+                "n": 20,
+                "mean": 169.17835388183593,
+                "median": 169.63806915283203,
+                "min": 163.59376525878906,
+                "max": 172.22618103027344,
+                "stdev": 2.1889058850053376,
+                "p10": 166.64113006591796,
+                "p90": 171.47003631591798
+              },
+              "tflops": 466.669053681282,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "chunked",
+              "shape": "gemma T=32768 V=262144 D=1536 C=4096 softcap=30 bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 162.99061279296876,
+                "median": 160.7276611328125,
+                "min": 159.05856323242188,
+                "max": 175.1318359375,
+                "stdev": 5.0539238377358915,
+                "p10": 159.31756591796875,
+                "p90": 172.34854583740236
+              },
+              "tflops": 492.54021766954287,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused",
+              "shape": "gemma T=32768 V=262144 D=1536 C=4096 softcap=30 bf16 peak_extra_MiB=2048",
+              "ms": {
+                "n": 20,
+                "mean": 145.6097183227539,
+                "median": 145.68255615234375,
+                "min": 143.62045288085938,
+                "max": 147.28118896484375,
+                "stdev": 1.0725381872098645,
+                "p10": 144.28981323242186,
+                "p90": 146.90342559814454
+              },
+              "tflops": 543.4064262099262,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused C=1024",
+              "shape": "gemma T=8192 V=262144 D=1536 C=1024 softcap=30 bf16 peak_extra_MiB=512",
+              "ms": {
+                "n": 20,
+                "mean": 41.14389877319336,
+                "median": 41.031856536865234,
+                "min": 40.63203048706055,
+                "max": 42.09987258911133,
+                "stdev": 0.36679721923052666,
+                "p10": 40.747229385375974,
+                "p90": 41.53382263183594
+              },
+              "tflops": 482.33765104404944,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused C=2048",
+              "shape": "gemma T=8192 V=262144 D=1536 C=2048 softcap=30 bf16 peak_extra_MiB=1024",
+              "ms": {
+                "n": 20,
+                "mean": 37.91401386260986,
+                "median": 37.921871185302734,
+                "min": 37.27308654785156,
+                "max": 38.35014343261719,
+                "stdev": 0.23949911710800206,
+                "p10": 37.730841064453124,
+                "p90": 38.15716705322266
+              },
+              "tflops": 521.8943232853557,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "loss/linear_cross_entropy",
+              "bench": "fused C=8192",
+              "shape": "gemma T=8192 V=262144 D=1536 C=8192 softcap=30 bf16 peak_extra_MiB=4096",
+              "ms": {
+                "n": 20,
+                "mean": 35.90772819519043,
+                "median": 35.78022384643555,
+                "min": 35.22364807128906,
+                "max": 36.58134460449219,
+                "stdev": 0.3651684097334272,
+                "p10": 35.59209632873535,
+                "p90": 36.501979446411134
+              },
+              "tflops": 553.13262949135,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 61.52364407398272
+        }
+      ],
+      "ok": false,
+      "failed_cases": [
+        {
+          "op": "loss/linear_cross_entropy",
+          "case": "tied huginn T=33 V=65536 D=5280 embed scale 1 softcap=None",
+          "passed": false,
+          "errors": [
+            {
+              "what": "tied grad == head dW + embedding dW (bitwise, sampled rows)",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "loss",
+              "max_abs": 0.01785990497592138,
+              "max_rel": 0.00016155578541449215,
+              "atol": 0.0001
+            },
+            {
+              "what": "dx (rel-norm)",
+              "max_abs": 4.656612873077393e-10,
+              "max_rel": 7.48988678862429e-10,
+              "atol": 0.003
+            },
+            {
+              "what": "tied grad vs CPU (head + scale·scatter(dx)) (rel-norm)",
+              "max_abs": 1.862645149230957e-09,
+              "max_rel": 1.7913127940312535e-09,
+              "atol": 0.003
+            }
+          ],
+          "note": "one F32 gradient: head dW (cuBLAS, β=1) then embedding/lookup backward_sorted; HF: lm_head.weight is model.embed_tokens.weight, embedding output × √D (Gemma), head unscaled",
+          "ms": 25280.070318
+        }
+      ]
+    },
+    "ok": false
+  }
+}
