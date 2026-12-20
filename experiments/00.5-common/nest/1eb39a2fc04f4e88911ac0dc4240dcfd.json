@@ -1,0 +1,3593 @@
+{
+  "execution_id": "1eb39a2fc04f4e88911ac0dc4240dcfd",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "position/rope"
+    ],
+    "bench": [
+      "position/rope:B=4,S=2048",
+      "position/rope:B=1,S=8192"
+    ],
+    "dtype": "bf16",
+    "iters": 30,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-409ebff547c5-24ca797d9d",
+  "commit": "409ebff547c541c111ccbeccea00ad0e65c1f4c4",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T06:07:59+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/position",
+    "digest": "sha256:07fe5d2fb077154ba2558e3daa8cb29bf67750d5da7bd552f74c5ee80f520061",
+    "bytes": 4895974,
+    "archive_bytes": 799552
+  },
+  "status": {
+    "execution_id": "1eb39a2fc04f4e88911ac0dc4240dcfd",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076641,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T06:09:03+08:00",
+  "finished_at": "2026-12-21T06:09:43+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "position/rope"
+      ],
+      "bench": [
+        "position/rope:B=4,S=2048",
+        "position/rope:B=1,S=8192"
+      ],
+      "dtype": "bf16",
+      "iters": 30,
+      "no_check": false,
+      "experiment": "00.5-common"
+    },
+    "commit": "409ebff547c541c111ccbeccea00ad0e65c1f4c4",
+    "node": {
+      "hostname": "25a-hgpn005",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:3A:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 15.028263494023122,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "position/rope"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "position/rope/rope.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 83784,
+            "ms": 241.470194
+          },
+          {
+            "module": "position/rope/rope_general.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 504328,
+            "ms": 1550.4965739999998
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 1.8092430989490822
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "position/rope"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "op": "position/rope",
+            "case": "hf-fixture gemma_local Dh=256 pairs=128 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.007797718048095703,
+                "max_rel": 0.0038241405154744047,
+                "atol": 0.015093326568603516
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 1.4901161193847656e-06,
+                "max_rel": 3.238698561370099e-06,
+                "atol": 5.8145808503031726e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.798e-3 vs HF bf16 1.509e-2; RopeFreqs table: 2168 of 2304 fp32 values bit-identical to HF (max |dinv_freq| 2.9e-11)",
+            "ms": 11684.966933
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture gemma_global Dh=512 pairs=64 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.007248401641845703,
+                "max_rel": 0.0037270478817374654,
+                "atol": 0.017505645751953125
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 0.001011192798614502,
+                "max_rel": 0.009941645208965002,
+                "atol": 0.0019550653953552244
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.248e-3 vs HF bf16 1.751e-2; RopeFreqs table: 4550 of 4608 fp32 values bit-identical to HF (max |dinv_freq| 1.5e-8)",
+            "ms": 11685.000753
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture qwen35 Dh=256 pairs=32 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.006840229034423828,
+                "max_rel": 0.003557199149772523,
+                "atol": 0.01305079460144043
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.0155552599161355e-06,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 6.840e-3 vs HF bf16 1.305e-2; RopeFreqs table: 2284 of 2304 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.008972
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture qwen4 Dh=256 pairs=32 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.007428169250488281,
+                "max_rel": 0.0036951653974363337,
+                "atol": 0.010529041290283203
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 3.682059331599452e-07,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.428e-3 vs HF bf16 1.053e-2; RopeFreqs table: 2281 of 2304 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.015084
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture deepseek_main Dh=512 pairs=32 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.006773471832275391,
+                "max_rel": 0.003605945461574847,
+                "atol": 0.00885152816772461
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.2646605777475383e-06,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 6.773e-3 vs HF bf16 8.852e-3; RopeFreqs table: 4578 of 4608 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.020483
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture deepseek_compress Dh=512 pairs=32 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.0076596736907958984,
+                "max_rel": 0.003617995463616683,
+                "atol": 0.009303092956542969
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 2.1609893873811185e-06,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.660e-3 vs HF bf16 9.303e-3; RopeFreqs table: 4581 of 4608 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.025974
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture huginn Dh=96 pairs=48 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.007676601409912109,
+                "max_rel": 0.003823624484402087,
+                "atol": 0.007676601409912109
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.0092884818989157e-06,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.677e-3 vs HF bf16 7.677e-3; RopeFreqs table: 825 of 864 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.032254
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture maverick Dh=128 pairs=64 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.007676124572753906,
+                "max_rel": 0.003830487665499807,
+                "atol": 0.007676124572753906
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 8.623291510369509e-06,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.676e-3 vs HF bf16 7.676e-3; RopeFreqs table: 1140 of 1152 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.03719
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture llama4_scout_llama3 Dh=128 pairs=64 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.007688999176025391,
+                "max_rel": 0.0038037579488455586,
+                "atol": 0.007688999176025391
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 2.8764810281693788e-06,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.689e-3 vs HF bf16 7.689e-3; RopeFreqs table: 1145 of 1152 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.042255999999
+          },
+          {
+            "op": "position/rope",
+            "case": "hf-fixture llama31_llama3 Dh=128 pairs=64 positions [0, 1, 2, 511, 4095, 8191, 8192, 8193, 32767]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "fp32 kernel on HF table == HF fp32 (bits)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bf16 kernel vs HF fp32 (atol = HF bf16 max error)",
+                "max_abs": 0.007561206817626953,
+                "max_rel": 0.003824727375195922,
+                "atol": 0.007561206817626953
+              },
+              {
+                "what": "fp32 kernel on RopeFreqs table vs HF fp32",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 3.104687581498049e-07,
+                "atol": 2e-06
+              }
+            ],
+            "note": "bf16 max|err| kernel 7.561e-3 vs HF bf16 7.561e-3; RopeFreqs table: 1143 of 1152 fp32 values bit-identical to HF (max |dinv_freq| 0.0e0)",
+            "ms": 11685.051685
+          },
+          {
+            "op": "position/rope",
+            "case": "gemma_local f32 [Hq,Hkv,Dh]=[8,1,256] Half off=0 span=256 pairs=128 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 1.8582952066026337e-07,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.0003450655624568668,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 1.86e-7",
+            "ms": 11685.062498000001
+          },
+          {
+            "op": "position/rope",
+            "case": "gemma_local bf16 [Hq,Hkv,Dh]=[8,1,256] Half off=0 span=256 pairs=128 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.00390625,
+                "max_rel": 8.154471544715447,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.078771
+          },
+          {
+            "op": "position/rope",
+            "case": "gemma_global f32 [Hq,Hkv,Dh]=[8,1,512] Half off=0 span=512 pairs=64 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (384 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 2.265193188577541e-08,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.00025406504065040653,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 2.27e-8",
+            "ms": 11685.090807
+          },
+          {
+            "op": "position/rope",
+            "case": "gemma_global bf16 [Hq,Hkv,Dh]=[8,1,512] Half off=0 span=512 pairs=64 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (384 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.0078125,
+                "max_rel": 4.7560975609756095,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.103567
+          },
+          {
+            "op": "position/rope",
+            "case": "qwen35 f32 [Hq,Hkv,Dh]=[8,2,256] Half off=0 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (192 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 1.4340267284751462e-07,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 6.830601092896175e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 1.43e-7",
+            "ms": 11685.114480999999
+          },
+          {
+            "op": "position/rope",
+            "case": "qwen35 bf16 [Hq,Hkv,Dh]=[8,2,256] Half off=0 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (192 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.00390625,
+                "max_rel": 0.8427947598253275,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.126502
+          },
+          {
+            "op": "position/rope",
+            "case": "qwen4 f32 [Hq,Hkv,Dh]=[16,2,256] Half off=0 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (192 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 3.661362768525578e-08,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 6.830601092896175e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 3.66e-8",
+            "ms": 11685.136933000002
+          },
+          {
+            "op": "position/rope",
+            "case": "qwen4 bf16 [Hq,Hkv,Dh]=[16,2,256] Half off=0 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (192 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.00390625,
+                "max_rel": 0.8427947598253275,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.147686
+          },
+          {
+            "op": "position/rope",
+            "case": "deepseek_main f32 [Hq,Hkv,Dh]=[64,1,512] Interleaved off=448 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (448 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 1.3173741209016043e-08,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.0001768033946251768,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 1.32e-8",
+            "ms": 11685.158867
+          },
+          {
+            "op": "position/rope",
+            "case": "deepseek_main bf16 [Hq,Hkv,Dh]=[64,1,512] Interleaved off=448 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (448 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.00390625,
+                "max_rel": 7.5875706214689265,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.169189
+          },
+          {
+            "op": "position/rope",
+            "case": "deepseek_compress f32 [Hq,Hkv,Dh]=[64,1,512] Interleaved off=448 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (448 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 1.1473964001140757e-08,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 1.1704667821527225e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 1.15e-8",
+            "ms": 11685.179582
+          },
+          {
+            "op": "position/rope",
+            "case": "deepseek_compress bf16 [Hq,Hkv,Dh]=[64,1,512] Interleaved off=448 span=64 pairs=32 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (448 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.00390625,
+                "max_rel": 0.9887005649717514,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.190761
+          },
+          {
+            "op": "position/rope",
+            "case": "huginn f32 [Hq,Hkv,Dh]=[55,55,96] Interleaved off=0 span=96 pairs=48 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 4.133489994728734e-09,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.0020491803278688526,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 4.13e-9",
+            "ms": 11685.201084999999
+          },
+          {
+            "op": "position/rope",
+            "case": "huginn bf16 [Hq,Hkv,Dh]=[55,55,96] Interleaved off=0 span=96 pairs=48 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.00390625,
+                "max_rel": 186.04347826086956,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.210888
+          },
+          {
+            "op": "position/rope",
+            "case": "maverick f32 [Hq,Hkv,Dh]=[40,8,128] Interleaved off=0 span=128 pairs=64 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 2.625039314807509e-07,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.00022999080036798528,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 2.63e-7",
+            "ms": 11685.220345
+          },
+          {
+            "op": "position/rope",
+            "case": "maverick bf16 [Hq,Hkv,Dh]=[40,8,128] Interleaved off=0 span=128 pairs=64 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.00390625,
+                "max_rel": 12.294117647058824,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.230186
+          },
+          {
+            "op": "position/rope",
+            "case": "maverick_nope f32 [Hq,Hkv,Dh]=[40,8,128] Half off=0 span=0 pairs=0 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (128 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "adjoint <dY,Jx> - <J^T dY,x> (relative)",
+                "max_abs": 2.000701850284753e-13,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference, adjoint rel 2.00e-13",
+            "ms": 11685.239495
+          },
+          {
+            "op": "position/rope",
+            "case": "maverick_nope bf16 [Hq,Hkv,Dh]=[40,8,128] Half off=0 span=0 pairs=0 B=2 S=48 pos<=32767",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K vs HF formula",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "Q pass-through (128 dims) bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K pass-through bits",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq vs J^T dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dk vs J^T dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dv re-layout",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "forward_split(q) == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "backward_split(dQ) == fused dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "apply_inplace(k) == fused K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "inverse(apply_inplace(k)) ~ k",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.015625
+              },
+              {
+                "what": "q from q|gate slice == fused Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "0 values differ in bits from the CPU reference",
+            "ms": 11685.249812
+          },
+          {
+            "op": "position/rope",
+            "case": "packed gemma_local bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,1,256]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.259062000001
+          },
+          {
+            "op": "position/rope",
+            "case": "packed gemma_global bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,1,512]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.265964999999
+          },
+          {
+            "op": "position/rope",
+            "case": "packed qwen35 bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,2,256]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.271675
+          },
+          {
+            "op": "position/rope",
+            "case": "packed qwen4 bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,2,256]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.277556
+          },
+          {
+            "op": "position/rope",
+            "case": "packed deepseek_main bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,1,512]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.283782999999
+          },
+          {
+            "op": "position/rope",
+            "case": "packed deepseek_compress bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,1,512]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.289139
+          },
+          {
+            "op": "position/rope",
+            "case": "packed huginn bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,8,96]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.295246999998
+          },
+          {
+            "op": "position/rope",
+            "case": "packed maverick bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,8,128]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.301271
+          },
+          {
+            "op": "position/rope",
+            "case": "packed maverick_nope bf16 YAML docs (21 docs, T=8192) [Hq,Hkv,Dh]=[8,8,128]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk per doc == packed",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "other docs unchanged after replacing doc 17",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.307013
+          },
+          {
+            "op": "position/rope",
+            "case": "general == legacy rot=64 bf16 Hq=4 Hkv=2 Dh=64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.312311
+          },
+          {
+            "op": "position/rope",
+            "case": "general == legacy rot=32 f32 Hq=4 Hkv=2 Dh=64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.317148999999
+          },
+          {
+            "op": "position/rope",
+            "case": "rot=64 f32 Hq=4 Hkv=2 Dh=64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bwd(fwd(q))",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 1.5142337976983646e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(k))",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.00010683760683760684,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(v))",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.322024
+          },
+          {
+            "op": "position/rope",
+            "case": "rot=32 f32 Hq=4 Hkv=2 Dh=64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bwd(fwd(q))",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 6.536289479188455e-06,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(k))",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 7.431629013079666e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(v))",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.32916
+          },
+          {
+            "op": "position/rope",
+            "case": "rot=64 bf16 Hq=4 Hkv=2 Dh=64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0039026737213134766,
+                "max_rel": 0.0038746089202809516,
+                "atol": 1e-06
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0039055347442626953,
+                "max_rel": 0.0038822293073045616,
+                "atol": 1e-06
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bwd(fwd(q))",
+                "max_abs": 0.00390625,
+                "max_rel": 1.694736842105263,
+                "atol": 0.015625
+              },
+              {
+                "what": "bwd(fwd(k))",
+                "max_abs": 0.00390625,
+                "max_rel": 2.7185185185185183,
+                "atol": 0.015625
+              },
+              {
+                "what": "bwd(fwd(v))",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 11685.335236
+          }
+        ],
+        "stderr_tail": "kestrel op check: 0 failing case(s)\n",
+        "seconds": 11.98496808402706
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "position/rope",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "30",
+            "--dims",
+            "B=4,S=2048"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "gemma_local B=4 S=2048 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.04455893312891324,
+                "median": 0.04451199993491173,
+                "min": 0.043807998299598694,
+                "max": 0.046911999583244324,
+                "stdev": 0.0005966997346223427,
+                "p10": 0.04402239993214607,
+                "p90": 0.04497599974274635
+              },
+              "tflops": null,
+              "gbps": 1885.308413971771,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "gemma_local B=4 S=2048 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.044833066314458846,
+                "median": 0.044735999777913094,
+                "min": 0.04399999976158142,
+                "max": 0.04636799916625023,
+                "stdev": 0.0005661989573267406,
+                "p10": 0.044252801686525345,
+                "p90": 0.04540799930691719
+              },
+              "tflops": null,
+              "gbps": 1875.8683927174045,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "gemma_local B=4 S=2048 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.034193066383401555,
+                "median": 0.03409599885344505,
+                "min": 0.03311999887228012,
+                "max": 0.036159999668598175,
+                "stdev": 0.0007091836903344948,
+                "p10": 0.033500801771879196,
+                "p90": 0.034940801188349725
+              },
+              "tflops": null,
+              "gbps": 2215.2229745387976,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "legacy_forward",
+              "shape": "gemma_local B=4 S=2048 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07890453363458315,
+                "median": 0.07875200361013412,
+                "min": 0.07788799703121185,
+                "max": 0.08336000144481659,
+                "stdev": 0.0009289199841524793,
+                "p10": 0.07823039963841438,
+                "p90": 0.07928960025310516
+              },
+              "tflops": null,
+              "gbps": 1065.609053141614,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "gemma_global B=4 S=2048 Hq=8 Hkv=1 Dh=512 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0787690669298172,
+                "median": 0.07867200300097466,
+                "min": 0.07734400033950806,
+                "max": 0.08092799782752991,
+                "stdev": 0.0006315989072166972,
+                "p10": 0.07811199873685837,
+                "p90": 0.0794048011302948
+              },
+              "tflops": null,
+              "gbps": 2132.9688021025863,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "gemma_global B=4 S=2048 Hq=8 Hkv=1 Dh=512 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07867413361867269,
+                "median": 0.07862400263547897,
+                "min": 0.07769600301980972,
+                "max": 0.07968000322580338,
+                "stdev": 0.0004897717558429934,
+                "p10": 0.07800639793276787,
+                "p90": 0.07933120056986809
+              },
+              "tflops": null,
+              "gbps": 2134.270990730231,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "gemma_global B=4 S=2048 Hq=8 Hkv=1 Dh=512 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.020968533245225747,
+                "median": 0.020896000787615776,
+                "min": 0.020576000213623047,
+                "max": 0.021503999829292297,
+                "stdev": 0.0002696935462024896,
+                "p10": 0.02070079930126667,
+                "p90": 0.02132480014115572
+              },
+              "tflops": null,
+              "gbps": 1808.073438741043,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "qwen35 B=4 S=2048 Hq=8 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.06545280044277509,
+                "median": 0.06545599922537804,
+                "min": 0.06470400094985962,
+                "max": 0.06643199920654297,
+                "stdev": 0.0004536085288466102,
+                "p10": 0.06489600241184235,
+                "p90": 0.06601600348949432
+              },
+              "tflops": null,
+              "gbps": 1538.3779209188053,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "qwen35 B=4 S=2048 Hq=8 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0660202662150065,
+                "median": 0.0660799965262413,
+                "min": 0.06518399715423584,
+                "max": 0.06691200286149979,
+                "stdev": 0.0003900880955579635,
+                "p10": 0.06551679968833923,
+                "p90": 0.0664415992796421
+              },
+              "tflops": null,
+              "gbps": 1523.8509275649276,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "qwen35 B=4 S=2048 Hq=8 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.015653333502511184,
+                "median": 0.015456000342965126,
+                "min": 0.015072000212967396,
+                "max": 0.020320000126957893,
+                "stdev": 0.0009411326182713054,
+                "p10": 0.015104000456631184,
+                "p90": 0.01613759994506836
+              },
+              "tflops": null,
+              "gbps": 1358.9730547308252,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "qwen4 B=4 S=2048 Hq=16 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.09615893363952636,
+                "median": 0.09598400071263313,
+                "min": 0.09513600170612335,
+                "max": 0.10159999877214432,
+                "stdev": 0.0011160516826956627,
+                "p10": 0.09551039710640907,
+                "p90": 0.096486397087574
+              },
+              "tflops": null,
+              "gbps": 1748.2593635828102,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "qwen4 B=4 S=2048 Hq=16 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0965823990603288,
+                "median": 0.09652799740433693,
+                "min": 0.09622400254011154,
+                "max": 0.09801600128412247,
+                "stdev": 0.0003311066547555205,
+                "p10": 0.0963200032711029,
+                "p90": 0.09683519974350929
+              },
+              "tflops": null,
+              "gbps": 1738.4068095507869,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "qwen4 B=4 S=2048 Hq=16 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.020968533183137576,
+                "median": 0.020848000422120094,
+                "min": 0.02035200037062168,
+                "max": 0.022816000506281853,
+                "stdev": 0.0005813048619109115,
+                "p10": 0.0204096008092165,
+                "p90": 0.021350399963557722
+              },
+              "tflops": null,
+              "gbps": 1812.2363408969027,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "deepseek_main B=4 S=2048 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.4556106666723887,
+                "median": 0.45555199682712555,
+                "min": 0.4538240134716034,
+                "max": 0.4578239917755127,
+                "stdev": 0.0009419933866977001,
+                "p10": 0.45454401075839995,
+                "p90": 0.45690240561962125
+              },
+              "tflops": null,
+              "gbps": 2430.7412363735352,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "deepseek_main B=4 S=2048 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.4495477318763733,
+                "median": 0.4495519995689392,
+                "min": 0.44787201285362244,
+                "max": 0.45155200362205505,
+                "stdev": 0.0007848021590680085,
+                "p10": 0.4486591964960098,
+                "p90": 0.4504127949476242
+              },
+              "tflops": null,
+              "gbps": 2463.1834027248947,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "deepseek_main B=4 S=2048 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.06854400063554446,
+                "median": 0.06864000111818314,
+                "min": 0.06761600077152252,
+                "max": 0.06950400024652481,
+                "stdev": 0.0005157102343167337,
+                "p10": 0.06780160218477249,
+                "p90": 0.06905599683523178
+              },
+              "tflops": null,
+              "gbps": 1986.416750856968,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "deepseek_compress B=4 S=2048 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.45552106698354083,
+                "median": 0.4554559886455536,
+                "min": 0.45398399233818054,
+                "max": 0.4586560130119324,
+                "stdev": 0.0009241109773808875,
+                "p10": 0.4544288098812103,
+                "p90": 0.45648959577083587
+              },
+              "tflops": null,
+              "gbps": 2431.253626268046,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "deepseek_compress B=4 S=2048 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.44959679841995237,
+                "median": 0.4495519995689392,
+                "min": 0.4484480023384094,
+                "max": 0.4509440064430237,
+                "stdev": 0.0006402396924965415,
+                "p10": 0.4487999975681305,
+                "p90": 0.45040959417819976
+              },
+              "tflops": null,
+              "gbps": 2463.1834027248947,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "deepseek_compress B=4 S=2048 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0691648006439209,
+                "median": 0.06923199817538261,
+                "min": 0.0679360032081604,
+                "max": 0.07043199986219406,
+                "stdev": 0.0006991982392169243,
+                "p10": 0.06839999929070473,
+                "p90": 0.07014399766921997
+              },
+              "tflops": null,
+              "gbps": 1969.431066464325,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "huginn B=4 S=2048 Hq=55 Hkv=55 Dh=96 pairs=48 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.18606506635745365,
+                "median": 0.18614399433135986,
+                "min": 0.1847040057182312,
+                "max": 0.18748800456523895,
+                "stdev": 0.0005976454827889571,
+                "p10": 0.18547839671373367,
+                "p90": 0.18665600419044495
+              },
+              "tflops": null,
+              "gbps": 2788.5825157269146,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "huginn B=4 S=2048 Hq=55 Hkv=55 Dh=96 pairs=48 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.19218879987796147,
+                "median": 0.19220799952745438,
+                "min": 0.1916159987449646,
+                "max": 0.19283199310302734,
+                "stdev": 0.00028303441301993167,
+                "p10": 0.1917952001094818,
+                "p90": 0.19254399836063385
+              },
+              "tflops": null,
+              "gbps": 2700.6050178772944,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "huginn B=4 S=2048 Hq=55 Hkv=55 Dh=96 pairs=48 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.14082133322954177,
+                "median": 0.14076800644397736,
+                "min": 0.13926400244235992,
+                "max": 0.14230400323867798,
+                "stdev": 0.0007637279984493258,
+                "p10": 0.139996799826622,
+                "p90": 0.1417632058262825
+              },
+              "tflops": null,
+              "gbps": 2458.3913400643746,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "maverick B=4 S=2048 Hq=40 Hkv=8 Dh=128 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.08826880132158597,
+                "median": 0.0883840024471283,
+                "min": 0.08687999844551086,
+                "max": 0.0899519994854927,
+                "stdev": 0.0005926542616069587,
+                "p10": 0.08733760192990303,
+                "p90": 0.08864639699459076
+              },
+              "tflops": null,
+              "gbps": 2657.876827206671,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "maverick B=4 S=2048 Hq=40 Hkv=8 Dh=128 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.08861333280801773,
+                "median": 0.08876799792051315,
+                "min": 0.0875839963555336,
+                "max": 0.08937600255012512,
+                "stdev": 0.000503031375476627,
+                "p10": 0.08774079754948616,
+                "p90": 0.08915520086884499
+              },
+              "tflops": null,
+              "gbps": 2646.3792977549447,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "maverick B=4 S=2048 Hq=40 Hkv=8 Dh=128 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.08465493420759837,
+                "median": 0.08457600325345993,
+                "min": 0.08303999900817871,
+                "max": 0.0859839990735054,
+                "stdev": 0.0007261098391645069,
+                "p10": 0.0838047981262207,
+                "p90": 0.08550720289349556
+              },
+              "tflops": null,
+              "gbps": 2380.8095943782087,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "maverick_nope B=4 S=2048 Hq=40 Hkv=8 Dh=128 pairs=0 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07298239941398303,
+                "median": 0.07321599870920181,
+                "min": 0.07171200215816498,
+                "max": 0.07452800124883652,
+                "stdev": 0.0008062725188957167,
+                "p10": 0.0719359964132309,
+                "p90": 0.07381120249629021
+              },
+              "tflops": null,
+              "gbps": 3208.503553069419,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "maverick_nope B=4 S=2048 Hq=40 Hkv=8 Dh=128 pairs=0 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07330240135391554,
+                "median": 0.07372800260782242,
+                "min": 0.0721919983625412,
+                "max": 0.07407999783754349,
+                "stdev": 0.0006584465514292053,
+                "p10": 0.07238079980015755,
+                "p90": 0.07386560291051865
+              },
+              "tflops": null,
+              "gbps": 3186.2221095228215,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 3.1736398889916018
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "position/rope",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "30",
+            "--dims",
+            "B=1,S=8192"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "gemma_local B=1 S=8192 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.04517013318836689,
+                "median": 0.04508800059556961,
+                "min": 0.04444799944758415,
+                "max": 0.04636799916625023,
+                "stdev": 0.00048498970480639956,
+                "p10": 0.0446368008852005,
+                "p90": 0.0459199994802475
+              },
+              "tflops": null,
+              "gbps": 1861.2235382255105,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "gemma_local B=1 S=8192 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.045275733123222986,
+                "median": 0.045264000073075294,
+                "min": 0.04438399896025658,
+                "max": 0.0461760014295578,
+                "stdev": 0.0004595735217281258,
+                "p10": 0.044780798628926276,
+                "p90": 0.04586239904165268
+              },
+              "tflops": null,
+              "gbps": 1853.9865646986434,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "gemma_local B=1 S=8192 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.03749226666986942,
+                "median": 0.03755199909210205,
+                "min": 0.03619199991226196,
+                "max": 0.038975998759269714,
+                "stdev": 0.0007239545597104534,
+                "p10": 0.03649599887430668,
+                "p90": 0.03832960091531277
+              },
+              "tflops": null,
+              "gbps": 2011.350709046154,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "legacy_forward",
+              "shape": "gemma_local B=1 S=8192 Hq=8 Hkv=1 Dh=256 pairs=128 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07972586626807848,
+                "median": 0.07980799674987793,
+                "min": 0.07836800068616867,
+                "max": 0.0809599980711937,
+                "stdev": 0.0005486001784929493,
+                "p10": 0.0789983980357647,
+                "p90": 0.08022399991750717
+              },
+              "tflops": null,
+              "gbps": 1051.5092649550606,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "gemma_global B=1 S=8192 Hq=8 Hkv=1 Dh=512 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07933653319875399,
+                "median": 0.07921599969267845,
+                "min": 0.07820799946784973,
+                "max": 0.08473599702119827,
+                "stdev": 0.0011460663980270562,
+                "p10": 0.07836480066180229,
+                "p90": 0.07987519726157188
+              },
+              "tflops": null,
+              "gbps": 2118.3211554610903,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "gemma_global B=1 S=8192 Hq=8 Hkv=1 Dh=512 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07913600007692972,
+                "median": 0.07913599908351898,
+                "min": 0.07820799946784973,
+                "max": 0.0799039974808693,
+                "stdev": 0.00041705968003438433,
+                "p10": 0.0786656029522419,
+                "p90": 0.07968320325016975
+              },
+              "tflops": null,
+              "gbps": 2120.462620594467,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "gemma_global B=1 S=8192 Hq=8 Hkv=1 Dh=512 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.021132799920936425,
+                "median": 0.02112000063061714,
+                "min": 0.02067199908196926,
+                "max": 0.02195199951529503,
+                "stdev": 0.0003295245045110323,
+                "p10": 0.020761599764227867,
+                "p90": 0.021507199853658676
+              },
+              "tflops": null,
+              "gbps": 1788.8969162827148,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "qwen35 B=1 S=8192 Hq=8 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.06634773313999176,
+                "median": 0.06647999957203865,
+                "min": 0.06537599861621857,
+                "max": 0.06729599833488464,
+                "stdev": 0.0004517275928444802,
+                "p10": 0.06568960100412369,
+                "p90": 0.0667584016919136
+              },
+              "tflops": null,
+              "gbps": 1514.68207954611,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "qwen35 B=1 S=8192 Hq=8 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.06655360062917073,
+                "median": 0.06657600030303001,
+                "min": 0.06566400080919266,
+                "max": 0.06809599697589874,
+                "stdev": 0.0005672523797394308,
+                "p10": 0.0658240020275116,
+                "p90": 0.06708159670233727
+              },
+              "tflops": null,
+              "gbps": 1512.4979503374748,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "qwen35 B=1 S=8192 Hq=8 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.015636266799022754,
+                "median": 0.015440000221133232,
+                "min": 0.014944000169634819,
+                "max": 0.020128000527620316,
+                "stdev": 0.0008887782373860622,
+                "p10": 0.015254399832338094,
+                "p90": 0.015942400321364403
+              },
+              "tflops": null,
+              "gbps": 1360.381327666741,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "qwen4 B=1 S=8192 Hq=16 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0966922658185164,
+                "median": 0.09667199850082397,
+                "min": 0.095551997423172,
+                "max": 0.09788800030946732,
+                "stdev": 0.0004103584206171381,
+                "p10": 0.09624960273504257,
+                "p90": 0.09699520096182823
+              },
+              "tflops": null,
+              "gbps": 1735.8173059654885,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "qwen4 B=1 S=8192 Hq=16 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.09748586614926656,
+                "median": 0.09750399738550186,
+                "min": 0.09657599776983261,
+                "max": 0.09827200323343277,
+                "stdev": 0.0003906267190825935,
+                "p10": 0.0969696007668972,
+                "p90": 0.09784639999270439
+              },
+              "tflops": null,
+              "gbps": 1721.0056254057886,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "qwen4 B=1 S=8192 Hq=16 Hkv=2 Dh=256 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.021012266601125398,
+                "median": 0.020975999534130096,
+                "min": 0.02035200037062168,
+                "max": 0.022431999444961548,
+                "stdev": 0.00042837671428094755,
+                "p10": 0.020601600408554077,
+                "p90": 0.021468799374997617
+              },
+              "tflops": null,
+              "gbps": 1801.177766929563,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "deepseek_main B=1 S=8192 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.45825599928696953,
+                "median": 0.4582879990339279,
+                "min": 0.45680001378059387,
+                "max": 0.46115198731422424,
+                "stdev": 0.0009746265718919176,
+                "p10": 0.45724480152130126,
+                "p90": 0.4593503952026367
+              },
+              "tflops": null,
+              "gbps": 2416.229589983268,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "deepseek_main B=1 S=8192 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.4519701341787974,
+                "median": 0.4519840031862259,
+                "min": 0.4503040015697479,
+                "max": 0.45392000675201416,
+                "stdev": 0.0008065700779619282,
+                "p10": 0.45112639367580415,
+                "p90": 0.4526655912399292
+              },
+              "tflops": null,
+              "gbps": 2449.9296793558415,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "deepseek_main B=1 S=8192 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07039253314336141,
+                "median": 0.07046400010585785,
+                "min": 0.06915199756622314,
+                "max": 0.07129599899053574,
+                "stdev": 0.0005387288164644424,
+                "p10": 0.06963200122117996,
+                "p90": 0.07101759687066078
+              },
+              "tflops": null,
+              "gbps": 1934.9972722974192,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "deepseek_compress B=1 S=8192 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.45864853660265603,
+                "median": 0.4588640034198761,
+                "min": 0.4567680060863495,
+                "max": 0.46009600162506104,
+                "stdev": 0.0008783142113430638,
+                "p10": 0.457439997792244,
+                "p90": 0.4596480131149292
+              },
+              "tflops": null,
+              "gbps": 2413.196536985178,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "deepseek_compress B=1 S=8192 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.45200639963150024,
+                "median": 0.4519999921321869,
+                "min": 0.45049598813056946,
+                "max": 0.4535360038280487,
+                "stdev": 0.000847451846190108,
+                "p10": 0.45099519193172455,
+                "p90": 0.45317440032958983
+              },
+              "tflops": null,
+              "gbps": 2449.8430160949274,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "deepseek_compress B=1 S=8192 Hq=64 Hkv=1 Dh=512 pairs=32 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0708746666709582,
+                "median": 0.07091199979186058,
+                "min": 0.06963200122117996,
+                "max": 0.07199999690055847,
+                "stdev": 0.000624534820251727,
+                "p10": 0.06999999731779098,
+                "p90": 0.07165440171957016
+              },
+              "tflops": null,
+              "gbps": 1922.7725688205774,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "huginn B=1 S=8192 Hq=55 Hkv=55 Dh=96 pairs=48 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.188646399974823,
+                "median": 0.18852800130844116,
+                "min": 0.18694399297237396,
+                "max": 0.19286400079727173,
+                "stdev": 0.0009546301001728548,
+                "p10": 0.18807680159807205,
+                "p90": 0.18915200233459473
+              },
+              "tflops": null,
+              "gbps": 2753.319848497003,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "huginn B=1 S=8192 Hq=55 Hkv=55 Dh=96 pairs=48 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.1934613327185313,
+                "median": 0.19366400688886642,
+                "min": 0.19235199689865112,
+                "max": 0.1945600062608719,
+                "stdev": 0.000644855085350434,
+                "p10": 0.19244480431079863,
+                "p90": 0.19420799612998962
+              },
+              "tflops": null,
+              "gbps": 2680.3012926293086,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "huginn B=1 S=8192 Hq=55 Hkv=55 Dh=96 pairs=48 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.14455040047566095,
+                "median": 0.14446400105953217,
+                "min": 0.14348800480365753,
+                "max": 0.14575999975204468,
+                "stdev": 0.0007242437855708049,
+                "p10": 0.14367040544748305,
+                "p90": 0.14551359862089158
+              },
+              "tflops": null,
+              "gbps": 2395.495386130078,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "maverick B=1 S=8192 Hq=40 Hkv=8 Dh=128 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.08848746667305628,
+                "median": 0.08856000006198883,
+                "min": 0.08723200112581253,
+                "max": 0.08991999924182892,
+                "stdev": 0.0005551902518406394,
+                "p10": 0.08773119822144508,
+                "p90": 0.08892159909009933
+              },
+              "tflops": null,
+              "gbps": 2652.594758757551,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "maverick B=1 S=8192 Hq=40 Hkv=8 Dh=128 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0888181321322918,
+                "median": 0.08886399865150452,
+                "min": 0.08774399757385254,
+                "max": 0.08950400352478027,
+                "stdev": 0.00033135101098239524,
+                "p10": 0.08863359689712524,
+                "p90": 0.08912640064954758
+              },
+              "tflops": null,
+              "gbps": 2643.5203858117493,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qk_inplace",
+              "shape": "maverick B=1 S=8192 Hq=40 Hkv=8 Dh=128 pairs=64 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.08852906624476115,
+                "median": 0.08862399682402611,
+                "min": 0.08707199990749359,
+                "max": 0.08988799899816513,
+                "stdev": 0.0007934952979048148,
+                "p10": 0.08737600222229958,
+                "p90": 0.08953919634222984
+              },
+              "tflops": null,
+              "gbps": 2272.0636307999503,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_forward",
+              "shape": "maverick_nope B=1 S=8192 Hq=40 Hkv=8 Dh=128 pairs=0 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.0736821323633194,
+                "median": 0.07388799637556076,
+                "min": 0.0721919983625412,
+                "max": 0.0761599987745285,
+                "stdev": 0.0008118805943403017,
+                "p10": 0.0725984014570713,
+                "p90": 0.0741535983979702
+              },
+              "tflops": null,
+              "gbps": 3179.3228064538534,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "position/rope",
+              "bench": "qkv_backward",
+              "shape": "maverick_nope B=1 S=8192 Hq=40 Hkv=8 Dh=128 pairs=0 bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07365866601467133,
+                "median": 0.07393599674105644,
+                "min": 0.0724480003118515,
+                "max": 0.07449600100517273,
+                "stdev": 0.0006957291244521186,
+                "p10": 0.07266880199313164,
+                "p90": 0.07437120005488396
+              },
+              "tflops": null,
+              "gbps": 3177.258742081082,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 3.234616761095822
+        }
+      ],
+      "ok": true,
+      "failed_cases": []
+    },
+    "ok": true
+  }
+}

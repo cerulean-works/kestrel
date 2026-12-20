@@ -130,6 +130,55 @@ cargo test -p kestrel-cuda rope                     # CPU：HF fixture、表、�
 bench 參數：`B`、`S`、`HOST=i`（`hosts::all()` 的索引：0 gemma_local、1 gemma_global、2 qwen35、3 qwen4、
 4 deepseek_main、5 deepseek_compress、6 huginn、7 maverick、8 maverick_nope）。
 
-## 結果
+## 結果（H200 SXM，BF16）
 
-（待 Nest 結果）
+最終 commit 409ebff：Nest `1eb39a2fc04f4e88911ac0dc4240dcfd`（`experiments/00.5-common/nest/`），
+`run ops position/rope` 編譯 2/2 模組、**check 42/42 通過**：
+
+| check | 數量 | 結果 |
+| --- | --- | --- |
+| HF fixture（6 個 host 的 8 種表 + 2 個 llama3 變體） | 10 | FP32 kernel 用 HF 的 cos/sin：與 HF FP32 **逐位元相同**；BF16 kernel 最大誤差 6.8e-3–7.8e-3，HF 自己 BF16 路徑 7.6e-3–1.75e-2（Gemma/Qwen/DeepSeek 的 HF 會把 cos/sin 轉 BF16，誤差約大一倍；Llama 4、Huginn 相同） |
+| 各 host 原生頭數 F32/BF16（位置到 32767、文件重置） | 18 | Q/K/dq/dk 與 HF 公式 CPU 參考 **0 個位元不同**；直通維度逐位元；adjoint 相對誤差 ≤ 2.6e-7；strided／原地／q\|gate 切片與融合版逐位元相同 |
+| 打包 YAML 文件（21 份、T=8192） | 9 | 每份單獨 = packed（Q/K/V/dq/dk 逐位元）；替換一份文件其他 token 不變 |
+| 通用 kernel = 舊 kernel；舊 check | 2 + 3 | 逐位元相同；通過 |
+
+同樣 42/42 也在 f282697（`054f20b116a844c7a1684873c83b5f3a`）與 09d881f（`e3c44915a24a404e91315584c26ced3e`）通過。
+
+### bench（`--iters 30` 中位數；bytes = 讀寫 q,k,v 各一次 + pos；原地 = 只讀寫旋轉的維度）
+
+| host | B×S | qkv fwd µs (GB/s) | qkv bwd µs (GB/s) | q,k in place µs (GB/s) |
+| --- | --- | --- | --- | --- |
+| gemma_local | 4×2048 | 44.5 (1885) | 44.7 (1876) | 34.1 (2215) |
+| gemma_global | 4×2048 | 78.7 (2133) | 78.6 (2134) | 20.9 (1808) |
+| qwen35 | 4×2048 | 65.5 (1538) | 66.1 (1524) | 15.5 (1359) |
+| qwen4 | 4×2048 | 96.0 (1748) | 96.5 (1738) | 20.8 (1812) |
+| deepseek_main | 4×2048 | 455.6 (2431) | 449.6 (2463) | 68.6 (1986) |
+| deepseek_compress | 4×2048 | 455.5 (2431) | 449.6 (2463) | 69.2 (1969) |
+| huginn | 4×2048 | 186.1 (2789) | 192.2 (2701) | 140.8 (2458) |
+| maverick | 4×2048 | 88.4 (2658) | 88.8 (2646) | 84.6 (2381) |
+| maverick_nope | 4×2048 | 73.2 (3209) | 73.7 (3186) | — |
+| gemma_local | 1×8192 | 45.1 (1861) | 45.3 (1854) | 37.6 (2011) |
+| gemma_global | 1×8192 | 79.2 (2118) | 79.1 (2120) | 21.1 (1789) |
+| qwen35 | 1×8192 | 66.5 (1515) | 66.6 (1512) | 15.4 (1360) |
+| qwen4 | 1×8192 | 96.7 (1736) | 97.5 (1721) | 21.0 (1801) |
+| deepseek_main | 1×8192 | 458.3 (2416) | 452.0 (2450) | 70.5 (1935) |
+| deepseek_compress | 1×8192 | 458.9 (2413) | 452.0 (2450) | 70.9 (1923) |
+| huginn | 1×8192 | 188.5 (2753) | 193.7 (2680) | 144.5 (2395) |
+| maverick | 1×8192 | 88.6 (2653) | 88.9 (2644) | 88.6 (2272) |
+| maverick_nope | 1×8192 | 73.9 (3179) | 73.9 (3177) | — |
+
+- 第一版（f282697）融合 q,k,v 只有 550–790 GB/s：每 16 bytes 一次 64-bit 整數除法、直通項目有一半閒置。改成
+  「每個 block = (每 token 的項目) × (幾個 token)」、每項目只一次 32-bit 除法、直通 chunk 精確計數、cos/sin 用 float4 讀後，
+  09d881f 提升 2.3–4.4 倍，409ebff 平均分攤超過 256 項的 token 後再提升 gemma global 19%、qwen35 12%、qwen4 10%、maverick 8%。
+- 同一 gemma local 形狀，舊 kernel（`tiny` 用的）78.8 µs，通用 kernel 44.5 µs。
+- NoPE（純重排）3.2 TB/s 是這個 kernel 的複製上限參考。qwen35（每 token 344 項、Hkv=2）最低 1.5 TB/s。RoPE 每層前向
+  約 15–460 µs，相對注意力與 GEMM 很小；再省的方向是與 QK-Norm（包 C）或注意力前處理融合，而非單獨再調。
+
+## 缺口與注意事項
+
+- C003/C039 是共用旋轉本身；模型的整層對照（HF parity）由各模型組接入後驗證。
+- `inv_freq`：PyTorch CPU `pow` 在 gemma local j=111、gemma global j=29 比正確捨入差 1 ulp（本實作用正確捨入）；
+  HF 若在 GPU 上建 rotary module 又會不同。需要與某次 HF 初始化逐位元一致時，用 HF 的 buffer 建 `RopeFreqs`。
+- Maverick 的 `rope_scaling` 讀自公開鏡像（官方 repo 需授權），為 null；若官方不同，改用 `RopeFreqs::llama3`（已驗證）。
+- Huginn 的 `freqs_cis` 是 persistent buffer，HF 端轉 BF16 時那張表也會變 BF16（Huginn 組 HF 對照需留意）。
+- 位置必須 < `max_pos`（kernel 不檢查，越界讀到錯的表列）；文件內位置最多 S−1，stress 用 32768。
