@@ -384,8 +384,10 @@ const THREADS: u32 = 256;
 /// Launch shape for `tokens` tokens of `items` work items each: blocks of (X, Y) threads,
 /// X threads on one token's items, Y tokens per block (X*Y <= 256).
 fn launch_dims(tokens: usize, items: usize) -> ((u32, u32, u32), (u32, u32, u32)) {
-    let x = items.clamp(1, THREADS as usize);
-    let y = (THREADS as usize / x).max(1);
+    let t = THREADS as usize;
+    // More items than threads: split them evenly over the fewest passes (no ragged last pass).
+    let x = if items <= t { items.max(1) } else { items.div_ceil(items.div_ceil(t)).next_multiple_of(32).min(t) };
+    let y = (t / x).max(1);
     let blocks = tokens.div_ceil(y).clamp(1, 1 << 24);
     ((blocks as u32, 1, 1), (x as u32, y as u32, 1))
 }
