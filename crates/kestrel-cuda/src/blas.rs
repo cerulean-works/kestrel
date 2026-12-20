@@ -282,6 +282,11 @@ impl Blas {
         self.grouped.is_some()
     }
 
+    /// `(A/B dtype, C dtype)` combinations the grouped call rejected so far (they loop).
+    pub fn grouped_rejected(&self) -> Vec<(DType, DType)> {
+        self.grouped_rejected.borrow().clone()
+    }
+
     /// Grouped GEMM: every problem shares the transpose flags, dtypes, `alpha` and `beta`
     /// but has its own shape and pointers (row-major, like [`Blas::gemm`]). Runs as one
     /// `cublasGemmGroupedBatchedEx` call (one group per problem) unless `force_loop`, the
@@ -310,7 +315,10 @@ impl Blas {
         let rejected = self.grouped_rejected.borrow().contains(&(ab, c_type));
         if let (false, false, Some(g)) = (force_loop, rejected, self.grouped.as_ref()) {
             let n = problems.len();
-            assert!(ptrs.dtype() == DType::I32 && ptrs.numel() >= 6 * n, "{label}: pointer scratch too small");
+            assert!(
+                ptrs.dtype() == DType::I32 && ptrs.numel() >= 6 * n,
+                "{label}: pointer scratch too small"
+            );
             // Column-major view of the row-major problem: swap A and B (see gemm_batched).
             let mut host = Vec::with_capacity(6 * n);
             for list in [

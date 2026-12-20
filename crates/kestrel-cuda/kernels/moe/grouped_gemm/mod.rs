@@ -126,6 +126,7 @@ pub fn forward(gpu: &Gpu, label: &'static str, g: &Groups, x: &Tensor, w: &Tenso
 }
 
 /// `dx[rows_e] (+)= dy[rows_e] · W_e` (OutIn) or `· W_eᵀ` (InOut).
+#[allow(clippy::too_many_arguments)]
 pub fn backward_input(gpu: &Gpu, label: &'static str, g: &Groups, dy: &Tensor, w: &Tensor, layout: Layout, dx: &Tensor, accumulate: bool) -> Result<GroupedPath> {
     let (e, n, k) = expert_dims(w, layout);
     assert_eq!(g.experts(), e);
@@ -155,6 +156,7 @@ pub fn backward_input(gpu: &Gpu, label: &'static str, g: &Groups, dy: &Tensor, w
 }
 
 /// `dW_e (+)= dy_eᵀ · x_e` (OutIn, `[N,K]`) or `x_eᵀ · dy_e` (InOut, `[K,N]`).
+#[allow(clippy::too_many_arguments)]
 pub fn backward_weight(gpu: &Gpu, label: &'static str, g: &Groups, dy: &Tensor, x: &Tensor, layout: Layout, dw: &Tensor, accumulate: bool) -> Result<GroupedPath> {
     let (e, n, k) = expert_dims(dw, layout);
     assert_eq!(g.experts(), e);
