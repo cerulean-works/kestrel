@@ -64,8 +64,10 @@ scale）、value = 0；與 HF `eager_attention_forward` 的 `cat([attn_weights, 
 ### 反向
 
 `Di = rowsum(dO ∘ out)`；`dS = P (dO Vᵀ - Di)`；`dQ = scale · dS K`（每個 query tile 一個 CTA）；
-`dK = scale · dSᵀ Q`、`dV = Pᵀ dO`（每個 key tile 一個 CTA，迴圈走過該 KV 頭整組 query 頭與
-所有看得到它的 query tile，GQA 的 dK/dV 歸約在暫存器內完成，不用 atomics，結果確定）。
+`dK = scale · dSᵀ Q`、`dV = Pᵀ dO`（每個 key tile 一個 CTA，迴圈走過該 KV 頭的 query 頭與
+所有看得到它的 query tile，GQA 的 dK/dV 歸約在暫存器內完成，不用 atomics，結果確定）。KV 頭少、
+CTA 不足約四波時，一組 query 頭分給 `hs` 個 CTA（`hs` 整除組大小），各寫 F32 部分和到工作區，
+再由 `flash_dkv_reduce` 依固定順序相加後寫入目標（仍確定、仍支援 accumulate 與 K == V）。
 
 - `accumulate`：dK/dV 以 `old + new`（F32 或 BF16，明確捨入）寫回，供共用 KV 的多個消費層
   累加到來源層的梯度。
@@ -118,7 +120,10 @@ let (dq, dk, dv) = rope::backward(gpu, g, &table, &batch.positions, &gr.dq, &gr.
    以及「替換所有偶數序文件後，奇數序文件的 out/dQ/dK/dV 逐位元不變」；三組設定：GQA
    `[4,2,128]`、gemma local `[2,1,256]` W=512、deepseek `[4,1,512]` W=128 + sinks + K==V。
    另有 packed 前 15 份文件（S = 1870）對 f64，以及 T = 8192 的遮罩探針。
-5. **共用 KV**：gemma local 16 個消費層、gemma global 4 個消費層（對應完整模型 15–34 的 16 local
+5. **dK/dV 頭組切分**：nemotron `[32,2,128]` 強制 `hs` ∈ {1, 4, 16}、deepseek `[64,1,512]`
+   W=128 + sinks + K==V 強制 `hs` ∈ {1, 8}，各自對 f64（自動選擇依 GPU SM 數，其他 check 也會
+   走到 `hs > 1` 的路徑）。
+6. **共用 KV**：gemma local 16 個消費層、gemma global 4 個消費層（對應完整模型 15–34 的 16 local
    + 4 global），F32 與 BF16 累加 = 各消費層單獨結果依序相加（逐位元）；deepseek K == V：
    `dKV = dK + dV`（逐位元）且兩個消費層累加正確，並對 f64。
 
@@ -141,7 +146,8 @@ $L run ops $F --experiment 00.5-common --no-check \
   --bench "$F:B=1,S=8192,Hq=8,Hkv=2,D=256,packed=1"                      # YAML packed 文件
 ```
 
-bench 維度：`B S Hq Hkv D W sinks kv_same packed naive`；預設 qwen35 base。FLOPs：前向
+bench 維度：`B S Hq Hkv D W sinks kv_same packed naive hs`（`hs` 強制 dK/dV 頭組切分，0 =
+自動）；預設 qwen35 base。bench 另外輸出各 kernel 的時間（`kernel flash_*` 列，CUDA event）。FLOPs：前向
 `4·Dh·可見對·Hq`（滑窗與文件只算可見對），反向依慣例記為前向的 2.5 倍（本實作的 dQ kernel
 另外重算 `QKᵀ` 與 `dO Vᵀ`，實際執行的 matmul 較多）。naive 欄是 MHA 等價問題、完整 causal
 （無滑窗）的時間。本機：`make kernels`（NVRTC sm_90）、`cargo test -p kestrel-cuda flash`。
@@ -149,16 +155,72 @@ bench 維度：`B S Hq Hkv D W sinks kv_same packed naive`；預設 qwen35 base�
 ## 實作摘要
 
 - mma.sync m16n8k16 BF16（FP32 累加）、ldmatrix、cp.async；NVRTC 編譯，無系統標頭。
-- 前向：每 CTA 64 個 query × 一個頭，4 warps 各 16 列；K/V tile 64，V 載入與 `QKᵀ` 重疊、
-  下一個 K 載入與 softmax/`PV` 重疊；完整可見的 tile 跳過遮罩；P 留在暫存器（C→A fragment）。
-  D = 512 時 `out` 分兩個 256 欄的 CTA（各自重算分數），其餘 D 無重算。
-- dQ：每 CTA 64 query，K/V tile 64（D = 256、512 為 32，使 D = 256 每 SM 兩個 CTA）。
-- dK/dV：每 CTA 64 key × 一個 KV 頭；D ≤ 128 為 4 warps、Pᵀ/dSᵀ 在暫存器；D = 256、512 為
-  8 warps（4 列組 × 2 欄組），Pᵀ/dSᵀ 經 shared memory 交換，D = 256 不重算；D = 512 分兩個
-  256 欄的 CTA。Q/dO tile 雙緩衝（D = 512 因 shared memory 單緩衝）。
+- 前向：每 CTA 64 個 query × 一個頭，K/V tile 64；D ≤ 128 時 K/V 雙緩衝，D = 256、512 單緩衝
+  （V 載入與 `QKᵀ` 重疊、下一個 K 載入與 softmax/`PV` 重疊）；完整可見的 tile 跳過遮罩。
+  D ≤ 256 為 4 warps、P 留在暫存器（C→A fragment）；D = 512 為 8 warps（4 列組 × 2 欄組），
+  每個欄組算一半 key 的分數、經 shared memory 交換列最大值與 P（BF16），各乘自己那半的 V 欄，
+  不重算分數。
+- dQ：每 CTA 64 query，K/V tile 64（D = 256、512 為 32）；D = 512 同樣 8 warps、dS 經 shared
+  memory 交換，不重算。
+- dK/dV：每 CTA 64 key × 一個 KV 頭（× 頭組切分 `hs`）；D ≤ 128 為 4 warps、Pᵀ/dSᵀ 在暫存器；
+  D = 256、512 為 8 warps，Pᵀ/dSᵀ 經 shared memory 交換，D = 256 不重算；D = 512 分兩個 256 欄
+  的 CTA（各自重算分數）。Q/dO tile 雙緩衝（D = 512 單緩衝）。最早的 key tile（看到最多 query）
+  先排程。
 - 文件/滑窗範圍：每個 tile 依 `doc_start` 單調性算出需要的 key（或 query）tile 範圍，整塊不可見
   的 tile 不載入也不計算。
 
 ## 結果
 
-（見下節，由 Nest 紀錄填入。）
+紀錄在 `experiments/00.5-common/nest/<id>.json/.log`。
+
+| Nest | commit | 內容 | 結果 |
+|---|---|---|---|
+| `c0a7559d921d4a7796576c9071726c3c` | `d6a00b3` | 全部 check + 17 個 bench（含 kernel 分項、`hs=1` 對照） | **60/60 通過** |
+| `2a40ea50b146474dbb52f41a75c274f7` | `9fccc7f` | 全部 check + 14 個 bench（D=512 前向/dQ 欄分割後） | 55/55 通過 |
+| `2c2f5dd382ec4d94b6926e2912f03442` | `34b24d3` 的樹（紀錄寫 `1445135`，見 `676c1f9` 說明） | 全部 check + 14 個 bench，含 naive 對照 | 55/55 通過 |
+| `51606da600144d208aa2c29bd400b227` | `676c1f9` | tiny HF parity，`attention: flash` + packed 文件（`configs/tiny/docs_flash.yaml`） | strict 與 calibrated 皆通過，負對照（skip-update、drop-row）皆抓到 |
+| `b4d456d8ea184cb59cf06916b1f59960` | `bb20fd3` | 第一版 | 52/54；W=1 時 f64 參考值恰為 0（容差下限）與 K==V 的 FMA 收縮，兩者已修 |
+
+項目對應（全在 `c0a7559d` 通過）：C001 = check 1、3 的 qwen35/maverick/nemotron/huginn/gemma
+global 與 native-vs-naive；C008 = 小滑窗、gemma local W=512 與 deepseek W=128 邊界、遮罩探針；
+C009 = 共用 KV 累加（16/4 消費層，F32/BF16 逐位元）與 deepseek K==V；C154（attention 部分）=
+packed = 單獨、替換文件不變（逐位元）、packed 對 f64、T=8192 遮罩探針，以及 tiny 端到端 parity。
+
+H200 bench（`c0a7559d`，中位數；TF/s 依上方 FLOPs 約定；naive 欄取自 `2c2f5dd3`，為 MHA 等價、
+完整 causal 的 cuBLAS 實作，滑窗/sinks 列不是等價問題）：
+
+| 設定 | 前向 µs (TF/s) | 前向+反向 µs (TF/s) | naive 前向+反向 µs | 對 naive |
+|---|---|---|---|---|
+| qwen35 `[8,2,256]` 4×2048 | 420 (164) | 1944 (124) | 1743 | 0.90× |
+| qwen35 1×8192 | 1463 (188) | 6678 (144) | 6307 | 0.94× |
+| maverick `[40,8,128]` 4×2048 | 989 (174) | 3965 (152) | 7822 | 1.97× |
+| maverick 1×8192 | 3603 (191) | 14053 (171) | 29098 | 2.07× |
+| nemotron `[32,2,128]` 4×2048 | 803 (171) | 3221 (149) | 6267 | 1.95× |
+| nemotron 1×8192 | 2917 (189) | 11582 (166) | 23264 | 2.01× |
+| gemma local `[8,1,256]` W=512 4×2048 | 200 (151) | 952 (111) | 1742（無滑窗） | 1.83× |
+| gemma local W=512 1×8192 | 209 (159) | 1021 (114) | 6301（無滑窗） | 6.2× |
+| gemma global `[8,1,512]` 4×2048 | 922 (149) | 5657 (85) | 2290 | **0.40×** |
+| gemma global 1×8192 | 3001 (183) | 19657 (98) | 8394 | **0.43×** |
+| deepseek `[64,1,512]` W=128 sinks K==V 4×2048 | 1517 (88) | 8364 (56) | 18004（無滑窗） | — |
+| deepseek W=128 1×8192 | 1551 (88) | 8567 (56) | — | — |
+| huginn `[55,55,96]` 4×2048 | 1042 (170) | 4354 (142) | 10461 | 2.40× |
+| qwen35 packed YAML 文件 1×8192 | 332 (130) | 1506 (100) | — | — |
+
+演進（4×2048 前向+反向 µs，`b4d456d8` → `2c2f5dd3` → `2a40ea50` → `c0a7559d`）：qwen35
+2345+428 → 2241 → 2182 → 1944；nemotron — → 4212 → 4191 → 3221；gemma global — → 8443 → 6834
+→ 5657；deepseek 12781 → 10803 → 8543 → 8364。頭組切分（`hs`）對照：nemotron base `hs=1` 4204 vs
+自動 `hs=8` 3221；qwen35 `hs=1` 2176 vs `hs=4` 1944；deepseek `hs=1` 8523 vs `hs=4` 8364。
+
+### 已知缺口（未完成或未驗證）
+
+- **D = 512 反向慢**：dK/dV kernel 在 D = 512 分兩個 256 欄 CTA 重算分數、單緩衝，佔 gemma
+  global 前向+反向的約 56%（4×2048：dK/dV 3191 µs、dQ ≈ 1.5 ms、前向 922 µs）。gemma global
+  全 causal 的 flash 比 naive（物化 S、cuBLAS）慢 2.3–2.5 倍；deepseek（W=128）不受 naive 對照
+  影響但 TF/s 低（56）。待改：D = 512 dK/dV 不重算的切法（例如 32 列 key tile × 4 欄組）。
+- qwen35（D = 256 全 causal）前向+反向仍比 naive 慢約 6–10%；主要在 dK/dV（4×2048：857 µs）與
+  dQ（約 620 µs）。
+- 只支援 BF16 輸入；F32 模型設定用 `attention/naive`。
+- `doc_start` 必須在列內非遞減；maverick chunked attention 以 chunk 化的 `doc_start` 接入的作法
+  未單獨測試（遮罩語意與 packed 文件相同，已由 packed check 涵蓋）。
+- deepseek 的壓縮 KV（compressor/indexer 額外 key）、輸出反向 RoPE 屬模型組，未在此實作。
+- 端到端 tiny parity 只在 tiny（D = 64、MHA）跑過；各 host 模型的端到端接入由 01–07 驗證。
