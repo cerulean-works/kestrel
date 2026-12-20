@@ -1,0 +1,223 @@
+# Copy of the Pretraining-Shape-Matrix YAML from the Notion page
+# https://app.notion.com/p/43caca4a7ce2819ea642f2c2764ec1d3 (as of 2026-12-20). Notion is the source of truth.
+version: 1
+as_of: "2026-12-20"
+inputs:
+  short: {B: 16, S: 512, T: 8192}
+  scan: {B: 8, S: 1024, T: 8192}
+  base: {B: 4, S: 2048, T: 8192}
+  long: {B: 1, S: 8192, T: 8192}
+  stress: {B: 1, S: 32768, T: 32768}
+  packed:
+    T: 8192
+    document_lengths: [1, 2, 3, 4, 5, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513, 1026, 168, 2051, 2052]
+    purpose: 邊界與尾塊壓力測試。以每份文件單獨執行作數值對照。
+  control_32k: {B: 4, S: 8192, T: 32768}
+
+models:
+  gemma:
+    name: Gemma 4 E2B
+    D: 1536
+    V: 262144
+    original_layers: 35
+    local: {attention: [8, 1, 256], window: 512}
+    global: {attention: [8, 1, 512], rotary_fraction: 0.25}
+    FFN: {activation: GeGLU, F_source: 6144, F_reuse: 12288}
+    ple: {rows: 262144, layers: 35, width_per_layer: 256, bf16_bytes: 4697620480}
+    softcap: 30
+    slice: 保留 13、14 作 local 與 global KV 來源，15–19 為一組消費層。保留完整 PLE 表與投影寬度。
+    timing:
+      base: [slice, ple, tied_head_softcap_ce, kv_fanout_20]
+      short: [local_mqa, global_mqa]
+      long: [local_mqa, global_mqa]
+      stress: [local_mqa, global_mqa]
+      packed: [local_mqa, global_mqa, ple, labels]
+    check: 比較一個週期的消費層與完整 15–34 的 16 個 local 和 4 個 global 消費層，核對來源 dK 和 dV。保留兩組 RoPE base。
+  qwen35:
+    name: Qwen3.5-2B
+    D: 2048
+    V: 248320
+    attention: [8, 2, 256]
+    q_plus_gate_width: 4096
+    gdn: {key_heads: 16, value_heads: 16, key_dim: 128, value_dim: 128, conv_channels: 6144, conv_width: 4}
+    FFN: {activation: SwiGLU, F: 6144}
+    slice: 第 0–3 層，三層 GDN 配一層 gated full GQA。保留 zero-centered RMSNorm、GDN 輸出 gate 和部分 RoPE。
+    timing:
+      base: [slice, tied_head_ce]
+      scan: [gdn, conv, gated_gqa]
+      long: [gdn, conv, gated_gqa]
+      packed: [gdn, conv, gated_gqa, labels]
+  qwen4:
+    name: Qwen4-35B-A3B
+    D: 2048
+    V: 248320
+    attention: [16, 2, 256]
+    gdn: {key_heads: 16, value_heads: 32, key_dim: 128, value_dim: 128, conv_channels: 8192, conv_width: 4}
+    qsa: {group_width: 4, selected_groups: 512, index_attention: [4, 1, 128], keep_partial_group: true}
+    moe: {E: 256, k: 8, expert_D: 2048, F: 512, shared_F: 512, aux_loss_coef: 0.001}
+    gated_residual: {streams: 4, rank: 256}
+    ngram: {lookups_per_token: 16, row_width: 128, approximate_bf16_GB: 41}
+    slice: 第 0–3 層，保留 n-gram 查表、三層 GDN 和一層 QSA。MTP 的 full attention 獨立計時。
+    timing:
+      base: [slice, ngram, gated_residual, head_ce, mtp_1]
+      scan: [gdn, conv]
+      long: [gdn, conv, qsa_index_select_read]
+      stress: [qsa_index_select_read]
+      packed: [gdn, conv, qsa_index_select_read, ngram, labels]
+  deepseek:
+    name: DeepSeek-V4.1-Flash
+    D: 5120
+    V: 129280
+    attention: [64, 1, 512]
+    csa2: {window: 128, rotary_dim: 64, q_rank: 1280, o_groups: 8, o_rank_per_group: 1024, index_topk: 512, candidate_blocks: 2048, block_size: 8}
+    mhc: {streams: 4, sinkhorn_iters: 20}
+    moe: {E: 384, k: 6, expert_D: 5120, F: 2304, shared_F: 2304, score: sqrtsoftplus, routed_scale: 1.5}
+    engram: {layer_ids: [1, 14], rows: [384006168, 384016682], lookups_per_token_per_layer: 24, row_width: 256, bf16_bytes: 393227699200}
+    slice: 分開重播第 1 層純滑窗與 Engram、第 14–15 層壓縮比 2、第 20–25 層壓縮比 1。20 建來源與候選，21–23 重用，24 重算索引，25 重用。不得當成連續全模。
+    timing:
+      base: [slice, mhc, head_ce, auxiliary_depth_3]
+      short: [csa2_source_reindex_reuse]
+      stress: [csa2_source_reindex_reuse]
+      packed: [csa2_source_reindex_reuse, engram, labels]
+    check: 另以原 KV 存活範圍 14–19、20–39 驗證梯度與峰值。按實際訓練目標核對額外預測頭，公開推論路徑只供形狀參考。
+  maverick:
+    name: Llama 4 Maverick
+    D: 5120
+    V: 202048
+    attention: [40, 8, 128]
+    chunk: 8192
+    dense_F: 16384
+    moe: {E: 128, k: 1, expert_D: 5120, F: 8192, shared_F: 8192}
+    slice: 第 0–3 層，dense 與 MoE 交替。三層 chunked RoPE，一層 global NoPE。
+    timing:
+      base: [slice, head_ce]
+      long: [chunked_rope, global_nope]
+      stress: [chunked_rope, global_nope]
+      packed: [chunked_rope, global_nope, labels]
+  nemotron:
+    name: Nemotron 3 Super 120B-A12B
+    D: 4096
+    V: 131072
+    attention: [32, 2, 128]
+    mamba2: {heads: 128, head_dim: 64, state_dim: 128, groups: 8, conv_width: 4, native_chunk: 128}
+    moe: {E: 512, k: 22, expert_D: 1024, F: 2688, shared_F: 5376, activation: ReLU2, routed_scale: 5.0}
+    full_pattern: "MEMEMEM*EMEMEMEM*EMEMEMEM*EMEMEMEMEM*EMEMEMEMEM*EMEMEMEMEM*EMEMEMEMEM*EMEMEMEM*EMEMEMEME"
+    slice: 第 4–8 層為 MEM*E，M 是 Mamba-2，E 是 LatentMoE，星號是 GQA。另測 MTP 的 *E。Router 與 shared 走 4096，routed experts 走 1024。
+    timing:
+      base: [slice, head_ce, mtp_1, layer_schedule]
+      scan: [mamba2_ssd, conv, gqa]
+      long: [mamba2_ssd, conv, gqa]
+      packed: [mamba2_ssd, conv, gqa, labels]
+  huginn:
+    name: Huginn-0125
+    D: 5280
+    V: 65536
+    attention: [55, 55, 96]
+    FFN: {activation: SwiGLU, F: 17920}
+    max_native_S: 4096
+    slice: 兩層 prelude、共享四層 core、兩層 coda。保留每輪對 prelude 輸出的注入及其梯度。
+    recurrence: {backprop_cap: 8, primary_r: [8, 32], extra_r: [1, 4, 16]}
+    timing:
+      base: [slice, recurrence, tied_head_ce]
+      short: [mha]
+      packed: [mha, labels]
+
+replays:
+  dense_and_norm:
+    models: [gemma, qwen35, qwen4, deepseek, maverick, nemotron, huginn]
+    native_D: [1536, 2048, 4096, 5120, 5280]
+    T: [128, 2048, 8192]
+    check: 依實際投影的 M、N、K、stride、epilogue 和梯度精度去重。T=128 是小矩陣探針。保留兩側 FFN 投影、QK-Norm、各式 RMSNorm 的 dγ、殘差與 activation 融合成本。
+  attention:
+    heads_and_positions: 保留 Gemma 分層頻率、Qwen 文字位置、DeepSeek 的 64 維旋轉與低秩投影、Maverick 的 NoPE。避免同形狀誤用不同公式。
+    gqa_native: [qwen35, maverick, nemotron]
+    mqa_native: [gemma]
+    mha_probe: {Hq: 16, Hkv: 16, d: [64, 96, 128, 256], inputs: [short, base]}
+    gqa_ratio_probe: {Hq: 32, Hkv: [2, 8, 32], d: 128, inputs: [base]}
+    check: MHA 與 GQA 對照只在算子層進行。保留 Huginn 原生 55 頭。核對 dK 與 dV 歸約、實際後端與 fallback，特別是 Gemma d=512。
+  recurrent_state:
+    gdn: {models: [qwen35, qwen4], example_chunk: 64, inputs: [scan, base, long]}
+    mamba2: {models: [nemotron], chunk: [64, 128, 256], inputs: [scan, long]}
+    check: 同輸入、同權重比塊內計算、塊間狀態傳遞及反傳。packed 另驗短卷積與狀態重置。GDN 的塊長由實作決定。
+  residual_streams:
+    cases:
+      - {model: qwen4, T: 8192, D: 2048, R: 4, op: gated_residual}
+      - {model: deepseek, T: 8192, D: 5120, R: 4, op: single_pass_mhc, iterations: 20}
+    check: 跨相鄰子層量讀寫與暫存峰值。兩者的數學不同，若要比較寬度效應，同一算子再補另一個 D。
+  experts:
+    T_route: [2048, 8192, 32768]
+    balanced_mean_rows: {qwen4: [64, 256, 1024], deepseek: [32, 128, 512], maverick: [16, 64, 256], nemotron: [88, 352, 1408]}
+    additional_distributions_at_8192: [captured, skew_with_empty_and_hot_experts]
+    placement: [local, target_expert_parallel_group]
+    check: 每個 token 的 k 個 expert 必須相異，總列數固定為 T_route 乘 k。跨卡另記 EP 大小、拓撲、各 rank 輸入和負載，保留實際路由權重、shared 路徑和梯度。無法分片時只報單卡部分。
+    scoring: 比對 Qwen4 aux loss 的統計範圍，DeepSeek 選擇偏置與輸出權重分開，驗截幅 SwiGLU 在門檻兩側的梯度。Nemotron 保留 ReLU² 和原本的縮放。
+    timings: [router, dispatch, grouped_gemm_forward, grouped_gemm_dX, grouped_gemm_dW, shared, combine, exposed_communication, slowest_rank]
+    diagnostics: [rows_per_expert_histogram, empty_expert_fraction, max_rank_load, remote_bytes, dropped_tokens]
+    roofline:
+      formula: "I = 1 / (1/m + 1/F + 1/expert_D), m = T_route * k / E"
+      peak_dense_TFLOP_per_s: 989.5
+      peak_TB_per_s: 4.8
+      approximate_crossover_tokens: {qwen4: 13281, deepseek: 15160, maverick: 28234, nemotron: 6645}
+  embeddings:
+    models: [gemma, qwen4, deepseek]
+    T: [2048, 8192]
+    id_patterns: [corpus, uniform, hot]
+    engram_placement: [local_reduced_table, sharded_or_offloaded_full_table]
+    check: 依各自設計保留索引規則、列寬、每 token 查表數及反向重複 ID。分開報容量、唯一列比、最熱列更新數、遠端比例、prefetch 等待和梯度回傳。單卡縮表不能驗證原表通訊。
+    capacity: 原表 BF16 位元組數僅含權重。另計梯度、optimizer states 及暫存。真實容量不可用時明列缺口。
+  vocab_loss:
+    native_heads_at_base: [gemma, qwen35, qwen4, deepseek, maverick, nemotron, huginn]
+    endpoint_models: [huginn, gemma]
+    endpoint_T: [2048, 8192, 32768]
+    variants: [materialized, chunked, fused]
+    auxiliary_depth_by_survey: {qwen4: 1, deepseek: 3, nemotron: 1}
+    check: 端點測試只改傳給輸出頭的列數。Gemma 輸入乘 √D，綁定輸出不套此縮放。比較完整與分塊或融合的 logits、正確梯度及記憶體。softcap 先於 softmax。共享權重只更新一次。額外預測分支依實作核對標籤、共享梯度與釋放時機，不能縮減預測深度。
+
+correctness:
+  gemma_window_S: [511, 512, 513]
+  qsa_S: [2048, 2051, 2052]
+  deepseek_window_S: [127, 128, 129]
+  maverick_chunk_S: [8191, 8192, 8193]
+  gdn_and_ssd: 以實作塊長 C 驗 C−1、C、C+1。含首尾短文件、跨塊和未填滿的最後一塊。
+  packing: 每份文件獨立執行並比較輸出和梯度。替換前一份文件後，後一份結果應不變。驗位置、卷積、索引、n-gram 與標籤不跨界。
+  numerical: 以同一數學定義與精度基準檢查前向、dX、dW、重用來源的梯度。記錄最大絕對與相對誤差、NaN、Inf 及不支援的後端。
+
+decision:
+  timing: 同 GPU、軟體版本、平行切分、固定輸入和權重。暖機、同步，以多次交錯測試記錄中位數及離散程度。
+  unsupported_cases: 輸出 unsupported、OOM 或缺少真實路由紀錄、分片環境等原因。不得以縮表或縮寬替代原工作量後記為通過。
+
+# The 19 items 00.5 owns (hosts span several models). Full coverage list: Notion page.
+coverage_00_5:
+  - {id: 1, name: "GQA", scope: target, hosts: [qwen35, maverick, nemotron], test: attention}
+  - {id: 2, name: "QK-Norm", scope: target, hosts: [gemma, qwen35], test: dense_and_norm}
+  - {id: 3, name: "RoPE", scope: target, hosts: [gemma, qwen4, deepseek, huginn, qwen35, maverick], test: attention}
+  - {id: 4, name: "RMSNorm", scope: target, hosts: [gemma, qwen4, deepseek, huginn, qwen35, maverick], test: dense_and_norm}
+  - {id: 5, name: "SwiGLU", scope: target, hosts: [huginn, qwen35, maverick], test: dense_and_norm}
+  - {id: 6, name: "輸入／輸出權重綁定", scope: target, hosts: [gemma, huginn, qwen35], test: vocab_loss}
+  - {id: 8, name: "滑窗注意力", scope: target, hosts: [gemma, deepseek], test: attention}
+  - {id: 9, name: "共用 KV", scope: target, hosts: [gemma, deepseek], test: slice}
+  - {id: 13, name: "Gated DeltaNet", scope: target, hosts: [qwen4, qwen35], test: recurrent_state}
+  - {id: 16, name: "多路殘差", scope: target, hosts: [qwen4, deepseek], test: residual_streams}
+  - {id: 17, name: "共享專家", scope: target, hosts: [qwen4, deepseek, maverick, nemotron], test: experts}
+  - {id: 18, name: "N-gram 查表", scope: target, hosts: [qwen4, deepseek], test: embeddings}
+  - {id: 19, name: "MoE Top-k 路由", scope: target, hosts: [qwen4, deepseek, nemotron], test: experts}
+  - {id: 20, name: "線性注意力", scope: target, hosts: [qwen4, qwen35], test: recurrent_state}
+  - {id: 35, name: "短卷積", scope: target, hosts: [qwen4, qwen35, nemotron], test: recurrent_state}
+  - {id: 39, name: "部分 RoPE", scope: target, hosts: [gemma, qwen4, deepseek, qwen35], test: attention}
+  - {id: 89, name: "多 token 預測", scope: extension, hosts: [qwen4, deepseek, nemotron], test: vocab_loss}
+  - {id: 140, name: "大詞表交叉熵", scope: extension, hosts: [gemma, qwen4, deepseek, huginn, qwen35, maverick, nemotron], test: vocab_loss}
+  - {id: 154, name: "文件邊界遮罩與狀態重置", scope: extension, hosts: [gemma, qwen4, deepseek, huginn, qwen35, maverick, nemotron], test: packed}
+
+sources:
+  components_db: https://app.notion.com/p/43caca4a7ce2813e9a52ec03b64deccd
+  hf_local: /home/nathan/kestrel/.venv/lib/python3.14/site-packages/transformers/models/{gemma4,qwen3_5,qwen3_5_moe,qwen4,qwen4_moe,llama4,nemotron_h,deepseek_v4}
+  gemma: https://huggingface.co/google/gemma-4-E2B/raw/main/config.json
+  qwen35: https://huggingface.co/Qwen/Qwen3.5-2B/raw/main/config.json
+  qwen4: https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json
+  deepseek: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/raw/main/config.json
+  deepseek_attention: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/raw/main/inference/model.py
+  deepseek_engram: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/raw/main/inference/engram.py
+  maverick_shape_reference: https://huggingface.co/RedHatAI/Llama-4-Maverick-17B-128E-Instruct-FP8/raw/main/config.json
+  nemotron: https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16/raw/main/config.json
+  nemotron_experts: https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16/raw/main/modeling_nemotron_h.py
+  huginn: https://huggingface.co/tomg-group-umd/huginn-0125/blob/main/config.json
