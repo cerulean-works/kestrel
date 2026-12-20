@@ -1,0 +1,23 @@
+{
+  "overview": {"項目": "03 Gemma", "url": "https://app.notion.com/p/43caca4a7ce281e6b796f2d432692193", "table": "整步表現 collection://43caca4a-7ce2-81af-b99a-000bdd8d379c"},
+  "components_table": "元件進度 collection://43caca4a-7ce2-8191-9839-000bec8c0a0c",
+  "components": {
+    "C002": {"項目": "C002 QK-Norm", "url": "https://app.notion.com/p/43caca4a7ce281bbab6ec7a37e8afa20", "pkg": "model"},
+    "C003": {"項目": "C003 RoPE", "url": "https://app.notion.com/p/43caca4a7ce281adafdad2c6ca96dfec", "pkg": "model"},
+    "C004": {"項目": "C004 RMSNorm", "url": "https://app.notion.com/p/43caca4a7ce28177ae97e855784bcc98", "pkg": "model"},
+    "C006": {"項目": "C006 輸入／輸出權重綁定", "url": "https://app.notion.com/p/43caca4a7ce28161a127d4e246dadb9a", "pkg": "model"},
+    "C007": {"項目": "C007 MQA", "url": "https://app.notion.com/p/43caca4a7ce28109a727f34a0d8e3f5c", "pkg": "attn"},
+    "C008": {"項目": "C008 滑窗注意力", "url": "https://app.notion.com/p/43caca4a7ce28132a086f8eb3def38eb", "pkg": "attn"},
+    "C009": {"項目": "C009 共用 KV", "url": "https://app.notion.com/p/43caca4a7ce2817f846defc3d98b4a1e", "pkg": "model"},
+    "C010": {"項目": "C010 GeGLU", "url": "https://app.notion.com/p/43caca4a7ce281298f5ffa158755bbf1", "pkg": "ple"},
+    "C011": {"項目": "C011 逐層嵌入 PLE", "url": "https://app.notion.com/p/43caca4a7ce281ca84d7f5d0698672f0", "pkg": "ple"},
+    "C012": {"項目": "C012 Logit softcap", "url": "https://app.notion.com/p/43caca4a7ce2814da8c8e13aeff6c482", "pkg": "model"},
+    "C039": {"項目": "C039 部分 RoPE", "url": "https://app.notion.com/p/43caca4a7ce2815cb556ea0ac488f8db", "pkg": "model"},
+    "C131": {"項目": "C131 分支後正規化", "url": "https://app.notion.com/p/43caca4a7ce281a88574f276ef564119", "pkg": "model"},
+    "C140": {"項目": "C140 大詞表交叉熵", "url": "https://app.notion.com/p/43caca4a7ce28132bbdee9c504b68221", "pkg": "model"},
+    "C148": {"項目": "C148 嵌入縮放", "url": "https://app.notion.com/p/43caca4a7ce281cc816ec0cb03d8a876", "pkg": "model"},
+    "C150": {"項目": "C150 分層 RoPE base", "url": "https://app.notion.com/p/43caca4a7ce281ca8083ee74bf6caa8d", "pkg": "model"},
+    "C151": {"項目": "C151 分層 head 維度", "url": "https://app.notion.com/p/43caca4a7ce281a4b9bec4776d434173", "pkg": "attn"},
+    "C154": {"項目": "C154 文件邊界遮罩與狀態重置", "url": "https://app.notion.com/p/43caca4a7ce2811cbd6cd00aaafe5c70", "pkg": "model"}
+  }
+}
