@@ -1,0 +1,13 @@
+[kestrel 05:07:14] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:07:27] built in 13.5s
+[kestrel 05:07:28] $ kestrel op compile --target sm_90 conv/short_conv -> exit 0 (1.0s)
+[kestrel 05:07:29] $ kestrel op check conv/short_conv -> exit 0 (1.2s)
+[kestrel 05:07:30] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=8,S=1024,C=6144 -> exit 0 (0.6s)
+[kestrel 05:07:31] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=4,S=2048,C=6144 -> exit 0 (0.6s)
+[kestrel 05:07:31] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=1,S=8192,C=6144 -> exit 0 (0.6s)
+[kestrel 05:07:32] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=8,S=1024,C=8192 -> exit 0 (0.7s)
+[kestrel 05:07:33] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=4,S=2048,C=8192 -> exit 0 (0.7s)
+[kestrel 05:07:33] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=1,S=8192,C=8192 -> exit 0 (0.7s)
+[kestrel 05:07:34] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=8,S=1024,C=10240,bias=1,ld=18560,col=8192 -> exit 0 (1.0s)
+[kestrel 05:07:35] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims B=1,S=8192,C=10240,bias=1,ld=18560,col=8192 -> exit 0 (1.0s)
+[kestrel 05:07:36] $ kestrel op bench conv/short_conv --dtype bf16 --iters 30 --dims packed=1,C=8192 -> exit 0 (0.7s)

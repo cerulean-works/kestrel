@@ -1,0 +1,5133 @@
+{
+  "execution_id": "ae5c8c71480b4997a9020296a1cd96cf",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "recurrent/gdn",
+      "conv/short_conv"
+    ],
+    "bench": [
+      "recurrent/gdn:B=8,S=1024,Hk=16,Hv=16",
+      "recurrent/gdn:B=4,S=2048,Hk=16,Hv=16",
+      "recurrent/gdn:B=1,S=8192,Hk=16,Hv=16",
+      "recurrent/gdn:B=8,S=1024,Hk=16,Hv=32",
+      "recurrent/gdn:B=4,S=2048,Hk=16,Hv=32",
+      "recurrent/gdn:B=1,S=8192,Hk=16,Hv=32",
+      "recurrent/gdn:docs=1,Hk=16,Hv=32",
+      "conv/short_conv:B=4,S=2048,C=6144",
+      "conv/short_conv:B=4,S=2048,C=8192",
+      "conv/short_conv:B=4,S=2048,C=10240,bias=1,ld=18560,col=8192",
+      "conv/short_conv:packed=1,C=8192"
+    ],
+    "dtype": "bf16",
+    "iters": 20,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-f73e426790bd-c57a48e756-r1",
+  "commit": "f73e426790bd87484eb2cd9915f95aac83c830a6",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "1:00:00"
+  },
+  "submitted_at": "2026-12-21T05:33:49+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/recurrent",
+    "digest": "sha256:4e90e0756c340a9e4e3e14e4b3a3191950d5371e3897fd340e959c64e4e42455",
+    "bytes": 3992466,
+    "archive_bytes": 636011
+  },
+  "status": {
+    "execution_id": "ae5c8c71480b4997a9020296a1cd96cf",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076588,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T05:36:30+08:00",
+  "finished_at": "2026-12-21T05:37:31+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "recurrent/gdn",
+        "conv/short_conv"
+      ],
+      "bench": [
+        "recurrent/gdn:B=8,S=1024,Hk=16,Hv=16",
+        "recurrent/gdn:B=4,S=2048,Hk=16,Hv=16",
+        "recurrent/gdn:B=1,S=8192,Hk=16,Hv=16",
+        "recurrent/gdn:B=8,S=1024,Hk=16,Hv=32",
+        "recurrent/gdn:B=4,S=2048,Hk=16,Hv=32",
+        "recurrent/gdn:B=1,S=8192,Hk=16,Hv=32",
+        "recurrent/gdn:docs=1,Hk=16,Hv=32",
+        "conv/short_conv:B=4,S=2048,C=6144",
+        "conv/short_conv:B=4,S=2048,C=8192",
+        "conv/short_conv:B=4,S=2048,C=10240,bias=1,ld=18560,col=8192",
+        "conv/short_conv:packed=1,C=8192"
+      ],
+      "dtype": "bf16",
+      "iters": 20,
+      "no_check": false,
+      "experiment": "00.5-common"
+    },
+    "commit": "f73e426790bd87484eb2cd9915f95aac83c830a6",
+    "node": {
+      "hostname": "25a-hgpn007",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:4B:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 17.376613789005205,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "recurrent/gdn",
+          "conv/short_conv"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "recurrent/gdn/gdn.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 897968,
+            "ms": 2384.731753
+          },
+          {
+            "module": "conv/short_conv/short_conv.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 754832,
+            "ms": 2101.448027
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 4.5041888129781
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "recurrent/gdn",
+          "conv/short_conv"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 2.8870999813079834e-08,
+                "max_rel": 0.010886899058525678,
+                "atol": 4.6967737376689914e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.91155481338501e-08,
+                "max_rel": 0.010419441862009961,
+                "atol": 3.209033310413361e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 5.448237061500549e-08,
+                "max_rel": 0.0035011609550340207,
+                "atol": 5.083581432700158e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 5.541369318962097e-08,
+                "max_rel": 0.005616596889434706,
+                "atol": 5.064016953110695e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 4.0046870708465576e-08,
+                "max_rel": 0.0040270734025809425,
+                "atol": 4.733756184577942e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.016197730156788732,
+                "atol": 4.280811548233032e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.0954757928848267e-07,
+                "max_rel": 0.005804169518313749,
+                "atol": 1.9440488517284395e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.054378
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.086565554141998e-05,
+                "max_rel": 0.008278338555024519,
+                "atol": 2.3483868688344956e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.91155481338501e-08,
+                "max_rel": 0.010419441862009961,
+                "atol": 3.209033310413361e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.084144115447998e-05,
+                "max_rel": 0.004430693144660499,
+                "atol": 2.5417907163500786e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 6.091222167015076e-05,
+                "max_rel": 0.007996777267886328,
+                "atol": 2.5320084765553475e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.056204438209534e-05,
+                "max_rel": 0.0047107805731595705,
+                "atol": 2.366878092288971e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.016197730156788732,
+                "atol": 4.280811548233032e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.0954757928848267e-07,
+                "max_rel": 0.005804169518313749,
+                "atol": 1.9440488517284395e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.084578
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 linear (C020) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 3.073364496231079e-08,
+                "max_rel": 0.0025774814171004813,
+                "atol": 4.6967737376689914e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.91155481338501e-08,
+                "max_rel": 0.0033414250806200313,
+                "atol": 3.2653078436851506e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 5.587935447692871e-08,
+                "max_rel": 0.004352262500710917,
+                "atol": 5.083904787898064e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 5.774199962615967e-08,
+                "max_rel": 0.0022754628895095457,
+                "atol": 5.074223130941392e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 3.632158041000366e-08,
+                "max_rel": 0.002920581614782389,
+                "atol": 4.733756184577942e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.014840880244968872,
+                "atol": 4.2586795985698705e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.100132405757904e-07,
+                "max_rel": 0.002547786686891934,
+                "atol": 1.9451804459095e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.102261
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 linear (C020) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.0886144638061523e-05,
+                "max_rel": 0.004278007795941905,
+                "atol": 2.3483868688344956e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.91155481338501e-08,
+                "max_rel": 0.0033414250806200313,
+                "atol": 3.2653078436851506e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.097555160522461e-05,
+                "max_rel": 0.004115491622043019,
+                "atol": 2.541952393949032e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 6.0984864830970764e-05,
+                "max_rel": 0.004407747681406898,
+                "atol": 2.5371115654706957e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.099417805671692e-05,
+                "max_rel": 0.0051076145096283325,
+                "atol": 2.366878092288971e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.014840880244968872,
+                "atol": 4.2586795985698705e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.100132405757904e-07,
+                "max_rel": 0.002547786686891934,
+                "atol": 1.9451804459095e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.111342
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 5.168840289115906e-08,
+                "max_rel": 0.0038221561002272386,
+                "atol": 5.02099059522152e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.005323722459073536,
+                "atol": 3.044584393501282e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 3.259629011154175e-08,
+                "max_rel": 0.003787648157764761,
+                "atol": 6.62260726094246e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.166496753692627e-08,
+                "max_rel": 0.0060876570185774284,
+                "atol": 6.582219153642654e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 5.2619725465774536e-08,
+                "max_rel": 0.0023483385938569343,
+                "atol": 4.989474266767502e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7974525690078735e-07,
+                "max_rel": 0.01233109592876669,
+                "atol": 4.486270621418953e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.0013175230566534915,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.11936
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.099231541156769e-05,
+                "max_rel": 0.00452831076661988,
+                "atol": 2.51049529761076e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.005323722459073536,
+                "atol": 3.044584393501282e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 9.008869528770447e-05,
+                "max_rel": 0.005538320749866277,
+                "atol": 3.3113036304712295e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.00011355429887771606,
+                "max_rel": 0.007996827924308041,
+                "atol": 3.2911095768213276e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.0813501477241516e-05,
+                "max_rel": 0.0046277202898838575,
+                "atol": 2.494737133383751e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7974525690078735e-07,
+                "max_rel": 0.01233109592876669,
+                "atol": 4.486270621418953e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.0013175230566534915,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.127505
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 linear (C020) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 5.168840289115906e-08,
+                "max_rel": 0.0063827077117891776,
+                "atol": 5.020486190915108e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.009475196115567667,
+                "atol": 3.0456009507179265e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 3.5157427191734314e-08,
+                "max_rel": 0.004316236411155561,
+                "atol": 6.622608751058579e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.3760443329811096e-08,
+                "max_rel": 0.003697163992283443,
+                "atol": 6.582219153642654e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 5.2619725465774536e-08,
+                "max_rel": 0.0027137969296914632,
+                "atol": 4.989474266767502e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7136335372924805e-07,
+                "max_rel": 0.00816346844679708,
+                "atol": 4.444874078035355e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.001134417422458419,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.1349789999995
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 linear (C020) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.1027705669403076e-05,
+                "max_rel": 0.009597515138347609,
+                "atol": 2.5102430954575538e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.009475196115567667,
+                "atol": 3.0456009507179265e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 9.008124470710754e-05,
+                "max_rel": 0.004531219038842184,
+                "atol": 3.311304375529289e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.00011355429887771606,
+                "max_rel": 0.005538593310343201,
+                "atol": 3.2911095768213276e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.0927122831344604e-05,
+                "max_rel": 0.0038912889986835878,
+                "atol": 2.494737133383751e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7136335372924805e-07,
+                "max_rel": 0.00816346844679708,
+                "atol": 4.444874078035355e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.001134417422458419,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.142688
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary S=63 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 0.0003724348243674318,
+                "atol": 4.032794386148453e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0007451609211659771,
+                "atol": 4.0704989433288575e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.257285475730896e-08,
+                "max_rel": 0.0006082297292625061,
+                "atol": 4.0972698479890826e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.1175870895385742e-08,
+                "max_rel": 0.0006961219799037373,
+                "atol": 5.120444670319558e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 2.421438694000244e-08,
+                "max_rel": 0.0009775123059624679,
+                "atol": 5.012192577123643e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 2.60770320892334e-08,
+                "max_rel": 0.005860102265009335,
+                "atol": 5.050149559974671e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 6.332993507385254e-08,
+                "max_rel": 0.00019098719361887212,
+                "atol": 1.4872246980667115e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.153880000001
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary S=64 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 1.3504177331924438e-08,
+                "max_rel": 0.0028209085294404464,
+                "atol": 3.3795204013586045e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.001746120684726304,
+                "atol": 2.309628576040268e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 9.313225746154785e-09,
+                "max_rel": 0.0008091581437489252,
+                "atol": 6.164483353495598e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.1175870895385742e-08,
+                "max_rel": 0.0011405836666638807,
+                "atol": 6.441985070705414e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 9.313225746154785e-09,
+                "max_rel": 0.0010638425879469515,
+                "atol": 3.3530142158269886e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 5.21540641784668e-08,
+                "max_rel": 0.0031129064772529103,
+                "atol": 1.5541963279247285e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.842877388000488e-08,
+                "max_rel": 2.818302531635248e-05,
+                "atol": 1.4738632738590242e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.162211999999
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary S=65 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 1.0244548320770264e-08,
+                "max_rel": 0.002237905430896248,
+                "atol": 4.09780815243721e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.725290298461914e-08,
+                "max_rel": 0.0011847145678357202,
+                "atol": 3.1047242879867555e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.3504177331924438e-08,
+                "max_rel": 0.00046649549535047194,
+                "atol": 5.124925822019577e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.862645149230957e-08,
+                "max_rel": 0.0015074367246277743,
+                "atol": 5.080591887235642e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.6763806343078613e-08,
+                "max_rel": 0.0021903091331802456,
+                "atol": 5.337873846292496e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 5.21540641784668e-08,
+                "max_rel": 0.0027041154025743233,
+                "atol": 8.166106790304184e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 1.043081283569336e-07,
+                "max_rel": 0.0004270227400567925,
+                "atol": 1.6549454629421234e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.170873
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary docs=[1,63,2,65,69|130,67,3] S=200 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 2.0489096641540527e-08,
+                "max_rel": 0.0015511416500638582,
+                "atol": 4.629175737500191e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.0003287050341650491,
+                "atol": 3.000704944133759e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.00162560932908765,
+                "atol": 6.850937008857728e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 2.8870999813079834e-08,
+                "max_rel": 0.0013480664077977654,
+                "atol": 9.074900299310685e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 2.7008354663848877e-08,
+                "max_rel": 0.00616789364074955,
+                "atol": 5.197298899292946e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.4901161193847656e-07,
+                "max_rel": 0.004912661641705558,
+                "atol": 8.331307768821716e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 1.4528632164001465e-07,
+                "max_rel": 0.00012513115107240933,
+                "atol": 2.7617788314819337e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.179392
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary docs=[1,63,2,65,69|130,67,3] S=200 Hk=2 Hv=4 linear (C020) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 2.1420419216156006e-08,
+                "max_rel": 0.0018454093344133554,
+                "atol": 4.600072279572487e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 0.00044994882636857495,
+                "atol": 2.9666921496391297e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.004483862891269667,
+                "atol": 6.832683086395264e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.073364496231079e-08,
+                "max_rel": 0.0011144797812591932,
+                "atol": 9.19683650135994e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 0.0019688235136660027,
+                "atol": 5.18045797944069e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.4156103134155273e-07,
+                "max_rel": 0.003736490574749085,
+                "atol": 8.510219305753709e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 1.5087425708770752e-07,
+                "max_rel": 0.00016498979585402712,
+                "atol": 2.7617788314819337e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.190375
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 delta (C013) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.944173946976662e-08,
+                "max_rel": 0.007018146430011532,
+                "atol": 5.474646762013436e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.4528632164001465e-07,
+                "max_rel": 0.01713308115207701,
+                "atol": 2.9750409722328187e-06
+              }
+            ],
+            "note": "",
+            "ms": 5251.199883
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 linear (C020) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 7.043126970529556e-08,
+                "max_rel": 0.006448815481942777,
+                "atol": 5.469299480319023e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.4156103134155273e-07,
+                "max_rel": 0.010312515514367317,
+                "atol": 2.9750388860702518e-06
+              }
+            ],
+            "note": "",
+            "ms": 5251.204549
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 delta (C013) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.05359673500061e-08,
+                "max_rel": 0.007768502251230197,
+                "atol": 5.119115486741066e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.210719347000122e-07,
+                "max_rel": 0.015246163566842944,
+                "atol": 3.013432323932648e-06
+              }
+            ],
+            "note": "",
+            "ms": 5251.208691999999
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 linear (C020) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.021600476555475437,
+                "atol": 5.119115114212036e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.2293457984924316e-07,
+                "max_rel": 0.052292739590582914,
+                "atol": 3.013563454151154e-06
+              }
+            ],
+            "note": "",
+            "ms": 5251.212584
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "packed YAML T=8192 Hk=1 Hv=2 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 3.3760443329811096e-08,
+                "max_rel": 0.011915946710177905,
+                "atol": 5.382295697927476e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 0.00028196477151283913,
+                "atol": 1.9283954799175263e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 3.888271749019623e-08,
+                "max_rel": 0.005628398867957405,
+                "atol": 7.299698144197464e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.771856427192688e-08,
+                "max_rel": 0.008908709498287523,
+                "atol": 7.358846813440323e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 3.4458935260772705e-08,
+                "max_rel": 0.0059533757888367,
+                "atol": 5.577482283115387e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.016296011329927567,
+                "atol": 2.258854173123837e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.4959444999694824e-07,
+                "max_rel": 0.001049762882478113,
+                "atol": 2.749423682689667e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.216893
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "packed YAML: each document alone = packed (o, dq, dk, dv, dg, dbeta)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 3.934837877750397e-08,
+                "max_rel": 0.012628564146694873,
+                "atol": 5.382295697927476e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1.9283954799175263e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.006862469531283694,
+                "atol": 7.299698889255524e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 6.332993507385254e-08,
+                "max_rel": 0.010140754130097166,
+                "atol": 7.358846813440323e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 3.9814040064811707e-08,
+                "max_rel": 0.00964837843927206,
+                "atol": 5.577480792999268e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 2.514570951461792e-07,
+                "max_rel": 0.013761870711176346,
+                "atol": 2.258846163749695e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.682209014892578e-07,
+                "max_rel": 0.0014714673649139005,
+                "atol": 2.7494242787361146e-05
+              }
+            ],
+            "note": "",
+            "ms": 5251.2254299999995
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "packed YAML: replace previous documents, later o/dqkv/dg/dbeta unchanged (bitwise)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dqkv",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 5251.232756
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "qwen35 C=6144 W=4 bias=false docs=[1,70,86,3|160] y=f32 dx=f32 path=Auto",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.004338518575248005,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.012854373388363753,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 0.0014257363319171497,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.631089
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "qwen35 C=6144 W=4 bias=false docs=[1,70,86,3|160] y=bf16 dx=bf16 path=Auto",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.007798194885253906,
+                "max_rel": 0.005218278497968143,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.003885507583618164,
+                "max_rel": 0.01318523028172881,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 0.0014257363319171497,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.6674939999998
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "qwen35 C=6144 W=4 bias=false docs=[1,70,86,3|160] y=f32 dx=f32 path=Scalar",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.004338518575248005,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.012854373388363753,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 0.0021114817320495908,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.676344
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "qwen4 C=8192 W=4 bias=false docs=[1,70,86,3|160] y=f32 dx=f32 path=Auto",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.006834638683706998,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.012442555689939969,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 6.67572021484375e-06,
+                "max_rel": 0.0028960922285401797,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.6830340000001
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "qwen4 C=8192 W=4 bias=false docs=[1,70,86,3|160] y=bf16 dx=bf16 path=Auto",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.007806062698364258,
+                "max_rel": 0.01041811076944422,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.003854513168334961,
+                "max_rel": 0.014673772619561076,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 6.67572021484375e-06,
+                "max_rel": 0.0028960922285401797,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.687668
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "qwen4 C=8192 W=4 bias=false docs=[1,70,86,3|160] y=f32 dx=f32 path=Scalar",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.006834638683706998,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.012442555689939969,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 4.76837158203125e-06,
+                "max_rel": 0.0028960922285401797,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.692202
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "nemotron C=10240 W=4 bias=true docs=[1,70,86,3|160] y=f32 dx=f32 path=Auto",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.011372384463970663,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 1.2293457984924316e-07,
+                "max_rel": 0.014470431119818356,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 0.005006486801559962,
+                "atol": 0.0002
+              },
+              {
+                "what": "db",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 0.000568814251949169,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.696072
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "nemotron C=10240 W=4 bias=true docs=[1,70,86,3|160] y=bf16 dx=bf16 path=Auto",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.007810354232788086,
+                "max_rel": 0.011373722527984716,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.003905177116394043,
+                "max_rel": 0.015277400410892953,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 0.005006486801559962,
+                "atol": 0.0002
+              },
+              {
+                "what": "db",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 0.000568814251949169,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.701154
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "nemotron C=10240 W=4 bias=true docs=[1,70,86,3|160] y=f32 dx=f32 path=Scalar",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.011372384463970663,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 1.2293457984924316e-07,
+                "max_rel": 0.014470431119818356,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 0.01484878060901743,
+                "atol": 0.0002
+              },
+              {
+                "what": "db",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 0.00041237760181596876,
+                "atol": 0.0002
+              }
+            ],
+            "note": "",
+            "ms": 1037.705864
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "packed YAML T=8192 C=256 vs CPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.005373281633956353,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.041625239984587926,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 3.4332275390625e-05,
+                "max_rel": 0.0001738996990764552,
+                "atol": 0.002
+              },
+              {
+                "what": "db",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 0.0033118669940355597,
+                "atol": 0.002
+              }
+            ],
+            "note": "",
+            "ms": 1037.712959
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "packed YAML: each document alone = packed (y, dx bitwise; sum dw, db)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dw",
+                "max_abs": 3.814697265625e-05,
+                "max_rel": 9.105495009246787e-05,
+                "atol": 0.002
+              },
+              {
+                "what": "db",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 0.0028458844133099825,
+                "atol": 0.002
+              }
+            ],
+            "note": "",
+            "ms": 1037.718899
+          },
+          {
+            "op": "conv/short_conv",
+            "case": "packed YAML: replace previous documents, later y/dx unchanged (bitwise)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 1037.724533
+          }
+        ],
+        "stderr_tail": "kestrel op check: 0 failing case(s)\n",
+        "seconds": 6.634589711029548
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=8,S=1024,Hk=16,Hv=16"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 1.562065601348877,
+                "median": 1.5612000226974487,
+                "min": 1.5510079860687256,
+                "max": 1.5748800039291382,
+                "stdev": 0.005842392244310094,
+                "p10": 1.5575103759765625,
+                "p90": 1.5698623776435852
+              },
+              "tflops": 15.130873548916073,
+              "gbps": 85.97087243702315,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 4.1194415807724,
+                "median": 4.120527982711792,
+                "min": 4.101984024047852,
+                "max": 4.136000156402588,
+                "stdev": 0.008992473254517226,
+                "p10": 4.110192012786865,
+                "p90": 4.131743955612182
+              },
+              "tflops": 14.332095442083212,
+              "gbps": 65.1458883731055,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.1756693522135417,
+                "median": 1.1756693522135417,
+                "min": 1.1756693522135417,
+                "max": 1.1756693522135417,
+                "stdev": 0.0,
+                "p10": 1.1756693522135417,
+                "p90": 1.1756693522135417
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.9921919902165731,
+                "median": 0.9921919902165731,
+                "min": 0.9921919902165731,
+                "max": 0.9921919902165731,
+                "stdev": 0.0,
+                "p10": 0.9921919902165731,
+                "p90": 0.9921919902165731
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.6021013458569845,
+                "median": 0.6021013458569845,
+                "min": 0.6021013458569845,
+                "max": 0.6021013458569845,
+                "stdev": 0.0,
+                "p10": 0.6021013458569845,
+                "p90": 0.6021013458569845
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.38472533226013184,
+                "median": 0.38472533226013184,
+                "min": 0.38472533226013184,
+                "max": 0.38472533226013184,
+                "stdev": 0.0,
+                "p10": 0.38472533226013184,
+                "p90": 0.38472533226013184
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.3098880002895991,
+                "median": 0.3098880002895991,
+                "min": 0.3098880002895991,
+                "max": 0.3098880002895991,
+                "stdev": 0.0,
+                "p10": 0.3098880002895991,
+                "p90": 0.3098880002895991
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.23369599878787994,
+                "median": 0.23369599878787994,
+                "min": 0.23369599878787994,
+                "max": 0.23369599878787994,
+                "stdev": 0.0,
+                "p10": 0.23369599878787994,
+                "p90": 0.23369599878787994
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.16385066509246826,
+                "median": 0.16385066509246826,
+                "min": 0.16385066509246826,
+                "max": 0.16385066509246826,
+                "stdev": 0.0,
+                "p10": 0.16385066509246826,
+                "p90": 0.16385066509246826
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1584319993853569,
+                "median": 0.1584319993853569,
+                "min": 0.1584319993853569,
+                "max": 0.1584319993853569,
+                "stdev": 0.0,
+                "p10": 0.1584319993853569,
+                "p90": 0.1584319993853569
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14966400216023126,
+                "median": 0.14966400216023126,
+                "min": 0.14966400216023126,
+                "max": 0.14966400216023126,
+                "stdev": 0.0,
+                "p10": 0.14966400216023126,
+                "p90": 0.14966400216023126
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14254933347304663,
+                "median": 0.14254933347304663,
+                "min": 0.14254933347304663,
+                "max": 0.14254933347304663,
+                "stdev": 0.0,
+                "p10": 0.14254933347304663,
+                "p90": 0.14254933347304663
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13660800457000732,
+                "median": 0.13660800457000732,
+                "min": 0.13660800457000732,
+                "max": 0.13660800457000732,
+                "stdev": 0.0,
+                "p10": 0.13660800457000732,
+                "p90": 0.13660800457000732
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13408000270525613,
+                "median": 0.13408000270525613,
+                "min": 0.13408000270525613,
+                "max": 0.13408000270525613,
+                "stdev": 0.0,
+                "p10": 0.13408000270525613,
+                "p90": 0.13408000270525613
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13385599851608276,
+                "median": 0.13385599851608276,
+                "min": 0.13385599851608276,
+                "max": 0.13385599851608276,
+                "stdev": 0.0,
+                "p10": 0.13385599851608276,
+                "p90": 0.13385599851608276
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.11164800077676773,
+                "median": 0.11164800077676773,
+                "min": 0.11164800077676773,
+                "max": 0.11164800077676773,
+                "stdev": 0.0,
+                "p10": 0.11164800077676773,
+                "p90": 0.11164800077676773
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.10885333269834518,
+                "median": 0.10885333269834518,
+                "min": 0.10885333269834518,
+                "max": 0.10885333269834518,
+                "stdev": 0.0,
+                "p10": 0.10885333269834518,
+                "p90": 0.10885333269834518
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09893333291014035,
+                "median": 0.09893333291014035,
+                "min": 0.09893333291014035,
+                "max": 0.09893333291014035,
+                "stdev": 0.0,
+                "p10": 0.09893333291014035,
+                "p90": 0.09893333291014035
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09256533533334732,
+                "median": 0.09256533533334732,
+                "min": 0.09256533533334732,
+                "max": 0.09256533533334732,
+                "stdev": 0.0,
+                "p10": 0.09256533533334732,
+                "p90": 0.09256533533334732
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09253333446880181,
+                "median": 0.09253333446880181,
+                "min": 0.09253333446880181,
+                "max": 0.09253333446880181,
+                "stdev": 0.0,
+                "p10": 0.09253333446880181,
+                "p90": 0.09253333446880181
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09208533416191737,
+                "median": 0.09208533416191737,
+                "min": 0.09208533416191737,
+                "max": 0.09208533416191737,
+                "stdev": 0.0,
+                "p10": 0.09208533416191737,
+                "p90": 0.09208533416191737
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07933866480986278,
+                "median": 0.07933866480986278,
+                "min": 0.07933866480986278,
+                "max": 0.07933866480986278,
+                "stdev": 0.0,
+                "p10": 0.07933866480986278,
+                "p90": 0.07933866480986278
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07879466563463211,
+                "median": 0.07879466563463211,
+                "min": 0.07879466563463211,
+                "max": 0.07879466563463211,
+                "stdev": 0.0,
+                "p10": 0.07879466563463211,
+                "p90": 0.07879466563463211
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07814400146404903,
+                "median": 0.07814400146404903,
+                "min": 0.07814400146404903,
+                "max": 0.07814400146404903,
+                "stdev": 0.0,
+                "p10": 0.07814400146404903,
+                "p90": 0.07814400146404903
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.0739519993464152,
+                "median": 0.0739519993464152,
+                "min": 0.0739519993464152,
+                "max": 0.0739519993464152,
+                "stdev": 0.0,
+                "p10": 0.0739519993464152,
+                "p90": 0.0739519993464152
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07387733211119969,
+                "median": 0.07387733211119969,
+                "min": 0.07387733211119969,
+                "max": 0.07387733211119969,
+                "stdev": 0.0,
+                "p10": 0.07387733211119969,
+                "p90": 0.07387733211119969
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07352533439795177,
+                "median": 0.07352533439795177,
+                "min": 0.07352533439795177,
+                "max": 0.07352533439795177,
+                "stdev": 0.0,
+                "p10": 0.07352533439795177,
+                "p90": 0.07352533439795177
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.8364368730108254
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,Hk=16,Hv=16"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 1.5618287861347198,
+                "median": 1.5631359815597534,
+                "min": 1.5493119955062866,
+                "max": 1.5692800283432007,
+                "stdev": 0.0051760361536474005,
+                "p10": 1.5545759558677674,
+                "p90": 1.5672223567962646
+              },
+              "tflops": 15.112133817320743,
+              "gbps": 85.86439668932239,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 4.1258607625961305,
+                "median": 4.125216007232666,
+                "min": 4.110943794250488,
+                "max": 4.1523518562316895,
+                "stdev": 0.010835663960647047,
+                "p10": 4.111087989807129,
+                "p90": 4.137875270843506
+              },
+              "tflops": 14.315808000467987,
+              "gbps": 65.07185454758175,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.1773013671239216,
+                "median": 1.1773013671239216,
+                "min": 1.1773013671239216,
+                "max": 1.1773013671239216,
+                "stdev": 0.0,
+                "p10": 1.1773013671239216,
+                "p90": 1.1773013671239216
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.9852373401323954,
+                "median": 0.9852373401323954,
+                "min": 0.9852373401323954,
+                "max": 0.9852373401323954,
+                "stdev": 0.0,
+                "p10": 0.9852373401323954,
+                "p90": 0.9852373401323954
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.601855993270874,
+                "median": 0.601855993270874,
+                "min": 0.601855993270874,
+                "max": 0.601855993270874,
+                "stdev": 0.0,
+                "p10": 0.601855993270874,
+                "p90": 0.601855993270874
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.3832746644814809,
+                "median": 0.3832746644814809,
+                "min": 0.3832746644814809,
+                "max": 0.3832746644814809,
+                "stdev": 0.0,
+                "p10": 0.3832746644814809,
+                "p90": 0.3832746644814809
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.31008000175158185,
+                "median": 0.31008000175158185,
+                "min": 0.31008000175158185,
+                "max": 0.31008000175158185,
+                "stdev": 0.0,
+                "p10": 0.31008000175158185,
+                "p90": 0.31008000175158185
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.23354666928450266,
+                "median": 0.23354666928450266,
+                "min": 0.23354666928450266,
+                "max": 0.23354666928450266,
+                "stdev": 0.0,
+                "p10": 0.23354666928450266,
+                "p90": 0.23354666928450266
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.16268799950679144,
+                "median": 0.16268799950679144,
+                "min": 0.16268799950679144,
+                "max": 0.16268799950679144,
+                "stdev": 0.0,
+                "p10": 0.16268799950679144,
+                "p90": 0.16268799950679144
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.15886933108170828,
+                "median": 0.15886933108170828,
+                "min": 0.15886933108170828,
+                "max": 0.15886933108170828,
+                "stdev": 0.0,
+                "p10": 0.15886933108170828,
+                "p90": 0.15886933108170828
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1488640010356903,
+                "median": 0.1488640010356903,
+                "min": 0.1488640010356903,
+                "max": 0.1488640010356903,
+                "stdev": 0.0,
+                "p10": 0.1488640010356903,
+                "p90": 0.1488640010356903
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14342399686574936,
+                "median": 0.14342399686574936,
+                "min": 0.14342399686574936,
+                "max": 0.14342399686574936,
+                "stdev": 0.0,
+                "p10": 0.14342399686574936,
+                "p90": 0.14342399686574936
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13752533495426178,
+                "median": 0.13752533495426178,
+                "min": 0.13752533495426178,
+                "max": 0.13752533495426178,
+                "stdev": 0.0,
+                "p10": 0.13752533495426178,
+                "p90": 0.13752533495426178
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13369599978129068,
+                "median": 0.13369599978129068,
+                "min": 0.13369599978129068,
+                "max": 0.13369599978129068,
+                "stdev": 0.0,
+                "p10": 0.13369599978129068,
+                "p90": 0.13369599978129068
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13317333658536276,
+                "median": 0.13317333658536276,
+                "min": 0.13317333658536276,
+                "max": 0.13317333658536276,
+                "stdev": 0.0,
+                "p10": 0.13317333658536276,
+                "p90": 0.13317333658536276
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.11196800072987874,
+                "median": 0.11196800072987874,
+                "min": 0.11196800072987874,
+                "max": 0.11196800072987874,
+                "stdev": 0.0,
+                "p10": 0.11196800072987874,
+                "p90": 0.11196800072987874
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.10843733449776967,
+                "median": 0.10843733449776967,
+                "min": 0.10843733449776967,
+                "max": 0.10843733449776967,
+                "stdev": 0.0,
+                "p10": 0.10843733449776967,
+                "p90": 0.10843733449776967
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.10309333478411038,
+                "median": 0.10309333478411038,
+                "min": 0.10309333478411038,
+                "max": 0.10309333478411038,
+                "stdev": 0.0,
+                "p10": 0.10309333478411038,
+                "p90": 0.10309333478411038
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.0928426676740249,
+                "median": 0.0928426676740249,
+                "min": 0.0928426676740249,
+                "max": 0.0928426676740249,
+                "stdev": 0.0,
+                "p10": 0.0928426676740249,
+                "p90": 0.0928426676740249
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.0919146661957105,
+                "median": 0.0919146661957105,
+                "min": 0.0919146661957105,
+                "max": 0.0919146661957105,
+                "stdev": 0.0,
+                "p10": 0.0919146661957105,
+                "p90": 0.0919146661957105
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09168000022570293,
+                "median": 0.09168000022570293,
+                "min": 0.09168000022570293,
+                "max": 0.09168000022570293,
+                "stdev": 0.0,
+                "p10": 0.09168000022570293,
+                "p90": 0.09168000022570293
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07986133297284444,
+                "median": 0.07986133297284444,
+                "min": 0.07986133297284444,
+                "max": 0.07986133297284444,
+                "stdev": 0.0,
+                "p10": 0.07986133297284444,
+                "p90": 0.07986133297284444
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07832533369461696,
+                "median": 0.07832533369461696,
+                "min": 0.07832533369461696,
+                "max": 0.07832533369461696,
+                "stdev": 0.0,
+                "p10": 0.07832533369461696,
+                "p90": 0.07832533369461696
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07797333349784215,
+                "median": 0.07797333349784215,
+                "min": 0.07797333349784215,
+                "max": 0.07797333349784215,
+                "stdev": 0.0,
+                "p10": 0.07797333349784215,
+                "p90": 0.07797333349784215
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07393066833416621,
+                "median": 0.07393066833416621,
+                "min": 0.07393066833416621,
+                "max": 0.07393066833416621,
+                "stdev": 0.0,
+                "p10": 0.07393066833416621,
+                "p90": 0.07393066833416621
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07392000158627827,
+                "median": 0.07392000158627827,
+                "min": 0.07392000158627827,
+                "max": 0.07392000158627827,
+                "stdev": 0.0,
+                "p10": 0.07392000158627827,
+                "p90": 0.07392000158627827
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07365333288908005,
+                "median": 0.07365333288908005,
+                "min": 0.07365333288908005,
+                "max": 0.07365333288908005,
+                "stdev": 0.0,
+                "p10": 0.07365333288908005,
+                "p90": 0.07365333288908005
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.8273643379798159
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=1,S=8192,Hk=16,Hv=16"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 3.589747202396393,
+                "median": 3.589168071746826,
+                "min": 3.5851199626922607,
+                "max": 3.5952959060668945,
+                "stdev": 0.0031584289117017016,
+                "p10": 3.586316776275635,
+                "p90": 3.5938304662704468
+              },
+              "tflops": 6.581558638602054,
+              "gbps": 37.39521953751167,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 8.205302429199218,
+                "median": 8.206768035888672,
+                "min": 8.190367698669434,
+                "max": 8.217632293701172,
+                "stdev": 0.006837317570944605,
+                "p10": 8.197168254852295,
+                "p90": 8.21260175704956
+              },
+              "tflops": 7.195987514420484,
+              "gbps": 32.709034156456745,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 4.0203094482421875,
+                "median": 4.0203094482421875,
+                "min": 4.0203094482421875,
+                "max": 4.0203094482421875,
+                "stdev": 0.0,
+                "p10": 4.0203094482421875,
+                "p90": 4.0203094482421875
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 3.012671947479248,
+                "median": 3.012671947479248,
+                "min": 3.012671947479248,
+                "max": 3.012671947479248,
+                "stdev": 0.0,
+                "p10": 3.012671947479248,
+                "p90": 3.012671947479248
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.8284586668014526,
+                "median": 1.8284586668014526,
+                "min": 1.8284586668014526,
+                "max": 1.8284586668014526,
+                "stdev": 0.0,
+                "p10": 1.8284586668014526,
+                "p90": 1.8284586668014526
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.3830613394578298,
+                "median": 0.3830613394578298,
+                "min": 0.3830613394578298,
+                "max": 0.3830613394578298,
+                "stdev": 0.0,
+                "p10": 0.3830613394578298,
+                "p90": 0.3830613394578298
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.3086613317330678,
+                "median": 0.3086613317330678,
+                "min": 0.3086613317330678,
+                "max": 0.3086613317330678,
+                "stdev": 0.0,
+                "p10": 0.3086613317330678,
+                "p90": 0.3086613317330678
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.23384533325831094,
+                "median": 0.23384533325831094,
+                "min": 0.23384533325831094,
+                "max": 0.23384533325831094,
+                "stdev": 0.0,
+                "p10": 0.23384533325831094,
+                "p90": 0.23384533325831094
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1633066659172376,
+                "median": 0.1633066659172376,
+                "min": 0.1633066659172376,
+                "max": 0.1633066659172376,
+                "stdev": 0.0,
+                "p10": 0.1633066659172376,
+                "p90": 0.1633066659172376
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.15873066584269205,
+                "median": 0.15873066584269205,
+                "min": 0.15873066584269205,
+                "max": 0.15873066584269205,
+                "stdev": 0.0,
+                "p10": 0.15873066584269205,
+                "p90": 0.15873066584269205
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14878933131694794,
+                "median": 0.14878933131694794,
+                "min": 0.14878933131694794,
+                "max": 0.14878933131694794,
+                "stdev": 0.0,
+                "p10": 0.14878933131694794,
+                "p90": 0.14878933131694794
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14302933464447656,
+                "median": 0.14302933464447656,
+                "min": 0.14302933464447656,
+                "max": 0.14302933464447656,
+                "stdev": 0.0,
+                "p10": 0.14302933464447656,
+                "p90": 0.14302933464447656
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1366506665945053,
+                "median": 0.1366506665945053,
+                "min": 0.1366506665945053,
+                "max": 0.1366506665945053,
+                "stdev": 0.0,
+                "p10": 0.1366506665945053,
+                "p90": 0.1366506665945053
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13382399578889212,
+                "median": 0.13382399578889212,
+                "min": 0.13382399578889212,
+                "max": 0.13382399578889212,
+                "stdev": 0.0,
+                "p10": 0.13382399578889212,
+                "p90": 0.13382399578889212
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13371733327706656,
+                "median": 0.13371733327706656,
+                "min": 0.13371733327706656,
+                "max": 0.13371733327706656,
+                "stdev": 0.0,
+                "p10": 0.13371733327706656,
+                "p90": 0.13371733327706656
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.11302400132020314,
+                "median": 0.11302400132020314,
+                "min": 0.11302400132020314,
+                "max": 0.11302400132020314,
+                "stdev": 0.0,
+                "p10": 0.11302400132020314,
+                "p90": 0.11302400132020314
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.11103999987244606,
+                "median": 0.11103999987244606,
+                "min": 0.11103999987244606,
+                "max": 0.11103999987244606,
+                "stdev": 0.0,
+                "p10": 0.11103999987244606,
+                "p90": 0.11103999987244606
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.0958720011015733,
+                "median": 0.0958720011015733,
+                "min": 0.0958720011015733,
+                "max": 0.0958720011015733,
+                "stdev": 0.0,
+                "p10": 0.0958720011015733,
+                "p90": 0.0958720011015733
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09495466575026512,
+                "median": 0.09495466575026512,
+                "min": 0.09495466575026512,
+                "max": 0.09495466575026512,
+                "stdev": 0.0,
+                "p10": 0.09495466575026512,
+                "p90": 0.09495466575026512
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09224533289670944,
+                "median": 0.09224533289670944,
+                "min": 0.09224533289670944,
+                "max": 0.09224533289670944,
+                "stdev": 0.0,
+                "p10": 0.09224533289670944,
+                "p90": 0.09224533289670944
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09131733328104019,
+                "median": 0.09131733328104019,
+                "min": 0.09131733328104019,
+                "max": 0.09131733328104019,
+                "stdev": 0.0,
+                "p10": 0.09131733328104019,
+                "p90": 0.09131733328104019
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07944533477226894,
+                "median": 0.07944533477226894,
+                "min": 0.07944533477226894,
+                "max": 0.07944533477226894,
+                "stdev": 0.0,
+                "p10": 0.07944533477226894,
+                "p90": 0.07944533477226894
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07833600044250488,
+                "median": 0.07833600044250488,
+                "min": 0.07833600044250488,
+                "max": 0.07833600044250488,
+                "stdev": 0.0,
+                "p10": 0.07833600044250488,
+                "p90": 0.07833600044250488
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07801600048939387,
+                "median": 0.07801600048939387,
+                "min": 0.07801600048939387,
+                "max": 0.07801600048939387,
+                "stdev": 0.0,
+                "p10": 0.07801600048939387,
+                "p90": 0.07801600048939387
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07412266731262207,
+                "median": 0.07412266731262207,
+                "min": 0.07412266731262207,
+                "max": 0.07412266731262207,
+                "stdev": 0.0,
+                "p10": 0.07412266731262207,
+                "p90": 0.07412266731262207
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.07383466760317485,
+                "median": 0.07383466760317485,
+                "min": 0.07383466760317485,
+                "max": 0.07383466760317485,
+                "stdev": 0.0,
+                "p10": 0.07383466760317485,
+                "p90": 0.07383466760317485
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.0730773334701856,
+                "median": 0.0730773334701856,
+                "min": 0.0730773334701856,
+                "max": 0.0730773334701856,
+                "stdev": 0.0,
+                "p10": 0.0730773334701856,
+                "p90": 0.0730773334701856
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.998900597973261
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=8,S=1024,Hk=16,Hv=32"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 3.0104591965675356,
+                "median": 3.0103679895401,
+                "min": 2.9811840057373047,
+                "max": 3.0346879959106445,
+                "stdev": 0.012619780728359155,
+                "p10": 2.992979121208191,
+                "p90": 3.0235679388046264
+              },
+              "tflops": 15.693975095455908,
+              "gbps": 66.87773478177233,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 7.879091143608093,
+                "median": 7.888047933578491,
+                "min": 7.825664043426514,
+                "max": 7.918047904968262,
+                "stdev": 0.02848801052259477,
+                "p10": 7.840505504608155,
+                "p90": 7.910207939147949
+              },
+              "tflops": 14.973489212357956,
+              "gbps": 51.04598595122031,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 2.3313600222269693,
+                "median": 2.3313600222269693,
+                "min": 2.3313600222269693,
+                "max": 2.3313600222269693,
+                "stdev": 0.0,
+                "p10": 2.3313600222269693,
+                "p90": 2.3313600222269693
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.945248007774353,
+                "median": 1.945248007774353,
+                "min": 1.945248007774353,
+                "max": 1.945248007774353,
+                "stdev": 0.0,
+                "p10": 1.945248007774353,
+                "p90": 1.945248007774353
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.165450652440389,
+                "median": 1.165450652440389,
+                "min": 1.165450652440389,
+                "max": 1.165450652440389,
+                "stdev": 0.0,
+                "p10": 1.165450652440389,
+                "p90": 1.165450652440389
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.7327466607093811,
+                "median": 0.7327466607093811,
+                "min": 0.7327466607093811,
+                "max": 0.7327466607093811,
+                "stdev": 0.0,
+                "p10": 0.7327466607093811,
+                "p90": 0.7327466607093811
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.6102933386961619,
+                "median": 0.6102933386961619,
+                "min": 0.6102933386961619,
+                "max": 0.6102933386961619,
+                "stdev": 0.0,
+                "p10": 0.6102933386961619,
+                "p90": 0.6102933386961619
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.42184533675511676,
+                "median": 0.42184533675511676,
+                "min": 0.42184533675511676,
+                "max": 0.42184533675511676,
+                "stdev": 0.0,
+                "p10": 0.42184533675511676,
+                "p90": 0.42184533675511676
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.30693333347638446,
+                "median": 0.30693333347638446,
+                "min": 0.30693333347638446,
+                "max": 0.30693333347638446,
+                "stdev": 0.0,
+                "p10": 0.30693333347638446,
+                "p90": 0.30693333347638446
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.299114669362704,
+                "median": 0.299114669362704,
+                "min": 0.299114669362704,
+                "max": 0.299114669362704,
+                "stdev": 0.0,
+                "p10": 0.299114669362704,
+                "p90": 0.299114669362704
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2709973355134328,
+                "median": 0.2709973355134328,
+                "min": 0.2709973355134328,
+                "max": 0.2709973355134328,
+                "stdev": 0.0,
+                "p10": 0.2709973355134328,
+                "p90": 0.2709973355134328
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2670826663573583,
+                "median": 0.2670826663573583,
+                "min": 0.2670826663573583,
+                "max": 0.2670826663573583,
+                "stdev": 0.0,
+                "p10": 0.2670826663573583,
+                "p90": 0.2670826663573583
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.25834666689236957,
+                "median": 0.25834666689236957,
+                "min": 0.25834666689236957,
+                "max": 0.25834666689236957,
+                "stdev": 0.0,
+                "p10": 0.25834666689236957,
+                "p90": 0.25834666689236957
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2547733287016551,
+                "median": 0.2547733287016551,
+                "min": 0.2547733287016551,
+                "max": 0.2547733287016551,
+                "stdev": 0.0,
+                "p10": 0.2547733287016551,
+                "p90": 0.2547733287016551
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2542399962743123,
+                "median": 0.2542399962743123,
+                "min": 0.2542399962743123,
+                "max": 0.2542399962743123,
+                "stdev": 0.0,
+                "p10": 0.2542399962743123,
+                "p90": 0.2542399962743123
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.19026133169730505,
+                "median": 0.19026133169730505,
+                "min": 0.19026133169730505,
+                "max": 0.19026133169730505,
+                "stdev": 0.0,
+                "p10": 0.19026133169730505,
+                "p90": 0.19026133169730505
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.18376533314585686,
+                "median": 0.18376533314585686,
+                "min": 0.18376533314585686,
+                "max": 0.18376533314585686,
+                "stdev": 0.0,
+                "p10": 0.18376533314585686,
+                "p90": 0.18376533314585686
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1736960013707479,
+                "median": 0.1736960013707479,
+                "min": 0.1736960013707479,
+                "max": 0.1736960013707479,
+                "stdev": 0.0,
+                "p10": 0.1736960013707479,
+                "p90": 0.1736960013707479
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.17130666971206665,
+                "median": 0.17130666971206665,
+                "min": 0.17130666971206665,
+                "max": 0.17130666971206665,
+                "stdev": 0.0,
+                "p10": 0.17130666971206665,
+                "p90": 0.17130666971206665
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.17108266552289328,
+                "median": 0.17108266552289328,
+                "min": 0.17108266552289328,
+                "max": 0.17108266552289328,
+                "stdev": 0.0,
+                "p10": 0.17108266552289328,
+                "p90": 0.17108266552289328
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.15209599832693735,
+                "median": 0.15209599832693735,
+                "min": 0.15209599832693735,
+                "max": 0.15209599832693735,
+                "stdev": 0.0,
+                "p10": 0.15209599832693735,
+                "p90": 0.15209599832693735
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14513066411018372,
+                "median": 0.14513066411018372,
+                "min": 0.14513066411018372,
+                "max": 0.14513066411018372,
+                "stdev": 0.0,
+                "p10": 0.14513066411018372,
+                "p90": 0.14513066411018372
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1445013334353765,
+                "median": 0.1445013334353765,
+                "min": 0.1445013334353765,
+                "max": 0.1445013334353765,
+                "stdev": 0.0,
+                "p10": 0.1445013334353765,
+                "p90": 0.1445013334353765
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1351893295844396,
+                "median": 0.1351893295844396,
+                "min": 0.1351893295844396,
+                "max": 0.1351893295844396,
+                "stdev": 0.0,
+                "p10": 0.1351893295844396,
+                "p90": 0.1351893295844396
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13491199910640717,
+                "median": 0.13491199910640717,
+                "min": 0.13491199910640717,
+                "max": 0.13491199910640717,
+                "stdev": 0.0,
+                "p10": 0.13491199910640717,
+                "p90": 0.13491199910640717
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13490132987499237,
+                "median": 0.13490132987499237,
+                "min": 0.13490132987499237,
+                "max": 0.13490132987499237,
+                "stdev": 0.0,
+                "p10": 0.13490132987499237,
+                "p90": 0.13490132987499237
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.10249600062767665,
+                "median": 0.10249600062767665,
+                "min": 0.10249600062767665,
+                "max": 0.10249600062767665,
+                "stdev": 0.0,
+                "p10": 0.10249600062767665,
+                "p90": 0.10249600062767665
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.1088609889848158
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,Hk=16,Hv=32"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 3.018795204162598,
+                "median": 3.0178240537643433,
+                "min": 3.006880044937134,
+                "max": 3.0390079021453857,
+                "stdev": 0.007845556602711785,
+                "p10": 3.012371301651001,
+                "p90": 3.0280352592468263
+              },
+              "tflops": 15.655200374279094,
+              "gbps": 66.71250159493933,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 7.936135983467102,
+                "median": 7.93560004234314,
+                "min": 7.916319847106934,
+                "max": 7.966559886932373,
+                "stdev": 0.011500197588718274,
+                "p10": 7.922105693817139,
+                "p90": 7.945942211151123
+              },
+              "tflops": 14.883764303867972,
+              "gbps": 50.74010558136809,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 2.3362560272216797,
+                "median": 2.3362560272216797,
+                "min": 2.3362560272216797,
+                "max": 2.3362560272216797,
+                "stdev": 0.0,
+                "p10": 2.3362560272216797,
+                "p90": 2.3362560272216797
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.960906704266866,
+                "median": 1.960906704266866,
+                "min": 1.960906704266866,
+                "max": 1.960906704266866,
+                "stdev": 0.0,
+                "p10": 1.960906704266866,
+                "p90": 1.960906704266866
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.2094079653422039,
+                "median": 1.2094079653422039,
+                "min": 1.2094079653422039,
+                "max": 1.2094079653422039,
+                "stdev": 0.0,
+                "p10": 1.2094079653422039,
+                "p90": 1.2094079653422039
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.7327466607093811,
+                "median": 0.7327466607093811,
+                "min": 0.7327466607093811,
+                "max": 0.7327466607093811,
+                "stdev": 0.0,
+                "p10": 0.7327466607093811,
+                "p90": 0.7327466607093811
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.6094293296337128,
+                "median": 0.6094293296337128,
+                "min": 0.6094293296337128,
+                "max": 0.6094293296337128,
+                "stdev": 0.0,
+                "p10": 0.6094293296337128,
+                "p90": 0.6094293296337128
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.4232853353023529,
+                "median": 0.4232853353023529,
+                "min": 0.4232853353023529,
+                "max": 0.4232853353023529,
+                "stdev": 0.0,
+                "p10": 0.4232853353023529,
+                "p90": 0.4232853353023529
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.30532266696294147,
+                "median": 0.30532266696294147,
+                "min": 0.30532266696294147,
+                "max": 0.30532266696294147,
+                "stdev": 0.0,
+                "p10": 0.30532266696294147,
+                "p90": 0.30532266696294147
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.30082132915655774,
+                "median": 0.30082132915655774,
+                "min": 0.30082132915655774,
+                "max": 0.30082132915655774,
+                "stdev": 0.0,
+                "p10": 0.30082132915655774,
+                "p90": 0.30082132915655774
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2722346633672714,
+                "median": 0.2722346633672714,
+                "min": 0.2722346633672714,
+                "max": 0.2722346633672714,
+                "stdev": 0.0,
+                "p10": 0.2722346633672714,
+                "p90": 0.2722346633672714
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2681279977162679,
+                "median": 0.2681279977162679,
+                "min": 0.2681279977162679,
+                "max": 0.2681279977162679,
+                "stdev": 0.0,
+                "p10": 0.2681279977162679,
+                "p90": 0.2681279977162679
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.25889066855112713,
+                "median": 0.25889066855112713,
+                "min": 0.25889066855112713,
+                "max": 0.25889066855112713,
+                "stdev": 0.0,
+                "p10": 0.25889066855112713,
+                "p90": 0.25889066855112713
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2553813358147939,
+                "median": 0.2553813358147939,
+                "min": 0.2553813358147939,
+                "max": 0.2553813358147939,
+                "stdev": 0.0,
+                "p10": 0.2553813358147939,
+                "p90": 0.2553813358147939
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2546239991982778,
+                "median": 0.2546239991982778,
+                "min": 0.2546239991982778,
+                "max": 0.2546239991982778,
+                "stdev": 0.0,
+                "p10": 0.2546239991982778,
+                "p90": 0.2546239991982778
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.19141333550214767,
+                "median": 0.19141333550214767,
+                "min": 0.19141333550214767,
+                "max": 0.19141333550214767,
+                "stdev": 0.0,
+                "p10": 0.19141333550214767,
+                "p90": 0.19141333550214767
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.18535466864705086,
+                "median": 0.18535466864705086,
+                "min": 0.18535466864705086,
+                "max": 0.18535466864705086,
+                "stdev": 0.0,
+                "p10": 0.18535466864705086,
+                "p90": 0.18535466864705086
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.17654400070508322,
+                "median": 0.17654400070508322,
+                "min": 0.17654400070508322,
+                "max": 0.17654400070508322,
+                "stdev": 0.0,
+                "p10": 0.17654400070508322,
+                "p90": 0.17654400070508322
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1741333305835724,
+                "median": 0.1741333305835724,
+                "min": 0.1741333305835724,
+                "max": 0.1741333305835724,
+                "stdev": 0.0,
+                "p10": 0.1741333305835724,
+                "p90": 0.1741333305835724
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.17154132823149362,
+                "median": 0.17154132823149362,
+                "min": 0.17154132823149362,
+                "max": 0.17154132823149362,
+                "stdev": 0.0,
+                "p10": 0.17154132823149362,
+                "p90": 0.17154132823149362
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.15212799608707428,
+                "median": 0.15212799608707428,
+                "min": 0.15212799608707428,
+                "max": 0.15212799608707428,
+                "stdev": 0.0,
+                "p10": 0.15212799608707428,
+                "p90": 0.15212799608707428
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1453120013078054,
+                "median": 0.1453120013078054,
+                "min": 0.1453120013078054,
+                "max": 0.1453120013078054,
+                "stdev": 0.0,
+                "p10": 0.1453120013078054,
+                "p90": 0.1453120013078054
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14461866517861685,
+                "median": 0.14461866517861685,
+                "min": 0.14461866517861685,
+                "max": 0.14461866517861685,
+                "stdev": 0.0,
+                "p10": 0.14461866517861685,
+                "p90": 0.14461866517861685
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13582933445771536,
+                "median": 0.13582933445771536,
+                "min": 0.13582933445771536,
+                "max": 0.13582933445771536,
+                "stdev": 0.0,
+                "p10": 0.13582933445771536,
+                "p90": 0.13582933445771536
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1356053352355957,
+                "median": 0.1356053352355957,
+                "min": 0.1356053352355957,
+                "max": 0.1356053352355957,
+                "stdev": 0.0,
+                "p10": 0.1356053352355957,
+                "p90": 0.1356053352355957
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1355946660041809,
+                "median": 0.1355946660041809,
+                "min": 0.1355946660041809,
+                "max": 0.1355946660041809,
+                "stdev": 0.0,
+                "p10": 0.1355946660041809,
+                "p90": 0.1355946660041809
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.10516266524791718,
+                "median": 0.10516266524791718,
+                "min": 0.10516266524791718,
+                "max": 0.10516266524791718,
+                "stdev": 0.0,
+                "p10": 0.10516266524791718,
+                "p90": 0.10516266524791718
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.1165765750338323
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=1,S=8192,Hk=16,Hv=32"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 4.113388800621033,
+                "median": 4.113392114639282,
+                "min": 4.10265588760376,
+                "max": 4.128479957580566,
+                "stdev": 0.0071154042381735404,
+                "p10": 4.105628919601441,
+                "p90": 4.123446464538574
+              },
+              "tflops": 11.485566884776082,
+              "gbps": 48.94417706580717,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 20,
+                "mean": 10.416703939437866,
+                "median": 10.416383743286133,
+                "min": 10.397631645202637,
+                "max": 10.426591873168945,
+                "stdev": 0.007102871951917269,
+                "p10": 10.408338928222657,
+                "p90": 10.426371002197266
+              },
+              "tflops": 11.339021636576001,
+              "gbps": 38.65575557923638,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 4.124277273813884,
+                "median": 4.124277273813884,
+                "min": 4.124277273813884,
+                "max": 4.124277273813884,
+                "stdev": 0.0,
+                "p10": 4.124277273813884,
+                "p90": 4.124277273813884
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 3.0579946835835776,
+                "median": 3.0579946835835776,
+                "min": 3.0579946835835776,
+                "max": 3.0579946835835776,
+                "stdev": 0.0,
+                "p10": 3.0579946835835776,
+                "p90": 3.0579946835835776
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 1.9040533304214478,
+                "median": 1.9040533304214478,
+                "min": 1.9040533304214478,
+                "max": 1.9040533304214478,
+                "stdev": 0.0,
+                "p10": 1.9040533304214478,
+                "p90": 1.9040533304214478
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.7349866827329,
+                "median": 0.7349866827329,
+                "min": 0.7349866827329,
+                "max": 0.7349866827329,
+                "stdev": 0.0,
+                "p10": 0.7349866827329,
+                "p90": 0.7349866827329
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.6097493370374044,
+                "median": 0.6097493370374044,
+                "min": 0.6097493370374044,
+                "max": 0.6097493370374044,
+                "stdev": 0.0,
+                "p10": 0.6097493370374044,
+                "p90": 0.6097493370374044
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.42342400550842285,
+                "median": 0.42342400550842285,
+                "min": 0.42342400550842285,
+                "max": 0.42342400550842285,
+                "stdev": 0.0,
+                "p10": 0.42342400550842285,
+                "p90": 0.42342400550842285
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.3072959929704666,
+                "median": 0.3072959929704666,
+                "min": 0.3072959929704666,
+                "max": 0.3072959929704666,
+                "stdev": 0.0,
+                "p10": 0.3072959929704666,
+                "p90": 0.3072959929704666
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.30166399975617725,
+                "median": 0.30166399975617725,
+                "min": 0.30166399975617725,
+                "max": 0.30166399975617725,
+                "stdev": 0.0,
+                "p10": 0.30166399975617725,
+                "p90": 0.30166399975617725
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.27289600670337677,
+                "median": 0.27289600670337677,
+                "min": 0.27289600670337677,
+                "max": 0.27289600670337677,
+                "stdev": 0.0,
+                "p10": 0.27289600670337677,
+                "p90": 0.27289600670337677
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.268885334332784,
+                "median": 0.268885334332784,
+                "min": 0.268885334332784,
+                "max": 0.268885334332784,
+                "stdev": 0.0,
+                "p10": 0.268885334332784,
+                "p90": 0.268885334332784
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2595733404159546,
+                "median": 0.2595733404159546,
+                "min": 0.2595733404159546,
+                "max": 0.2595733404159546,
+                "stdev": 0.0,
+                "p10": 0.2595733404159546,
+                "p90": 0.2595733404159546
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2553706665833791,
+                "median": 0.2553706665833791,
+                "min": 0.2553706665833791,
+                "max": 0.2553706665833791,
+                "stdev": 0.0,
+                "p10": 0.2553706665833791,
+                "p90": 0.2553706665833791
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.25517868002255756,
+                "median": 0.25517868002255756,
+                "min": 0.25517868002255756,
+                "max": 0.25517868002255756,
+                "stdev": 0.0,
+                "p10": 0.25517868002255756,
+                "p90": 0.25517868002255756
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1942506656050682,
+                "median": 0.1942506656050682,
+                "min": 0.1942506656050682,
+                "max": 0.1942506656050682,
+                "stdev": 0.0,
+                "p10": 0.1942506656050682,
+                "p90": 0.1942506656050682
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1870079996685187,
+                "median": 0.1870079996685187,
+                "min": 0.1870079996685187,
+                "max": 0.1870079996685187,
+                "stdev": 0.0,
+                "p10": 0.1870079996685187,
+                "p90": 0.1870079996685187
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1751253306865692,
+                "median": 0.1751253306865692,
+                "min": 0.1751253306865692,
+                "max": 0.1751253306865692,
+                "stdev": 0.0,
+                "p10": 0.1751253306865692,
+                "p90": 0.1751253306865692
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1734719971815745,
+                "median": 0.1734719971815745,
+                "min": 0.1734719971815745,
+                "max": 0.1734719971815745,
+                "stdev": 0.0,
+                "p10": 0.1734719971815745,
+                "p90": 0.1734719971815745
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1719893366098404,
+                "median": 0.1719893366098404,
+                "min": 0.1719893366098404,
+                "max": 0.1719893366098404,
+                "stdev": 0.0,
+                "p10": 0.1719893366098404,
+                "p90": 0.1719893366098404
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.15158399939537048,
+                "median": 0.15158399939537048,
+                "min": 0.15158399939537048,
+                "max": 0.15158399939537048,
+                "stdev": 0.0,
+                "p10": 0.15158399939537048,
+                "p90": 0.15158399939537048
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.14464000364144644,
+                "median": 0.14464000364144644,
+                "min": 0.14464000364144644,
+                "max": 0.14464000364144644,
+                "stdev": 0.0,
+                "p10": 0.14464000364144644,
+                "p90": 0.14464000364144644
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1443839967250824,
+                "median": 0.1443839967250824,
+                "min": 0.1443839967250824,
+                "max": 0.1443839967250824,
+                "stdev": 0.0,
+                "p10": 0.1443839967250824,
+                "p90": 0.1443839967250824
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.136543999115626,
+                "median": 0.136543999115626,
+                "min": 0.136543999115626,
+                "max": 0.136543999115626,
+                "stdev": 0.0,
+                "p10": 0.136543999115626,
+                "p90": 0.136543999115626
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13561599949995676,
+                "median": 0.13561599949995676,
+                "min": 0.13561599949995676,
+                "max": 0.13561599949995676,
+                "stdev": 0.0,
+                "p10": 0.13561599949995676,
+                "p90": 0.13561599949995676
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.13513600329558054,
+                "median": 0.13513600329558054,
+                "min": 0.13513600329558054,
+                "max": 0.13513600329558054,
+                "stdev": 0.0,
+                "p10": 0.13513600329558054,
+                "p90": 0.13513600329558054
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.10057600090901057,
+                "median": 0.10057600090901057,
+                "min": 0.10057600090901057,
+                "max": 0.10057600090901057,
+                "stdev": 0.0,
+                "p10": 0.10057600090901057,
+                "p90": 0.10057600090901057
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.2118506510159932
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "docs=1,Hk=16,Hv=32"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 20,
+                "mean": 4.1196287870407104,
+                "median": 4.117775917053223,
+                "min": 4.100736141204834,
+                "max": 4.135615825653076,
+                "stdev": 0.00878469473708989,
+                "p10": 4.110627365112305,
+                "p90": 4.131961822509766
+              },
+              "tflops": 11.47333929958223,
+              "gbps": 48.89207087890155,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 20,
+                "mean": 10.417284774780274,
+                "median": 10.417008399963379,
+                "min": 10.397151947021484,
+                "max": 10.4268798828125,
+                "stdev": 0.006629357230558224,
+                "p10": 10.411039733886719,
+                "p90": 10.42574110031128
+              },
+              "tflops": 11.338341691307,
+              "gbps": 38.65343758400114,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 4.121738751729329,
+                "median": 4.121738751729329,
+                "min": 4.121738751729329,
+                "max": 4.121738751729329,
+                "stdev": 0.0,
+                "p10": 4.121738751729329,
+                "p90": 4.121738751729329
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 3.0536959966023765,
+                "median": 3.0536959966023765,
+                "min": 3.0536959966023765,
+                "max": 3.0536959966023765,
+                "stdev": 0.0,
+                "p10": 3.0536959966023765,
+                "p90": 3.0536959966023765
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 1.9021333456039429,
+                "median": 1.9021333456039429,
+                "min": 1.9021333456039429,
+                "max": 1.9021333456039429,
+                "stdev": 0.0,
+                "p10": 1.9021333456039429,
+                "p90": 1.9021333456039429
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.7320213317871094,
+                "median": 0.7320213317871094,
+                "min": 0.7320213317871094,
+                "max": 0.7320213317871094,
+                "stdev": 0.0,
+                "p10": 0.7320213317871094,
+                "p90": 0.7320213317871094
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.6102506617705027,
+                "median": 0.6102506617705027,
+                "min": 0.6102506617705027,
+                "max": 0.6102506617705027,
+                "stdev": 0.0,
+                "p10": 0.6102506617705027,
+                "p90": 0.6102506617705027
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.42366933822631836,
+                "median": 0.42366933822631836,
+                "min": 0.42366933822631836,
+                "max": 0.42366933822631836,
+                "stdev": 0.0,
+                "p10": 0.42366933822631836,
+                "p90": 0.42366933822631836
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.30791466931502026,
+                "median": 0.30791466931502026,
+                "min": 0.30791466931502026,
+                "max": 0.30791466931502026,
+                "stdev": 0.0,
+                "p10": 0.30791466931502026,
+                "p90": 0.30791466931502026
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.30003199974695843,
+                "median": 0.30003199974695843,
+                "min": 0.30003199974695843,
+                "max": 0.30003199974695843,
+                "stdev": 0.0,
+                "p10": 0.30003199974695843,
+                "p90": 0.30003199974695843
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.27106132606665295,
+                "median": 0.27106132606665295,
+                "min": 0.27106132606665295,
+                "max": 0.27106132606665295,
+                "stdev": 0.0,
+                "p10": 0.27106132606665295,
+                "p90": 0.27106132606665295
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.26892800132433575,
+                "median": 0.26892800132433575,
+                "min": 0.26892800132433575,
+                "max": 0.26892800132433575,
+                "stdev": 0.0,
+                "p10": 0.26892800132433575,
+                "p90": 0.26892800132433575
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.25963733593622845,
+                "median": 0.25963733593622845,
+                "min": 0.25963733593622845,
+                "max": 0.25963733593622845,
+                "stdev": 0.0,
+                "p10": 0.25963733593622845,
+                "p90": 0.25963733593622845
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.2552853226661682,
+                "median": 0.2552853226661682,
+                "min": 0.2552853226661682,
+                "max": 0.2552853226661682,
+                "stdev": 0.0,
+                "p10": 0.2552853226661682,
+                "p90": 0.2552853226661682
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.2545813322067261,
+                "median": 0.2545813322067261,
+                "min": 0.2545813322067261,
+                "max": 0.2545813322067261,
+                "stdev": 0.0,
+                "p10": 0.2545813322067261,
+                "p90": 0.2545813322067261
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.19448533405860266,
+                "median": 0.19448533405860266,
+                "min": 0.19448533405860266,
+                "max": 0.19448533405860266,
+                "stdev": 0.0,
+                "p10": 0.19448533405860266,
+                "p90": 0.19448533405860266
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.188874668131272,
+                "median": 0.188874668131272,
+                "min": 0.188874668131272,
+                "max": 0.188874668131272,
+                "stdev": 0.0,
+                "p10": 0.188874668131272,
+                "p90": 0.188874668131272
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.1745279977718989,
+                "median": 0.1745279977718989,
+                "min": 0.1745279977718989,
+                "max": 0.1745279977718989,
+                "stdev": 0.0,
+                "p10": 0.1745279977718989,
+                "p90": 0.1745279977718989
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.17434666057427725,
+                "median": 0.17434666057427725,
+                "min": 0.17434666057427725,
+                "max": 0.17434666057427725,
+                "stdev": 0.0,
+                "p10": 0.17434666057427725,
+                "p90": 0.17434666057427725
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.1702506641546885,
+                "median": 0.1702506641546885,
+                "min": 0.1702506641546885,
+                "max": 0.1702506641546885,
+                "stdev": 0.0,
+                "p10": 0.1702506641546885,
+                "p90": 0.1702506641546885
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.1521920015414556,
+                "median": 0.1521920015414556,
+                "min": 0.1521920015414556,
+                "max": 0.1521920015414556,
+                "stdev": 0.0,
+                "p10": 0.1521920015414556,
+                "p90": 0.1521920015414556
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.1451946645975113,
+                "median": 0.1451946645975113,
+                "min": 0.1451946645975113,
+                "max": 0.1451946645975113,
+                "stdev": 0.0,
+                "p10": 0.1451946645975113,
+                "p90": 0.1451946645975113
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.14465066293875375,
+                "median": 0.14465066293875375,
+                "min": 0.14465066293875375,
+                "max": 0.14465066293875375,
+                "stdev": 0.0,
+                "p10": 0.14465066293875375,
+                "p90": 0.14465066293875375
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.13547733426094055,
+                "median": 0.13547733426094055,
+                "min": 0.13547733426094055,
+                "max": 0.13547733426094055,
+                "stdev": 0.0,
+                "p10": 0.13547733426094055,
+                "p90": 0.13547733426094055
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.13517867028713226,
+                "median": 0.13517867028713226,
+                "min": 0.13517867028713226,
+                "max": 0.13517867028713226,
+                "stdev": 0.0,
+                "p10": 0.13517867028713226,
+                "p90": 0.13517867028713226
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.13492266337076822,
+                "median": 0.13492266337076822,
+                "min": 0.13492266337076822,
+                "max": 0.13492266337076822,
+                "stdev": 0.0,
+                "p10": 0.13492266337076822,
+                "p90": 0.13492266337076822
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=32 d=128 delta bf16 packed",
+              "ms": {
+                "n": 1,
+                "mean": 0.1004906656841437,
+                "median": 0.1004906656841437,
+                "min": 0.1004906656841437,
+                "max": 0.1004906656841437,
+                "stdev": 0.0,
+                "p10": 0.1004906656841437,
+                "p90": 0.1004906656841437
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.7195213100058027
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "conv/short_conv",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,C=6144"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "conv/short_conv",
+              "bench": "forward",
+              "shape": "B=4 S=2048 C=6144 W=4 bias=false ld=6144 bf16",
+              "ms": {
+                "n": 20,
+                "mean": 0.12418400049209595,
+                "median": 0.12425599992275238,
+                "min": 0.12246400117874146,
+                "max": 0.12601600587368011,
+                "stdev": 0.0010970219597215114,
+                "p10": 0.12284159734845161,
+                "p90": 0.12576640397310257
+              },
+              "tflops": 3.2405130074227553,
+              "gbps": 1620.2565037113777,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "conv/short_conv",
+              "bench": "backward",
+              "shape": "B=4 S=2048 C=6144 W=4 bias=false ld=6144 bf16",
+              "ms": {
+                "n": 20,
+                "mean": 0.26526239812374114,
+                "median": 0.26529599726200104,
+                "min": 0.26371198892593384,
+                "max": 0.2672959864139557,
+                "stdev": 0.0009875332471170027,
+                "p10": 0.2640128046274185,
+                "p90": 0.26662079691886903
+              },
+              "tflops": 4.553252082454313,
+              "gbps": 1138.3130206135784,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.6333486050134525
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "conv/short_conv",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,C=8192"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "conv/short_conv",
+              "bench": "forward",
+              "shape": "B=4 S=2048 C=8192 W=4 bias=false ld=8192 bf16",
+              "ms": {
+                "n": 20,
+                "mean": 0.1475391998887062,
+                "median": 0.1475519984960556,
+                "min": 0.14640000462532043,
+                "max": 0.14979200065135956,
+                "stdev": 0.0007285585584545558,
+                "p10": 0.1467711940407753,
+                "p90": 0.14807360172271727
+              },
+              "tflops": 3.6385200978104795,
+              "gbps": 1819.2600489052397,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "conv/short_conv",
+              "bench": "backward",
+              "shape": "B=4 S=2048 C=8192 W=4 bias=false ld=8192 bf16",
+              "ms": {
+                "n": 20,
+                "mean": 0.3441984012722969,
+                "median": 0.34385599195957184,
+                "min": 0.3425920009613037,
+                "max": 0.34697601199150085,
+                "stdev": 0.0013200330419587765,
+                "p10": 0.3427488088607788,
+                "p90": 0.34599360525608064
+              },
+              "tflops": 4.683974610479856,
+              "gbps": 1170.9936526199642,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.7152151010232046
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "conv/short_conv",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,C=10240,bias=1,ld=18560,col=8192"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "conv/short_conv",
+              "bench": "forward",
+              "shape": "B=4 S=2048 C=10240 W=4 bias=true ld=18560 bf16",
+              "ms": {
+                "n": 20,
+                "mean": 0.18455679938197136,
+                "median": 0.1844160035252571,
+                "min": 0.18367999792099,
+                "max": 0.18566399812698364,
+                "stdev": 0.0005833837892320749,
+                "p10": 0.18400959372520448,
+                "p90": 0.18540160357952118
+              },
+              "tflops": 3.6389935101705504,
+              "gbps": 1819.4967550852753,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "conv/short_conv",
+              "bench": "backward",
+              "shape": "B=4 S=2048 C=10240 W=4 bias=true ld=18560 bf16",
+              "ms": {
+                "n": 20,
+                "mean": 0.4845903992652893,
+                "median": 0.48452799022197723,
+                "min": 0.4830720126628876,
+                "max": 0.4862399995326996,
+                "stdev": 0.0009475952133744475,
+                "p10": 0.4833599925041199,
+                "p90": 0.4857695966959
+              },
+              "tflops": 4.155107569900474,
+              "gbps": 1038.7768924751183,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.0387442949577235
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "conv/short_conv",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "packed=1,C=8192"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "conv/short_conv",
+              "bench": "forward",
+              "shape": "B=1 S=8192 C=8192 W=4 bias=false ld=8192 bf16 packed",
+              "ms": {
+                "n": 20,
+                "mean": 0.14766720086336135,
+                "median": 0.14747200161218643,
+                "min": 0.14710399508476257,
+                "max": 0.15004800260066986,
+                "stdev": 0.0006780603870031636,
+                "p10": 0.14719360321760178,
+                "p90": 0.1484000042080879
+              },
+              "tflops": 3.640493830224349,
+              "gbps": 1820.2469151121745,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "conv/short_conv",
+              "bench": "backward",
+              "shape": "B=1 S=8192 C=8192 W=4 bias=false ld=8192 bf16 packed",
+              "ms": {
+                "n": 20,
+                "mean": 0.34372960180044176,
+                "median": 0.34360000491142273,
+                "min": 0.3418880105018616,
+                "max": 0.34591999650001526,
+                "stdev": 0.0012570318906920356,
+                "p10": 0.3422368049621582,
+                "p90": 0.3453151911497116
+              },
+              "tflops": 4.687464240331437,
+              "gbps": 1171.8660600828591,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.727272275951691
+        }
+      ],
+      "ok": true,
+      "failed_cases": []
+    },
+    "ok": true
+  }
+}
