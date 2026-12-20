@@ -262,6 +262,9 @@ struct Inner {
     /// Keyed by the addresses and lengths of the module's `dir`, `file` and the kernel
     /// name (static strings), so a lookup builds no string.
     functions: RefCell<HashMap<FnKey, CuFunction, FxBuild>>,
+    /// Direct-mapped cache in front of `functions`, indexed by the kernel name's
+    /// address: a hit is one compare of the key, no hashing or probing.
+    fn_fast: [Cell<(FnKey, CuFunction)>; FN_FAST],
     /// `profiler.enabled && !capturing`, read on every launch without borrowing.
     profiling: Cell<bool>,
     counters: Cell<Counters>,
@@ -302,6 +305,16 @@ impl Drop for Inner {
 }
 
 type FnKey = (usize, usize, usize, usize, usize);
+
+/// Slots of the direct-mapped function cache (a power of two).
+const FN_FAST: usize = 64;
+
+#[inline(always)]
+fn fn_slot(key: &FnKey) -> usize {
+    // Name strings are static and at least byte-aligned; mix the address bits so
+    // names packed next to each other land in different slots.
+    (key.3 ^ (key.3 >> 7) ^ key.4) & (FN_FAST - 1)
+}
 
 /// FxHash-style hasher for the function cache: its keys are a few pointer-sized
 /// integers, for which SipHash costs more than the rest of a launch's host work.
@@ -522,6 +535,7 @@ impl Gpu {
             mem: Cell::new(MemStats::default()),
             modules: RefCell::new(HashMap::new()),
             functions: RefCell::new(HashMap::default()),
+            fn_fast: std::array::from_fn(|_| Cell::new(((0, 0, 0, 0, 0), ptr::null_mut()))),
             profiling: Cell::new(false),
             counters: Cell::new(Counters::default()),
             launches: Cell::new(0),
@@ -917,8 +931,14 @@ impl Gpu {
     #[inline]
     pub fn function(&self, module: &KernelModule, name: &'static str) -> Result<Func> {
         let key = fn_key(module, name);
-        if let Some(f) = self.0.functions.borrow().get(&key) {
-            return Ok(Func { raw: *f, name });
+        let slot = &self.0.fn_fast[fn_slot(&key)];
+        let (k, f) = slot.get();
+        if k == key && !f.is_null() {
+            return Ok(Func { raw: f, name });
+        }
+        if let Some(f) = self.0.functions.borrow().get(&key).copied() {
+            slot.set((key, f));
+            return Ok(Func { raw: f, name });
         }
         let m = self.load_module(module)?;
         let cname = CString::new(name).expect("kernel name has no NUL");
@@ -930,6 +950,7 @@ impl Gpu {
             &format!("cuModuleGetFunction({}::{name})", module.path()),
         )?;
         self.0.functions.borrow_mut().insert(key, f);
+        slot.set((key, f));
         Ok(Func { raw: f, name })
     }
 

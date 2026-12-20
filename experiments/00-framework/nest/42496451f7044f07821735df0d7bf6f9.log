@@ -1,0 +1,3 @@
+[kestrel 04:16:47] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 04:16:59] built in 12.5s
+[kestrel 04:17:16] $ kestrel overhead --n 4096,2097152,16777216 --launches 2000 --rounds 30 -> exit 0 (17.1s)
