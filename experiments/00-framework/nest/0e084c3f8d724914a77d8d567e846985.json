@@ -1,0 +1,1143 @@
+{
+  "execution_id": "0e084c3f8d724914a77d8d567e846985",
+  "task": "ops",
+  "args": {
+    "ops": [],
+    "bench": [
+      "norm/rmsnorm",
+      "norm/add_rmsnorm",
+      "gemm/cublas",
+      "loss/cross_entropy",
+      "attention/naive"
+    ],
+    "dtype": "bf16",
+    "iters": 50,
+    "no_check": false
+  },
+  "experiment": "00-framework",
+  "idempotency_key": "kestrel-ops-996b9206899a-21b9f2634a",
+  "commit": "996b9206899a68d4ce558c007f75fc0f2f8ef666",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T03:30:49+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:8ff03997b9f6ef0f53bdb802e0000a064e11223863a5345596df199d1945db13",
+    "bytes": 594113,
+    "archive_bytes": 171816
+  },
+  "status": {
+    "execution_id": "0e084c3f8d724914a77d8d567e846985",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076337,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T03:34:39+08:00",
+  "finished_at": "2026-12-21T03:34:59+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [],
+      "bench": [
+        "norm/rmsnorm",
+        "norm/add_rmsnorm",
+        "gemm/cublas",
+        "loss/cross_entropy",
+        "attention/naive"
+      ],
+      "dtype": "bf16",
+      "iters": 50,
+      "no_check": false
+    },
+    "commit": "996b9206899a68d4ce558c007f75fc0f2f8ef666",
+    "node": {
+      "hostname": "25a-hgpn004",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:3A:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 4.731202778057195,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "activation/swiglu/swiglu.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 68216,
+            "ms": 253.92140400000002
+          },
+          {
+            "module": "attention/naive/attention.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 89600,
+            "ms": 206.363719
+          },
+          {
+            "module": "elementwise/cast/cast.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 22888,
+            "ms": 83.881905
+          },
+          {
+            "module": "elementwise/residual_add/residual_add.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 23032,
+            "ms": 78.380945
+          },
+          {
+            "module": "embedding/lookup/lookup.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 13120,
+            "ms": 53.229895
+          },
+          {
+            "module": "loss/cross_entropy/cross_entropy.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 50920,
+            "ms": 132.69355199999998
+          },
+          {
+            "module": "norm/add_rmsnorm/add_rmsnorm.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 29608,
+            "ms": 88.230073
+          },
+          {
+            "module": "norm/rmsnorm/rmsnorm.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 156176,
+            "ms": 369.30920499999996
+          },
+          {
+            "module": "optim/adamw/adamw.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 39224,
+            "ms": 112.17411700000001
+          },
+          {
+            "module": "position/rope/rope.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 83784,
+            "ms": 204.512647
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 1.6012049289420247
+      },
+      "check": {
+        "args": [
+          "op",
+          "check"
+        ],
+        "exit_code": 1,
+        "lines": [
+          {
+            "op": "activation/swiglu",
+            "case": "n=50001 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "h",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 4.912895991699171e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dg",
+                "max_abs": 7.152557373046875e-07,
+                "max_rel": 3.654417407556291e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "du",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 4.776952617598064e-07,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 35.724629
+          },
+          {
+            "op": "activation/swiglu",
+            "case": "n=50001 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "h",
+                "max_abs": 0.031210899353027344,
+                "max_rel": 0.003890454546588024,
+                "atol": 1e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.007766246795654297,
+                "max_rel": 0.0038892624745721937,
+                "atol": 1e-05
+              },
+              {
+                "what": "du",
+                "max_abs": 0.015620231628417969,
+                "max_rel": 0.003883480388804025,
+                "atol": 1e-05
+              }
+            ],
+            "note": "",
+            "ms": 35.745232
+          },
+          {
+            "op": "attention/naive",
+            "case": "B=2 H=2 S=45 Dh=16 docs f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out",
+                "max_abs": 7.450580596923828e-08,
+                "max_rel": 0.00035688729832640775,
+                "atol": 2e-05
+              },
+              {
+                "what": "dQ",
+                "max_abs": 4.470348358154297e-08,
+                "max_rel": 6.288358885363882e-05,
+                "atol": 2e-05
+              },
+              {
+                "what": "dK",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.0001983703365587941,
+                "atol": 2e-05
+              },
+              {
+                "what": "dV",
+                "max_abs": 3.5762786865234375e-07,
+                "max_rel": 5.064618339928404e-05,
+                "atol": 2e-05
+              }
+            ],
+            "note": "",
+            "ms": 268.85351299999996
+          },
+          {
+            "op": "attention/naive",
+            "case": "B=2 H=2 S=45 Dh=16 docs bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out",
+                "max_abs": 0.0028361082077026367,
+                "max_rel": 129.56441406054967,
+                "atol": 0.02
+              },
+              {
+                "what": "dQ",
+                "max_abs": 0.0018301606178283691,
+                "max_rel": 0.8037141443462988,
+                "atol": 0.02
+              },
+              {
+                "what": "dK",
+                "max_abs": 0.001904129981994629,
+                "max_rel": 13.67676280556235,
+                "atol": 0.02
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.004272818565368652,
+                "max_rel": 3.0018579322495396,
+                "atol": 0.02
+              }
+            ],
+            "note": "",
+            "ms": 268.873886
+          },
+          {
+            "op": "elementwise/cast",
+            "case": "f32 -> bf16 -> f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 20.517749
+          },
+          {
+            "op": "elementwise/residual_add",
+            "case": "n=100003 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "h",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 18.029483
+          },
+          {
+            "op": "elementwise/residual_add",
+            "case": "n=100003 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "h",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 18.040708
+          },
+          {
+            "op": "embedding/lookup",
+            "case": "V=50 D=96 T=300 scale=2",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dtable",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 9.38975071150836e-07,
+                "atol": 1e-05
+              }
+            ],
+            "note": "",
+            "ms": 16.469715
+          },
+          {
+            "op": "gemm/cublas",
+            "case": "M=67 N=45 K=129 f32 in, F32 out",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 2.86102294921875e-06,
+                "max_rel": 0.00011916466867238859,
+                "atol": 2e-05
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 0.0018867924528301887,
+                "atol": 2e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 0.000278998183187104,
+                "atol": 2e-05
+              }
+            ],
+            "note": "",
+            "ms": 10.220421
+          },
+          {
+            "op": "gemm/cublas",
+            "case": "M=67 N=45 K=129 bf16 in, F32 out",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 6.364157067396423e-05,
+                "atol": 2e-05
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 0.00013821700069108501,
+                "atol": 2e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 4.499707519011264e-05,
+                "atol": 2e-05
+              }
+            ],
+            "note": "",
+            "ms": 10.233272999999999
+          },
+          {
+            "op": "loss/cross_entropy",
+            "case": "T=37 V=1000 f32 (4 ignored rows)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "dlogits",
+                "max_abs": 1.862645149230957e-09,
+                "max_rel": 3.4766436760083307e-07,
+                "atol": 1e-08
+              }
+            ],
+            "note": "",
+            "ms": 22.495483
+          },
+          {
+            "op": "loss/cross_entropy",
+            "case": "T=37 V=1000 bf16 (4 ignored rows)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "loss",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "dlogits",
+                "max_abs": 4.7208741307258606e-05,
+                "max_rel": 0.0038341530205518535,
+                "atol": 1e-08
+              }
+            ],
+            "note": "",
+            "ms": 22.506707000000002
+          },
+          {
+            "op": "norm/add_rmsnorm",
+            "case": "fused == unfused, rows=67 D=256 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "h",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "rstd",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "bitwise",
+            "ms": 45.028881
+          },
+          {
+            "op": "norm/add_rmsnorm",
+            "case": "fused == unfused, rows=130 D=2048 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "h",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "rstd",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "bitwise",
+            "ms": 45.041375
+          },
+          {
+            "op": "norm/add_rmsnorm",
+            "case": "fused == unfused, rows=17 D=5280 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "h",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "rstd",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "bitwise",
+            "ms": 45.045526
+          },
+          {
+            "op": "norm/rmsnorm",
+            "passed": false,
+            "error": "CUDA runtime error 701: cuLaunchKernel(rmsnorm_bwd_bf16): too many resources requested for launch"
+          },
+          {
+            "op": "optim/adamw",
+            "case": "3 tensors (1000, 70000, 3; last without decay), 2 steps, clip 1.0",
+            "passed": false,
+            "errors": [
+              {
+                "what": "norm",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "p0",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.2011789811936213e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "m0",
+                "max_abs": 2.9946770254755393,
+                "max_rel": 2426.616287954167,
+                "atol": 1e-09
+              },
+              {
+                "what": "v0",
+                "max_abs": 0.0012349051744422468,
+                "max_rel": 606.5185958528778,
+                "atol": 1e-12
+              },
+              {
+                "what": "bf16 copy 0",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "p1",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 7.125154865240996e-06,
+                "atol": 1e-07
+              },
+              {
+                "what": "m1",
+                "max_abs": 2.998660550452769,
+                "max_rel": 2426.6162922924345,
+                "atol": 1e-09
+              },
+              {
+                "what": "v1",
+                "max_abs": 0.0012398617614053364,
+                "max_rel": 609.454797492288,
+                "atol": 1e-12
+              },
+              {
+                "what": "bf16 copy 1",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "p2",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 9.539655345607881e-08,
+                "atol": 1e-07
+              },
+              {
+                "what": "m2",
+                "max_abs": 2.614539355854504,
+                "max_rel": 2426.6161025238534,
+                "atol": 1e-09
+              },
+              {
+                "what": "v2",
+                "max_abs": 0.0010743070829448698,
+                "max_rel": 531.2455284931891,
+                "atol": 1e-12
+              },
+              {
+                "what": "bf16 copy 2",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 20.010958
+          },
+          {
+            "op": "position/rope",
+            "case": "rot=64 f32 Hq=4 Hkv=2 Dh=64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bwd(fwd(q))",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 1.5142337976983646e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(k))",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 0.00010683760683760684,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(v))",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 21.603917
+          },
+          {
+            "op": "position/rope",
+            "case": "rot=32 f32 Hq=4 Hkv=2 Dh=64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bwd(fwd(q))",
+                "max_abs": 1.7881393432617188e-07,
+                "max_rel": 6.536289479188455e-06,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(k))",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 7.431629013079666e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(v))",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 21.622458
+          },
+          {
+            "op": "position/rope",
+            "case": "rot=64 bf16 Hq=4 Hkv=2 Dh=64",
+            "passed": false,
+            "errors": [
+              {
+                "what": "Q",
+                "max_abs": 0.0039026737213134766,
+                "max_rel": 0.0038746089202809516,
+                "atol": 1e-06
+              },
+              {
+                "what": "K",
+                "max_abs": 0.0039055347442626953,
+                "max_rel": 0.0038822293073045616,
+                "atol": 1e-06
+              },
+              {
+                "what": "V",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "bwd(fwd(q))",
+                "max_abs": 0.00390625,
+                "max_rel": 1.694736842105263,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(k))",
+                "max_abs": 0.00390625,
+                "max_rel": 2.7185185185185183,
+                "atol": 1e-05
+              },
+              {
+                "what": "bwd(fwd(v))",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 21.630229
+          }
+        ],
+        "stderr_tail": "kestrel op check: 3 failing case(s)\n",
+        "seconds": 0.8615152409765869
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "norm/rmsnorm",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "norm/rmsnorm",
+              "bench": "forward",
+              "shape": "T=8192 D=2048 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.06135616011917591,
+                "median": 0.0612960010766983,
+                "min": 0.06047999858856201,
+                "max": 0.06307200342416763,
+                "stdev": 0.0005557962560192721,
+                "p10": 0.06069440022110939,
+                "p90": 0.0620511993765831
+              },
+              "tflops": null,
+              "gbps": 1642.2489922962884,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "norm/rmsnorm",
+              "bench": "backward",
+              "shape": "T=8192 D=2048 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.08938880011439324,
+                "median": 0.08924800157546997,
+                "min": 0.08736000210046768,
+                "max": 0.0931520015001297,
+                "stdev": 0.001208950807015889,
+                "p10": 0.08788799867033958,
+                "p90": 0.09065599739551544
+              },
+              "tflops": null,
+              "gbps": 1879.8422041767328,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.43298024707473814
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "norm/add_rmsnorm",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "norm/add_rmsnorm",
+              "bench": "fused",
+              "shape": "T=8192 D=2048 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.07677823975682259,
+                "median": 0.07691199705004692,
+                "min": 0.07523199915885925,
+                "max": 0.07811199873685837,
+                "stdev": 0.000760052803988747,
+                "p10": 0.07572480291128159,
+                "p90": 0.07772800326347351
+              },
+              "tflops": null,
+              "gbps": 2617.6227340579394,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "norm/add_rmsnorm",
+              "bench": "unfused(residual_add+rmsnorm)",
+              "shape": "T=8192 D=2048 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.11528255969285965,
+                "median": 0.1151999980211258,
+                "min": 0.11308799684047699,
+                "max": 0.11695999652147293,
+                "stdev": 0.0008987962392582659,
+                "p10": 0.1142111986875534,
+                "p90": 0.1164512000977993
+              },
+              "tflops": null,
+              "gbps": 2330.168928915896,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.5078178499825299
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "gemm/cublas",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "gemm/cublas",
+              "bench": "forward",
+              "shape": "M=8192 N=8192 K=8192 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 1.3982502508163452,
+                "median": 1.4028159976005554,
+                "min": 1.3629120588302612,
+                "max": 1.5795199871063232,
+                "stdev": 0.04355655267611954,
+                "p10": 1.3646656155586243,
+                "p90": 1.4054816365242004
+              },
+              "tflops": 783.7889143384863,
+              "gbps": 287.03207312200425,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.205716968048364
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "loss/cross_entropy",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "loss/cross_entropy",
+              "bench": "forward_backward",
+              "shape": "T=8192 V=32768 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.9439609611034393,
+                "median": 0.9437920153141022,
+                "min": 0.9392639994621277,
+                "max": 0.9487360119819641,
+                "stdev": 0.0021288789181412747,
+                "p10": 0.9414752066135407,
+                "p90": 0.9470944285392762
+              },
+              "tflops": null,
+              "gbps": 1137.6890316693868,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.8160023919772357
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "attention/naive",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "attention/naive",
+              "bench": "forward",
+              "shape": "B=4 H=4 S=2048 Dh=64 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.37445184111595153,
+                "median": 0.3744319975376129,
+                "min": 0.3719039857387543,
+                "max": 0.3783999979496002,
+                "stdev": 0.0014731763279949037,
+                "p10": 0.37284800708293914,
+                "p90": 0.3764896124601364
+              },
+              "tflops": 22.952442506297,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/naive",
+              "bench": "forward+backward",
+              "shape": "B=4 H=4 S=2048 Dh=64 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.7966643202304841,
+                "median": 0.7967199981212616,
+                "min": 0.7921280264854431,
+                "max": 0.8010879755020142,
+                "stdev": 0.002067128933373466,
+                "p10": 0.7945120155811309,
+                "p90": 0.799507200717926
+              },
+              "tflops": 32.36066215081486,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.61565688601695
+        }
+      ],
+      "ok": false,
+      "failed_cases": [
+        {
+          "op": "norm/rmsnorm",
+          "passed": false,
+          "error": "CUDA runtime error 701: cuLaunchKernel(rmsnorm_bwd_bf16): too many resources requested for launch"
+        },
+        {
+          "op": "optim/adamw",
+          "case": "3 tensors (1000, 70000, 3; last without decay), 2 steps, clip 1.0",
+          "passed": false,
+          "errors": [
+            {
+              "what": "norm",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "p0",
+              "max_abs": 1.1920928955078125e-07,
+              "max_rel": 1.2011789811936213e-07,
+              "atol": 1e-07
+            },
+            {
+              "what": "m0",
+              "max_abs": 2.9946770254755393,
+              "max_rel": 2426.616287954167,
+              "atol": 1e-09
+            },
+            {
+              "what": "v0",
+              "max_abs": 0.0012349051744422468,
+              "max_rel": 606.5185958528778,
+              "atol": 1e-12
+            },
+            {
+              "what": "bf16 copy 0",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "p1",
+              "max_abs": 1.1920928955078125e-07,
+              "max_rel": 7.125154865240996e-06,
+              "atol": 1e-07
+            },
+            {
+              "what": "m1",
+              "max_abs": 2.998660550452769,
+              "max_rel": 2426.6162922924345,
+              "atol": 1e-09
+            },
+            {
+              "what": "v1",
+              "max_abs": 0.0012398617614053364,
+              "max_rel": 609.454797492288,
+              "atol": 1e-12
+            },
+            {
+              "what": "bf16 copy 1",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "p2",
+              "max_abs": 1.4901161193847656e-08,
+              "max_rel": 9.539655345607881e-08,
+              "atol": 1e-07
+            },
+            {
+              "what": "m2",
+              "max_abs": 2.614539355854504,
+              "max_rel": 2426.6161025238534,
+              "atol": 1e-09
+            },
+            {
+              "what": "v2",
+              "max_abs": 0.0010743070829448698,
+              "max_rel": 531.2455284931891,
+              "atol": 1e-12
+            },
+            {
+              "what": "bf16 copy 2",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            }
+          ],
+          "note": "",
+          "ms": 20.010958
+        },
+        {
+          "op": "position/rope",
+          "case": "rot=64 bf16 Hq=4 Hkv=2 Dh=64",
+          "passed": false,
+          "errors": [
+            {
+              "what": "Q",
+              "max_abs": 0.0039026737213134766,
+              "max_rel": 0.0038746089202809516,
+              "atol": 1e-06
+            },
+            {
+              "what": "K",
+              "max_abs": 0.0039055347442626953,
+              "max_rel": 0.0038822293073045616,
+              "atol": 1e-06
+            },
+            {
+              "what": "V",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "bwd(fwd(q))",
+              "max_abs": 0.00390625,
+              "max_rel": 1.694736842105263,
+              "atol": 1e-05
+            },
+            {
+              "what": "bwd(fwd(k))",
+              "max_abs": 0.00390625,
+              "max_rel": 2.7185185185185183,
+              "atol": 1e-05
+            },
+            {
+              "what": "bwd(fwd(v))",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            }
+          ],
+          "note": "",
+          "ms": 21.630229
+        }
+      ]
+    },
+    "ok": false
+  }
+}

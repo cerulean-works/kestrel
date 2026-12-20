@@ -29,11 +29,11 @@ __device__ __forceinline__ void add_rmsnorm_fwd_impl(const float* h, const T* __
     for (int i = threadIdx.x; i < D; i += blockDim.x) yr[i] = from_f32<T>(w[i] * (hr[i] * rs));
 }
 
-extern "C" __global__ void add_rmsnorm_fwd_f32(const float* h, const float* r, float* h_out, const float* w, float* y,
+extern "C" __global__ void __launch_bounds__(1024) add_rmsnorm_fwd_f32(const float* h, const float* r, float* h_out, const float* w, float* y,
                                                float* rstd, int D, float eps) {
     add_rmsnorm_fwd_impl<float>(h, r, h_out, w, y, rstd, D, eps);
 }
-extern "C" __global__ void add_rmsnorm_fwd_bf16(const float* h, const bf16_t* r, float* h_out, const float* w,
+extern "C" __global__ void __launch_bounds__(1024) add_rmsnorm_fwd_bf16(const float* h, const bf16_t* r, float* h_out, const float* w,
                                                 bf16_t* y, float* rstd, int D, float eps) {
     add_rmsnorm_fwd_impl<bf16_t>(h, r, h_out, w, y, rstd, D, eps);
 }

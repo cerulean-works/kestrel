@@ -199,7 +199,7 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     }
     let mut r = CheckReport::new("3 tensors (1000, 70000, 3; last without decay), 2 steps, clip 1.0");
     r.compare("norm", &gpu.to_vec_f32(&set.norm)?[..1], &[norm as f32], 0.0, 1e-5);
-    for (i, ((p, m, v, _, lp), (rp, rm, rv))) in dev.iter().zip(&ref_state).enumerate() {
+    for (i, ((p, _g, m, v, lp), (rp, rm, rv))) in dev.iter().zip(&ref_state).enumerate() {
         let f = |x: &[f64]| x.iter().map(|&v| v as f32).collect::<Vec<f32>>();
         r.compare(&format!("p{i}"), &gpu.to_vec_f32(p)?, &f(rp), 1e-7, 1e-5);
         r.compare(&format!("m{i}"), &gpu.to_vec_f32(m)?, &f(rm), 1e-9, 1e-5);

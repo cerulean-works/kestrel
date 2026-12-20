@@ -71,6 +71,7 @@ pub struct StepRecord {
     pub grad_norm: f32,
     pub lr: f64,
     pub ms: f64,
+    pub issue_ms: f64,
 }
 
 pub struct Summary {
@@ -183,6 +184,10 @@ pub fn train(
                 skip: opts.fault == Some(Fault::SkipUpdate(step)),
             },
         )?;
+        // Host time to issue the whole step (batch, forward, backward, optimizer). When
+        // it is well below the step time, launch and framework overhead is hidden
+        // behind GPU execution.
+        let issue_ms = t0.elapsed().as_secs_f64() * 1e3;
         let l = gpu.to_vec_f32(&loss)?[0];
         let norm = gpu.to_vec_f32(&set.norm)?[0];
         let ms = t0.elapsed().as_secs_f64() * 1e3;
@@ -199,7 +204,7 @@ pub fn train(
         let mfu_step = peak.map(|p| mfu::mfu_percent(flops_per_step, ms / 1e3, 1, p));
         if let Some(r) = &mut run {
             r.step(&obj! {
-                "step" => step, "loss" => l, "grad_norm" => norm, "lr" => lr, "ms" => ms,
+                "step" => step, "loss" => l, "grad_norm" => norm, "lr" => lr, "ms" => ms, "issue_ms" => issue_ms,
                 "tokens" => tokens, "tokens_per_s" => tokens as f64 / (ms / 1e3), "mfu" => mfu_step,
                 "launches" => dc.launches, "gemms" => dc.gemms, "allocs" => dc.device_allocs,
                 "syncs" => dc.syncs, "h2d" => dc.h2d, "d2h" => dc.d2h, "compiles" => dc.compiles,
@@ -218,6 +223,7 @@ pub fn train(
             grad_norm: norm,
             lr,
             ms,
+            issue_ms,
         });
     }
     gpu.set_profiling(false);
@@ -226,6 +232,7 @@ pub fn train(
     let skip = tc.timing_warmup.min(records.len().saturating_sub(1));
     let timed: Vec<f64> = records[skip..].iter().map(|r| r.ms).collect();
     let timing = mfu::stats(&timed);
+    let issue = mfu::stats(&records[skip..].iter().map(|r| r.issue_ms).collect::<Vec<_>>());
     let tokens = tc.batch_size * tc.seq_len;
     let tokens_per_s = tokens as f64 / (timing.median / 1e3);
     let mfu_v = peak.map(|p| mfu::mfu_percent(flops_per_step, timing.median / 1e3, 1, p));
@@ -266,6 +273,7 @@ pub fn train(
         "tokens_per_step" => tokens,
         "flops_per_step" => flops_per_step,
         "timing_ms" => timing.to_value(),
+        "host_issue_ms" => issue.to_value(),
         "timing_warmup_steps" => skip,
         "tokens_per_s" => tokens_per_s,
         "mfu_percent" => mfu_v,

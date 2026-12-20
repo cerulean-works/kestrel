@@ -204,9 +204,11 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         r.compare("K", &gpu.to_vec_f32(&kk)?, &want_k, 1e-6, tol);
         r.compare("V", &gpu.to_vec_f32(&vv)?, &want_v, 0.0, 0.0);
         // Rotation is orthogonal: backward(forward(x)) = x up to rounding.
-        let tol2 = if dt == DType::BF16 { 1.6e-2 } else { 1e-5 };
-        r.compare("bwd(fwd(q))", &gpu.to_vec_f32(&dq)?, &q, 1e-5, tol2);
-        r.compare("bwd(fwd(k))", &gpu.to_vec_f32(&dk)?, &k, 1e-5, tol2);
+        // The inverse rotation of a rounded rotation: two roundings of values up to |x|max,
+        // so the absolute error is bounded by 2 ulps of the largest element.
+        let (atol2, tol2) = if dt == DType::BF16 { (2.0 * 2f64.powi(-8) * 2.0, 1.6e-2) } else { (1e-5, 1e-5) };
+        r.compare("bwd(fwd(q))", &gpu.to_vec_f32(&dq)?, &q, atol2, tol2);
+        r.compare("bwd(fwd(k))", &gpu.to_vec_f32(&dk)?, &k, atol2, tol2);
         r.compare("bwd(fwd(v))", &gpu.to_vec_f32(&dv)?, &v, 0.0, 0.0);
         out.push(r);
     }

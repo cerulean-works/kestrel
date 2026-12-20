@@ -181,7 +181,20 @@ def submit_task(
     }
     remote = nest.remote(**res)(run_task)
     existing = _retry(nest.Execution.find, key)
-    job = existing or _retry(remote.submit_with_key, key, task, args, commit=sha)
+    job = existing
+    attempt = 0
+    while job is None:
+        # A submission refused for admission still claims its key on the controller;
+        # a retry then needs a new key (same prefix, so `find` by the base key misses it,
+        # which only costs a duplicate run, never a wrong result).
+        try_key = key if attempt == 0 else f"{key}-r{attempt}"
+        try:
+            job = _retry(remote.submit_with_key, try_key, task, args, commit=sha)
+            key = try_key
+        except nest.errors.ControllerRefusalError as exc:
+            if "idempotency_conflict" not in str(exc) or attempt >= 5:
+                raise
+            attempt += 1
     experiment = (
         mod.experiment(args)
         if hasattr(mod, "experiment")

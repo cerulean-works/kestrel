@@ -1,0 +1,54 @@
+{
+  "execution_id": "f29aeb2a04ac4e5e94154f0726551f3e",
+  "task": "train",
+  "args": {
+    "config": [
+      "configs/tiny/base.yaml",
+      "configs/tiny/unfused.yaml"
+    ],
+    "set": [],
+    "steps": null,
+    "repeat": 2,
+    "profile": "21:30",
+    "fault": null
+  },
+  "experiment": "00-framework",
+  "idempotency_key": "kestrel-train-996b9206899a-dirty-3b6fb1d642-sha256:8d2",
+  "commit": "996b9206899a68d4ce558c007f75fc0f2f8ef666",
+  "dirty": true,
+  "resources": {
+    "gpu": 1,
+    "cpu": 16,
+    "time": "1:00:00"
+  },
+  "submitted_at": "2026-12-21T03:30:57+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:8d2058a473e08c48f4071da0cf1cb1d084c0c0376c92dd6b3bf614ed222347cd",
+    "bytes": 594928,
+    "archive_bytes": 172163
+  },
+  "status": {
+    "execution_id": "f29aeb2a04ac4e5e94154f0726551f3e",
+    "state": "UNKNOWN",
+    "acknowledgement": "UNKNOWN",
+    "attempt": 1,
+    "slurm_job_id": null,
+    "slurm_state": null,
+    "platform": "default",
+    "error_kind": "environment_build_unknown",
+    "error_message": "environment build job 1076331 may still be running (ssh_timeout: SSH command to hpc timed out after 60 seconds. The remote operation status is unknown.); the worker was not submitted. Reconcile with --not-submitted once Slurm shows the build finished.",
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": false,
+    "exit_code": null,
+    "exit_signal": null,
+    "outcome": null,
+    "build_log_tail": null,
+    "succeeded": false
+  },
+  "updated_at": "2026-12-21T03:35:04+08:00",
+  "finished_at": "2026-12-21T03:37:05+08:00",
+  "result_error": "ExecutionOutcomeUnknownError: Execution f29aeb2a04ac4e5e94154f0726551f3e: whether Slurm accepted it is unknown (environment_build_unknown). Nest never resubmits it; an operator reconciles it from Slurm's records."
+}

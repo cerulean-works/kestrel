@@ -28,10 +28,10 @@ __device__ __forceinline__ void rmsnorm_fwd_impl(const float* __restrict__ x, co
     for (int i = threadIdx.x; i < D; i += blockDim.x) yr[i] = from_f32<T>(w[i] * (xr[i] * r));
 }
 
-extern "C" __global__ void rmsnorm_fwd_f32(const float* x, const float* w, float* y, float* rstd, int D, float eps) {
+extern "C" __global__ void __launch_bounds__(1024) rmsnorm_fwd_f32(const float* x, const float* w, float* y, float* rstd, int D, float eps) {
     rmsnorm_fwd_impl<float>(x, w, y, rstd, D, eps);
 }
-extern "C" __global__ void rmsnorm_fwd_bf16(const float* x, const float* w, bf16_t* y, float* rstd, int D, float eps) {
+extern "C" __global__ void __launch_bounds__(1024) rmsnorm_fwd_bf16(const float* x, const float* w, bf16_t* y, float* rstd, int D, float eps) {
     rmsnorm_fwd_impl<bf16_t>(x, w, y, rstd, D, eps);
 }
 
@@ -82,17 +82,17 @@ __device__ __forceinline__ void rmsnorm_bwd_impl(const T* __restrict__ dy, const
     }
 }
 
-extern "C" __global__ void rmsnorm_bwd_f32(const float* dy, const float* x, const float* w, const float* rstd,
+extern "C" __global__ void __launch_bounds__(1024) rmsnorm_bwd_f32(const float* dy, const float* x, const float* w, const float* rstd,
                                            float* dx, float* dw_partial, int rows, int D, int accumulate) {
     rmsnorm_bwd_impl<float>(dy, x, w, rstd, dx, dw_partial, rows, D, accumulate);
 }
-extern "C" __global__ void rmsnorm_bwd_bf16(const bf16_t* dy, const float* x, const float* w, const float* rstd,
+extern "C" __global__ void __launch_bounds__(1024) rmsnorm_bwd_bf16(const bf16_t* dy, const float* x, const float* w, const float* rstd,
                                             float* dx, float* dw_partial, int rows, int D, int accumulate) {
     rmsnorm_bwd_impl<bf16_t>(dy, x, w, rstd, dx, dw_partial, rows, D, accumulate);
 }
 
 // dw[i] (+)= sum_b partial[b, i], summed in a fixed order (deterministic).
-extern "C" __global__ void rmsnorm_colsum(const float* __restrict__ partial, float* __restrict__ dw, int blocks, int D,
+extern "C" __global__ void __launch_bounds__(1024) rmsnorm_colsum(const float* __restrict__ partial, float* __restrict__ dw, int blocks, int D,
                                           int accumulate) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= D) return;
