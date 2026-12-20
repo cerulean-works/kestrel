@@ -58,13 +58,16 @@ $L run overhead
 
 本機檢查（不需 GPU）：`make check`、`make kernels`（NVRTC 編 sm_90，需 `make setup-cuda`）。
 
-## 已知限制（00.5 或模型組接手）
+## 已知限制與已處理項目（00.5 或模型組接手）
 
 - **attention**：`attention/naive` 只支援 MHA，會實體化 S×S 分數。tiny 每步約 3.2 ms 花在
   softmax，是目前最大的成本。flash attention 與 GQA 待做，或從模型組 cherry-pick。
 - **文件遮罩**：`data.eos` + `doc_masking` 時，Rust 重置位置、注意力不跨文件；HF 端給同規則的
   `position_ids`，不傳 attention mask，由 transformers 偵測 packed sequence 並逐文件遮罩。
-  synthetic 資料可用 `data.eos`、`data.mean_doc` 產生文件（`configs/tiny/docs.yaml`）。對照結果見事件紀錄。
+  synthetic 資料可用 `data.eos`、`data.mean_doc` 產生文件（`configs/tiny/docs.yaml`）。
+  50 次更新對照（7c585f5，`runs/38ef3d04f0c940fea8e55e224c17455e/parity.json`，eos=0、平均
+  文件長 512）：strict 與校準都通過，6 次 HF BF16 變體也都過 strict，負對照抓出，融合/未融合
+  39/39 逐位元，Rust/HF 偏差比中位數 0.95–0.96。Rust 5.28 ms/步，HF BF16 13.4 ms。
 - **單 GPU**：沒有資料平行或張量平行，MFU 分母的 GPU 數固定為 1。
 - **H200 映像沒有 C 編譯器**：kernel 一律走 NVRTC。本機可用 `--features kestrel-cli/cuda`
   走 nvcc 路徑建置。
