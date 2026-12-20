@@ -1,4 +1,5 @@
 # Packed documents (docs.yaml) with attention/flash.
 extends: docs.yaml
+experiment: 00.5-common
 model_config:
   attention: flash
