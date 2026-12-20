@@ -1,0 +1,4 @@
+# FP32 GEMM operands (debugging and the numerics ladder); same schedule and data.
+extends: base.yaml
+train:
+  precision: fp32

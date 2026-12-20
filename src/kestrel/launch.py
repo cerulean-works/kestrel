@@ -1,19 +1,25 @@
 """
-Nest entry point: submits Kestrel jobs to the H200 platform and records them.
+Nest entry point shared by every group: submits a task for a commit to the H200
+platform, waits, and records the result under `experiments/<experiment>/`.
 
-Seed of the shared entry 00 builds out (register a model, give a config, pick a task).
-Today it has one task, the bootstrap toolchain smoke test.
-
-    uv run python -m kestrel.launch smoke              # submit, wait, record
-    uv run python -m kestrel.launch smoke --no-wait    # submit, print the execution ID
+    uv run python -m kestrel.launch tasks                         # what can run
+    uv run python -m kestrel.launch run TASK [task flags] [--no-wait] [--fresh]
+    uv run python -m kestrel.launch run train --config configs/tiny/base.yaml
+    uv run python -m kestrel.launch run ops --bench norm/rmsnorm
+    uv run python -m kestrel.launch run parity --config configs/tiny/base.yaml
     uv run python -m kestrel.launch wait <execution-id>
     uv run python -m kestrel.launch status <execution-id>
-    uv run python -m kestrel.launch sources            # what Nest would send
+    uv run python -m kestrel.launch sources                       # what Nest would send
+    uv run python -m kestrel.launch smoke                         # bootstrap toolchain test
 
-Submissions are detached (`.submit_with_key`): the job survives this process, and
-running the same command again for the same commit returns the same execution instead
-of a second job (pass `--fresh` for a new one). Records go to
-`experiments/00-framework/nest/<execution-id>.json` (+ `.log`), committed as evidence.
+Tasks live in `src/kestrel/tasks/` (one file each, found by name); models in
+`crates/kestrel-models/src/<key>/`, kernels in `crates/kestrel-cuda/kernels/<family>/<op>/`,
+configs in `configs/<key>/`. None of these needs a shared list edited.
+
+Submissions are detached (`.submit_with_key`): the job survives this process, and the
+same command for the same commit and arguments returns the same execution instead of a
+second job (pass `--fresh` for a new one). Records: `experiments/<experiment>/nest/
+<execution-id>.json` (+ `.log`), and task records such as `runs/<execution-id>/`.
 
 GPU type and partition come from Nest's own settings, not from code:
 `NEST_GPU_TYPE=h200` or `uv run nest gpu-types use h200`, and `nest partitions use`.
@@ -22,6 +28,7 @@ GPU type and partition come from Nest's own settings, not from code:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import subprocess
@@ -33,10 +40,12 @@ from pathlib import Path
 
 import nest
 
-from kestrel import smoke
+from kestrel import smoke, tasks
+from kestrel.remote import run_task
 from kestrel.toolchain import repo_root
 
 RECORDS = Path("experiments") / "00-framework" / "nest"
+DEFAULT_EXPERIMENT = "00-framework"
 POLL_SECONDS = 30
 TERMINAL = {"SUCCEEDED", "FAILED", "CANCELLED", "UNKNOWN"}
 
@@ -86,8 +95,17 @@ def _now() -> str:
     return datetime.now(UTC).astimezone().isoformat(timespec="seconds")
 
 
-def _write(execution_id: str, record: dict, log_text: str | None = None) -> Path:
-    path = repo_root() / RECORDS / f"{execution_id}.json"
+def _records_dir(execution_id: str) -> Path:
+    """Where an execution's record lives: found by id under any experiment."""
+    for p in sorted((repo_root() / "experiments").glob(f"*/nest/{execution_id}.json")):
+        return p.parent
+    return repo_root() / RECORDS
+
+
+def _write(
+    execution_id: str, record: dict, log_text: str | None = None, records: Path | None = None
+) -> Path:
+    path = (records or _records_dir(execution_id)) / f"{execution_id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n")
     if log_text is not None:
@@ -96,7 +114,7 @@ def _write(execution_id: str, record: dict, log_text: str | None = None) -> Path
 
 
 def _load(execution_id: str) -> dict:
-    path = repo_root() / RECORDS / f"{execution_id}.json"
+    path = _records_dir(execution_id) / f"{execution_id}.json"
     return json.loads(path.read_text()) if path.exists() else {"execution_id": execution_id}
 
 
@@ -121,6 +139,52 @@ def submit_smoke(n: int, fresh: bool) -> nest.Execution:
     }
     path = _write(job.id, record)
     print(f"execution_id={job.id} key={key} record={path.relative_to(repo_root())}")
+    return job
+
+
+def submit_task(
+    task: str, args: dict, fresh: bool, resources: dict | None = None
+) -> nest.Execution:
+    """Submits TASK with ARGS for the current checkout (idempotent per commit + args)."""
+    mod = tasks.load(task)
+    sha, dirty = git_commit()
+    digest = hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()[:10]
+    key = f"kestrel-{task}-{sha[:12]}{'-dirty' if dirty else ''}-{digest}"
+    if dirty:
+        # A dirty tree may change between submissions: key on the source digest too.
+        key += "-" + source_manifest()["digest"][:10]
+    if fresh:
+        key += f"-{int(time.time())}"
+    res = {
+        **getattr(mod, "RESOURCES", {"gpu": 1, "cpu": 8, "time": "0:30:00"}),
+        **(resources or {}),
+    }
+    remote = nest.remote(**res)(run_task)
+    existing = nest.Execution.find(key)
+    job = existing or remote.submit_with_key(key, task, args, commit=sha)
+    experiment = (
+        mod.experiment(args)
+        if hasattr(mod, "experiment")
+        else args.get("experiment") or DEFAULT_EXPERIMENT
+    )
+    records = repo_root() / "experiments" / experiment / "nest"
+    prior = _load(job.id)
+    record = {
+        **prior,
+        "task": task,
+        "args": args,
+        "experiment": experiment,
+        "execution_id": job.id,
+        "idempotency_key": key,
+        "commit": sha,
+        "dirty": dirty,
+        "resources": res,
+        "submitted_at": prior.get("submitted_at", _now()),
+        "reused_existing": existing is not None,
+        "source": {k: v for k, v in source_manifest().items() if k != "files"},
+    }
+    path = _write(job.id, record, records=records)
+    print(f"execution_id={job.id} key={key} record={path.relative_to(repo_root())}", flush=True)
     return job
 
 
@@ -163,6 +227,9 @@ def wait(execution_id: str) -> int:
     path = _write(execution_id, record, log_text)
 
     result = record.get("result") or {}
+    task = record.get("task")
+    if task and task != "bootstrap-smoke":
+        return _finish_task(execution_id, record, status, path)
     summary = {
         "execution_id": execution_id,
         "state": status.state,
@@ -179,6 +246,28 @@ def wait(execution_id: str) -> int:
     return 0 if status.state == "SUCCEEDED" and result.get("passed") else 1
 
 
+def _finish_task(execution_id: str, record: dict, status, path: Path) -> int:
+    mod = tasks.load(record["task"])
+    result = record.get("result") or {}
+    if hasattr(mod, "save") and result.get("result"):
+        out = path.parent.parent / "runs" / execution_id
+        mod.save(result, out)
+        print(f"records: {out.relative_to(repo_root())}")
+    summary = mod.summary(result) if hasattr(mod, "summary") and result else {}
+    head = {
+        "execution_id": execution_id,
+        "task": record["task"],
+        "state": status.state,
+        "slurm_job_id": status.slurm_job_id,
+        "exit_code": status.exit_code,
+        "ok": result.get("ok"),
+        "error": (result.get("error") or record.get("result_error") or "")[-1500:] or None,
+        "record": str(path.relative_to(repo_root())),
+    }
+    print(json.dumps({**head, "summary": summary}, indent=2, ensure_ascii=False, default=str))
+    return 0 if status.state == "SUCCEEDED" and result.get("ok") else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m kestrel.launch",
@@ -193,7 +282,36 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("wait", "status"):
         sub.add_parser(name).add_argument("execution_id")
     sub.add_parser("sources", help="list the files Nest would send")
+    sub.add_parser("tasks", help="list tasks")
+    run_p = sub.add_parser("run", help="submit a task: run TASK --help for its flags")
+    task_sub = run_p.add_subparsers(dest="task", required=True)
+    for name in tasks.names():
+        mod = tasks.load(name)
+        tp = task_sub.add_parser(name, help=getattr(mod, "HELP", ""))
+        mod.add_arguments(tp)
+        tp.add_argument("--no-wait", action="store_true", help="submit and return")
+        tp.add_argument("--fresh", action="store_true", help="new execution even if one exists")
+        tp.add_argument("--time", help="override the Slurm time limit, e.g. 2:00:00")
+        tp.add_argument("--gpu-count", type=int, dest="gpu_count", help="override GPUs")
     args = parser.parse_args(argv)
+
+    if args.command == "tasks":
+        for name in tasks.names():
+            mod = tasks.load(name)
+            print(
+                f"{name:12s} {getattr(mod, 'HELP', '')}  resources={getattr(mod, 'RESOURCES', {})}"
+            )
+        return 0
+    if args.command == "run":
+        skip = {"command", "task", "no_wait", "fresh", "time", "gpu_count"}
+        targs = {k: v for k, v in vars(args).items() if k not in skip}
+        res = {}
+        if args.time:
+            res["time"] = args.time
+        if args.gpu_count is not None:
+            res["gpu"] = args.gpu_count
+        job = submit_task(args.task, targs, args.fresh, res)
+        return 0 if args.no_wait else wait(job.id)
 
     if args.command == "smoke":
         job = submit_smoke(args.n, args.fresh)

@@ -1,0 +1,5 @@
+# Same as base, with the residual add and RMSNorm as separate kernels
+# (elementwise/residual_add + norm/rmsnorm) instead of norm/add_rmsnorm.
+extends: base.yaml
+model_config:
+  fused_add_rmsnorm: false

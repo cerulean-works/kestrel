@@ -34,6 +34,8 @@ dev = [
 ]
 dispatch = [
     "cerulean-nest==0.1.0b1",
+    # Configs are read on the submitting side (experiment name) and by the HF reference.
+    "pyyaml==6.0.5",
 ]
 cuda-build = [
     # torch 2.16.0 depends on cuda-toolkit==13.2.2; keep nvcc on the same release.

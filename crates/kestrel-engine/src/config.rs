@@ -185,3 +185,37 @@ impl RunConfig {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every config in the repository parses and validates.
+    #[test]
+    fn repository_configs_load() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs");
+        let mut n = 0;
+        for model in std::fs::read_dir(&root).unwrap() {
+            for f in std::fs::read_dir(model.unwrap().path()).unwrap() {
+                let p = f.unwrap().path();
+                if p.extension().is_some_and(|e| e == "yaml") {
+                    let c = RunConfig::load(&p, &[]).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+                    assert!(!c.model.is_empty());
+                    n += 1;
+                }
+            }
+        }
+        assert!(n >= 1);
+    }
+
+    #[test]
+    fn extends_and_overrides() {
+        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/tiny/unfused.yaml");
+        let c = RunConfig::load(&p, &["train.lr=2.0e-3".into(), "train.steps=7".into()]).unwrap();
+        assert_eq!(c.model_config.get("fused_add_rmsnorm"), Some(&Value::Bool(false)));
+        assert_eq!(c.model_config.get("hidden").and_then(Value::as_i64), Some(256));
+        assert_eq!(c.train.lr, 2e-3);
+        assert_eq!(c.train.steps, 7);
+        assert_eq!(c.train.total_steps, 1000);
+    }
+}

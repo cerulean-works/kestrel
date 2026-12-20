@@ -496,6 +496,7 @@ dev = [
 ]
 dispatch = [
     { name = "cerulean-nest" },
+    { name = "pyyaml" },
 ]
 train = [
     { name = "accelerate" },
@@ -514,7 +515,10 @@ dev = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.17.8" },
 ]
-dispatch = [{ name = "cerulean-nest", specifier = "==0.1.0b1" }]
+dispatch = [
+    { name = "cerulean-nest", specifier = "==0.1.0b1" },
+    { name = "pyyaml", specifier = "==6.0.5" },
+]
 train = [
     { name = "accelerate", specifier = "==1.16.0" },
     { name = "torch", specifier = "==2.16.0" },

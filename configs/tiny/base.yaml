@@ -1,0 +1,39 @@
+# Tiny Llama-architecture model: the framework's end-to-end check (batch → update) and
+# the HF parity reference. Small enough that the parity run (HF FP32, HF BF16, Rust)
+# fits in minutes; not an MFU target.
+model: tiny
+experiment: 00-framework
+
+model_config:
+  vocab: 8192
+  hidden: 256
+  layers: 4
+  heads: 4
+  head_dim: 64
+  ffn: 704
+  eps: 1.0e-5
+  rope_theta: 10000.0
+  init_std: 0.02
+  fused_add_rmsnorm: true
+
+train:
+  precision: bf16
+  seed: 0
+  batch_size: 4          # 4 documents
+  seq_len: 2048          # x 2048 tokens
+  steps: 50              # updates actually run (the parity window)
+  total_steps: 1000      # the schedule's length (HF max_steps); training stops at 50
+  warmup_steps: 10
+  schedule: cosine
+  lr: 1.0e-3
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  log_every: 10
+  timing_warmup: 5
+
+data:
+  kind: synthetic
+  seed: 1234
