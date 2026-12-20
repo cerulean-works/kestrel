@@ -1,0 +1,27 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Rust build output
+/target/
+
+# Local environment and credentials (see .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Large local experiment artifacts (records and logs under experiments/ are kept)
+experiments/*/artifacts/

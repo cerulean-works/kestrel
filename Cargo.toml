@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["crates/kestrel-cuda", "crates/kestrel-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+kestrel-cuda = { path = "crates/kestrel-cuda" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.release]
+debug = "line-tables-only"

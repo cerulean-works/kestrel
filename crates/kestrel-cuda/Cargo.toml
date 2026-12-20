@@ -1,0 +1,18 @@
+[package]
+name = "kestrel-cuda"
+description = "CUDA build/link example for the Kestrel engine: nvcc-compiled kernels behind a safe Rust API."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+links = "kestrel_kernels"
+
+[features]
+# Off by default so machines without a GPU or CUDA Toolkit can build, lint and test.
+# Turning it on makes nvcc and the CUDA runtime mandatory: the build fails if either is missing.
+cuda = []
+
+[lints]
+workspace = true

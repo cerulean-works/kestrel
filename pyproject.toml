@@ -1,0 +1,63 @@
+[project]
+name = "kestrel"
+version = "0.1.0"
+description = "Cerulean text pretraining engine: Rust + CUDA training, dispatched to H200 through Nest."
+readme = "README.md"
+# Nest pickles calls with cloudpickle, which needs the same Python minor version on
+# both sides; the Nest runtime image runs Python 3.14.
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[project.scripts]
+kestrel = "kestrel:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+# Environments, as dependency groups:
+#
+#   dev         local tooling (pytest, ruff). Nest never installs it (it builds with --no-dev).
+#   dispatch    the Nest SDK that submits jobs from a laptop or CI.
+#   cuda-build  nvcc, CUDA runtime and NVRTC, pinned to the CUDA release torch is built against.
+#   train       PyTorch + Transformers Trainer + Accelerate for HF reference runs.
+#
+# The remote environment is what `uv sync --frozen --no-dev --no-install-project` installs,
+# i.e. every default group except dev, so all four stay default groups. Local machines
+# skip the GPU stack with:  uv sync --locked --no-default-groups --group dev --group dispatch
+# (`make setup`).
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+dispatch = [
+    "cerulean-nest==0.1.0b1",
+]
+cuda-build = [
+    # torch 2.16.0 depends on cuda-toolkit==13.2.2; keep nvcc on the same release.
+    "cuda-toolkit[nvcc,cudart,nvrtc]==13.2.2; sys_platform == 'linux'",
+]
+train = [
+    "torch==2.16.0",
+    "transformers==5.27.1",
+    "accelerate==1.16.0",
+]
+
+[tool.uv]
+default-groups = ["dev", "dispatch", "cuda-build", "train"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["target"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.nest.source]
+# Sent with every remote call: Python sources, the Cargo workspace and kernels. The
+# Rust build output and local experiment artifacts stay home.
+exclude = ["target", "experiments/*/artifacts"]
