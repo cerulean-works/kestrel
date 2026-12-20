@@ -1,0 +1,6 @@
+[kestrel 05:18:15] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:18:30] built in 14.8s
+[kestrel 05:18:32] $ kestrel op compile --target sm_90 position/rope -> exit 0 (1.7s)
+[kestrel 05:18:44] $ kestrel op check position/rope -> exit 0 (12.0s)
+[kestrel 05:18:47] $ kestrel op bench position/rope --dtype bf16 --iters 30 --dims B=4,S=2048 -> exit 0 (3.5s)
+[kestrel 05:18:51] $ kestrel op bench position/rope --dtype bf16 --iters 30 --dims B=1,S=8192 -> exit 0 (3.5s)
