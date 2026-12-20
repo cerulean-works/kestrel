@@ -518,7 +518,7 @@ pub mod packed {
                         for j in t * w..(t + 1) * w {
                             let (g, want) = (o.data[j], packed[i].data[j]);
                             let err = if g == want { 0.0 } else { (g - want).abs() };
-                            if !(err as f64 <= atol + rtol * want.abs() as f64) {
+                            if err.is_nan() || err as f64 > atol + rtol * want.abs() as f64 {
                                 ok[i] = false;
                             }
                             if err.is_nan() || err > worst[i].0 {
