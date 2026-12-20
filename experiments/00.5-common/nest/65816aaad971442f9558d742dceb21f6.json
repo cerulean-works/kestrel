@@ -40,11 +40,11 @@
   },
   "status": {
     "execution_id": "65816aaad971442f9558d742dceb21f6",
-    "state": "QUEUED",
+    "state": "RUNNING",
     "acknowledgement": "CONFIRMED",
     "attempt": 1,
     "slurm_job_id": 1076570,
-    "slurm_state": null,
+    "slurm_state": "RUNNING",
     "platform": "default",
     "error_kind": null,
     "error_message": null,
@@ -57,5 +57,5 @@
     "build_log_tail": null,
     "succeeded": false
   },
-  "updated_at": "2026-12-21T05:25:08+08:00"
+  "updated_at": "2026-12-21T05:25:39+08:00"
 }

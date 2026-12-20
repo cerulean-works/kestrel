@@ -589,6 +589,28 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         BenchReport { name: "forward".into(), shape: shape.clone(), samples_ms: fwd, flops: fl, bytes: io },
         BenchReport { name: "backward".into(), shape: shape.clone(), samples_ms: bwd, flops: 2.5 * fl, bytes: 2.0 * io },
     ];
+    // Per-kernel breakdown of forward + backward (mean of 3 profiled iterations).
+    if args.get("prof", 1) == 1 {
+        gpu.sync()?;
+        gpu.set_profiling(true);
+        for _ in 0..3 {
+            forward(gpu, &dims, &rule, &gq, &gg, &gb, docs, &o, None)?;
+            backward(gpu, &dims, &rule, &gq, &gg, &gb, docs, &d_o, &dqkv, &dg, &db)?;
+        }
+        gpu.profile_collect()?;
+        gpu.set_profiling(false);
+        let mut prof = gpu.profile_take();
+        prof.sort_by(|a, b| b.2.total_cmp(&a.2));
+        for (label, launches, ms) in prof {
+            out.push(BenchReport {
+                name: format!("profile {label} x{}", launches / 3),
+                shape: shape.clone(),
+                samples_ms: vec![ms / 3.0],
+                flops: 0.0,
+                bytes: 0.0,
+            });
+        }
+    }
     if args.get("rec", 0) == 1 {
         let rec = time_iters(gpu, args.warmup.min(2), args.iters.min(5), || {
             forward_recurrent(gpu, &dims, &rule, &gq, &gg, &gb, docs, &o, None)
