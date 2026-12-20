@@ -1,0 +1,7 @@
+[kestrel 05:12:44] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:13:00] built in 15.7s
+[kestrel 05:13:13] $ kestrel op compile --target sm_90 attention/flash -> exit 0 (13.2s)
+[kestrel 05:13:42] $ kestrel op check attention/flash -> exit 1 (28.3s)
+[kestrel 05:13:42] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=8,Hkv=2,D=256,naive=1 -> exit 0 (0.8s)
+[kestrel 05:13:44] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=40,Hkv=8,D=128,naive=1 -> exit 0 (1.2s)
+[kestrel 05:13:46] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1 -> exit 0 (2.8s)

@@ -1,0 +1,5 @@
+# Same as base, with attention/flash (00.5 shared component A) instead of attention/naive.
+extends: base.yaml
+experiment: 00.5-common
+model_config:
+  attention: flash

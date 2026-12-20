@@ -1,0 +1,2339 @@
+{
+  "execution_id": "b4d456d8ea184cb59cf06916b1f59960",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "attention/flash"
+    ],
+    "bench": [
+      "attention/flash:B=4,S=2048,Hq=8,Hkv=2,D=256,naive=1",
+      "attention/flash:B=4,S=2048,Hq=40,Hkv=8,D=128,naive=1",
+      "attention/flash:B=4,S=2048,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1"
+    ],
+    "dtype": "bf16",
+    "iters": 20,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-bb20fd3f79b0-50159a004b",
+  "commit": "bb20fd3f79b03706c089b1ba6053f1d5cd9f49c1",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:45:00"
+  },
+  "submitted_at": "2026-12-21T05:12:30+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/attention",
+    "digest": "sha256:8d3b07f8d34a82b2d1eeddff59b4b67be121a5d07b8428fc2951ad0c1f60315a",
+    "bytes": 3832521,
+    "archive_bytes": 605480
+  },
+  "status": {
+    "execution_id": "b4d456d8ea184cb59cf06916b1f59960",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076545,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T05:14:07+08:00",
+  "finished_at": "2026-12-21T05:14:28+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "attention/flash"
+      ],
+      "bench": [
+        "attention/flash:B=4,S=2048,Hq=8,Hkv=2,D=256,naive=1",
+        "attention/flash:B=4,S=2048,Hq=40,Hkv=8,D=128,naive=1",
+        "attention/flash:B=4,S=2048,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1"
+      ],
+      "dtype": "bf16",
+      "iters": 20,
+      "no_check": false,
+      "experiment": "00.5-common"
+    },
+    "commit": "bb20fd3f79b03706c089b1ba6053f1d5cd9f49c1",
+    "node": {
+      "hostname": "25a-hgpn018",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:9A:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 15.715632200008258,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "attention/flash"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "attention/flash/fwd.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 919984,
+            "ms": 2394.345668
+          },
+          {
+            "module": "attention/flash/bwd.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 3768080,
+            "ms": 10745.76736
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 13.16113556700293
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "attention/flash"
+        ],
+        "exit_code": 1,
+        "lines": [
+          {
+            "op": "attention/flash",
+            "case": "f64 B=2 S=150 Hq=4 Hkv=2 D=64 docs [150 | 67+83]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00267747309892008,
+                "max_rel": 0.001776087681828005,
+                "atol": 0.01984375
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.0603499465133837e-06,
+                "max_rel": 5.6051144274685105e-08,
+                "atol": 0.0008238299783440985
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0016914475487851965,
+                "max_rel": 0.0029156586831165336,
+                "atol": 0.009282520773828669
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.01793873512667421,
+                "max_rel": 0.002826431780302916,
+                "atol": 0.08604596596678032
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.01552871142605472,
+                "max_rel": 0.002255684338108258,
+                "atol": 0.0984394257714789
+              }
+            ],
+            "note": "flash relL2 out 1.78e-3 dQ 2.92e-3 dK 2.83e-3 dV 2.26e-3; naive relL2 out 2.22e-3 dQ 2.78e-3 dK 2.71e-3 dV 2.27e-3; ",
+            "ms": 27989.314439
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 B=2 S=150 Hq=4 Hkv=2 D=96 docs [150 | 67+83]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0029355965723163457,
+                "max_rel": 0.0017705628078542425,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.2372871420751608e-06,
+                "max_rel": 6.366003855555552e-08,
+                "atol": 0.0009139080098631446
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.001650616682742339,
+                "max_rel": 0.0028628327514118534,
+                "atol": 0.00857138219061699
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.016920435724908867,
+                "max_rel": 0.0028148033564248586,
+                "atol": 0.08417977673540508
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.011850762847649854,
+                "max_rel": 0.0022915500646312633,
+                "atol": 0.08007635058953097
+              }
+            ],
+            "note": "flash relL2 out 1.77e-3 dQ 2.86e-3 dK 2.81e-3 dV 2.29e-3; naive relL2 out 2.27e-3 dQ 2.91e-3 dK 2.92e-3 dV 2.29e-3; ",
+            "ms": 27989.370571
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 B=2 S=150 Hq=4 Hkv=2 D=128 docs [150 | 67+83]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0027968072255075693,
+                "max_rel": 0.0017987977659917275,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.7446081868044416e-06,
+                "max_rel": 5.837391640684802e-08,
+                "atol": 0.0009076442875471628
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0016750552001844055,
+                "max_rel": 0.0028703833924465377,
+                "atol": 0.010187386723159901
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.013875534839782322,
+                "max_rel": 0.002856717818224692,
+                "atol": 0.08543846016211153
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.01126038527273332,
+                "max_rel": 0.002298981662211668,
+                "atol": 0.08512945606676882
+              }
+            ],
+            "note": "flash relL2 out 1.80e-3 dQ 2.87e-3 dK 2.86e-3 dV 2.30e-3; naive relL2 out 2.27e-3 dQ 2.80e-3 dK 2.81e-3 dV 2.30e-3; ",
+            "ms": 27989.389289000002
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 B=2 S=150 Hq=4 Hkv=2 D=256 docs [150 | 67+83]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0028370805600147486,
+                "max_rel": 0.001779793751644788,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.7102455895923185e-06,
+                "max_rel": 1.214684774026742e-07,
+                "atol": 0.0008288681773263388
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0021841555766476395,
+                "max_rel": 0.002928641879218577,
+                "atol": 0.011533975549823786
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.01966424798571076,
+                "max_rel": 0.0029260136610963897,
+                "atol": 0.09920965873910793
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.011515983520646422,
+                "max_rel": 0.0022680229439109557,
+                "atol": 0.0935575587116222
+              }
+            ],
+            "note": "flash relL2 out 1.78e-3 dQ 2.93e-3 dK 2.93e-3 dV 2.27e-3; naive relL2 out 2.24e-3 dQ 2.84e-3 dK 2.81e-3 dV 2.28e-3; ",
+            "ms": 27989.413062
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 B=2 S=150 Hq=4 Hkv=2 D=512 docs [150 | 67+83]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0030599430920932313,
+                "max_rel": 0.0017724728243126407,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 5.427912558531034e-06,
+                "max_rel": 2.1785047764538788e-07,
+                "atol": 0.0009604339838593519
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.001857495318505764,
+                "max_rel": 0.0029318185002121747,
+                "atol": 0.008558548146545827
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.020943048862472224,
+                "max_rel": 0.0029360179953300835,
+                "atol": 0.08242441632443524
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.01569414463009,
+                "max_rel": 0.002293269832317576,
+                "atol": 0.08781388289260181
+              }
+            ],
+            "note": "flash relL2 out 1.77e-3 dQ 2.93e-3 dK 2.94e-3 dV 2.29e-3; naive relL2 out 2.27e-3 dQ 2.90e-3 dK 2.89e-3 dV 2.29e-3; ",
+            "ms": 27989.426426
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 window W=1 S=70 Hq=4 Hkv=1 D=64 docs 1,2,3,5,9,40,10",
+            "passed": false,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 8.344650268554688e-07,
+                "max_rel": 6.920889926732467e-08,
+                "atol": 0.0005688935160636903
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 1.1827796697616577e-07,
+                "max_rel": 1.5884582644649316e-06,
+                "atol": 0.0
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 7.450580596923828e-07,
+                "max_rel": 9.397946967758166e-06,
+                "atol": 0.0
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0078125,
+                "max_rel": 0.0017220110700822465,
+                "atol": 0.06929687500000001
+              }
+            ],
+            "note": "flash relL2 out 0.00e0 dQ 1.59e-6 dK 9.40e-6 dV 1.72e-3; naive relL2 out 0.00e0 dQ 0.00e0 dK 0.00e0 dV 0.00e0; ",
+            "ms": 27989.440686
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 window W=3 S=129 Hq=4 Hkv=1 D=64 docs 1,2,3,5,9,40,69",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0028687518853399707,
+                "max_rel": 0.001607674633870014,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 8.864466103375435e-07,
+                "max_rel": 7.04951542916871e-08,
+                "atol": 0.0007959039473667666
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0022831143812756527,
+                "max_rel": 0.0038073521019834434,
+                "atol": 0.013732522182195384
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.014084441503370293,
+                "max_rel": 0.0037671620406917817,
+                "atol": 0.0794992998399894
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.012452209053731789,
+                "max_rel": 0.002135052953117325,
+                "atol": 0.08614719280322505
+              }
+            ],
+            "note": "flash relL2 out 1.61e-3 dQ 3.81e-3 dK 3.77e-3 dV 2.14e-3; naive relL2 out 2.05e-3 dQ 3.31e-3 dK 3.32e-3 dV 2.06e-3; ",
+            "ms": 27989.457507
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 window W=17 S=200 Hq=4 Hkv=1 D=128 docs 1,2,3,5,9,40,140",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0028306959782489205,
+                "max_rel": 0.001720301852331061,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 9.854271558751293e-07,
+                "max_rel": 5.964721874069494e-08,
+                "atol": 0.0010417287640621196
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002195324889767647,
+                "max_rel": 0.0031213550576815723,
+                "atol": 0.009997765524015502
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.018137680177748194,
+                "max_rel": 0.003095309351849939,
+                "atol": 0.08196491050455691
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.014236345432379949,
+                "max_rel": 0.0022117762413299677,
+                "atol": 0.09328588023502814
+              }
+            ],
+            "note": "flash relL2 out 1.72e-3 dQ 3.12e-3 dK 3.10e-3 dV 2.21e-3; naive relL2 out 2.18e-3 dQ 2.88e-3 dK 2.88e-3 dV 2.18e-3; ",
+            "ms": 27989.477955000002
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 window W=64 S=191 Hq=4 Hkv=1 D=256 docs 1,2,3,5,9,40,131",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0027726469042501645,
+                "max_rel": 0.0016664080974111459,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 2.1882511092030654e-06,
+                "max_rel": 1.3017976795954973e-07,
+                "atol": 0.0008058004329859021
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0019407428936411564,
+                "max_rel": 0.0030778859260604573,
+                "atol": 0.00942256858232732
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0186324504715234,
+                "max_rel": 0.003046381900486804,
+                "atol": 0.10762354252556305
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.018827399857943128,
+                "max_rel": 0.002260789665349982,
+                "atol": 0.12906495163518705
+              }
+            ],
+            "note": "flash relL2 out 1.67e-3 dQ 3.08e-3 dK 3.05e-3 dV 2.26e-3; naive relL2 out 2.15e-3 dQ 3.00e-3 dK 2.96e-3 dV 2.24e-3; ",
+            "ms": 27989.499669
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 window W=65 S=160 Hq=4 Hkv=1 D=512 docs 1,2,3,5,9,40,100",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.003053115091135039,
+                "max_rel": 0.001648984401906397,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 4.136867419290979e-06,
+                "max_rel": 2.16377505322585e-07,
+                "atol": 0.000841554503507142
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0027855425220160157,
+                "max_rel": 0.0031582086045401853,
+                "atol": 0.013372906310689889
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.02165535501058824,
+                "max_rel": 0.0031364758620825647,
+                "atol": 0.11632007558738428
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.015929442236713776,
+                "max_rel": 0.002210348710327017,
+                "atol": 0.17646949685386773
+              }
+            ],
+            "note": "flash relL2 out 1.65e-3 dQ 3.16e-3 dK 3.14e-3 dV 2.21e-3; naive relL2 out 2.10e-3 dQ 2.96e-3 dK 2.95e-3 dV 2.20e-3; ",
+            "ms": 27989.514514
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 window W=5 S=77 Hq=4 Hkv=1 D=96 docs 1,2,3,5,9,40,17",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002865034450915571,
+                "max_rel": 0.001573819273439475,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 7.934231005535253e-07,
+                "max_rel": 7.382809347829388e-08,
+                "atol": 0.0006210171401063215
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0017302821656516865,
+                "max_rel": 0.0038190794283488433,
+                "atol": 0.008531653358352983
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.014726510928349867,
+                "max_rel": 0.003766859747806825,
+                "atol": 0.07742522296054485
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.016732664449934376,
+                "max_rel": 0.002143745022994148,
+                "atol": 0.11095965328899869
+              }
+            ],
+            "note": "flash relL2 out 1.57e-3 dQ 3.82e-3 dK 3.77e-3 dV 2.14e-3; naive relL2 out 2.02e-3 dQ 3.29e-3 dK 3.23e-3 dV 2.16e-3; ",
+            "ms": 27989.533002999997
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 qwen35 GQA [8,2,256] B=2 S=200 docs",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0029251604002344944,
+                "max_rel": 0.0017790369603592898,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 2.494665492847048e-06,
+                "max_rel": 1.254395673681265e-07,
+                "atol": 0.0009042713459429535
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0022943304538451947,
+                "max_rel": 0.0029245988218165333,
+                "atol": 0.010103777552851207
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.025575750576640743,
+                "max_rel": 0.002897058001158679,
+                "atol": 0.1245057156185367
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.020412925634635926,
+                "max_rel": 0.0022811729816867798,
+                "atol": 0.1604049410004661
+              }
+            ],
+            "note": "flash relL2 out 1.78e-3 dQ 2.92e-3 dK 2.90e-3 dV 2.28e-3; naive relL2 out 2.24e-3 dQ 2.90e-3 dK 2.89e-3 dV 2.28e-3; ",
+            "ms": 27989.549636
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 maverick GQA [40,8,128] B=2 S=200 docs",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0031280152479951084,
+                "max_rel": 0.001777557221643221,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.7203785533936866e-06,
+                "max_rel": 5.8359375400954914e-08,
+                "atol": 0.0009508936802028073
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0019300399521537948,
+                "max_rel": 0.002897650558749767,
+                "atol": 0.011767305365737713
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03247845262971438,
+                "max_rel": 0.0028508337865652002,
+                "atol": 0.139482452639101
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.022714488696939483,
+                "max_rel": 0.0022891567566684285,
+                "atol": 0.15282530582703943
+              }
+            ],
+            "note": "flash relL2 out 1.78e-3 dQ 2.90e-3 dK 2.85e-3 dV 2.29e-3; naive relL2 out 2.26e-3 dQ 2.84e-3 dK 2.82e-3 dV 2.29e-3; ",
+            "ms": 27989.565394999998
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 nemotron GQA [32,2,128] B=2 S=200 docs",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0029705230193098897,
+                "max_rel": 0.001778941141200698,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.6512348173236546e-06,
+                "max_rel": 5.9410634416108175e-08,
+                "atol": 0.000965695217089839
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0018439292995364176,
+                "max_rel": 0.002906247659711202,
+                "atol": 0.011698203959499222
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.045201245159445236,
+                "max_rel": 0.0028773784095291704,
+                "atol": 0.23488770864399744
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03533733313976839,
+                "max_rel": 0.002296566017103605,
+                "atol": 0.24855611008675052
+              }
+            ],
+            "note": "flash relL2 out 1.78e-3 dQ 2.91e-3 dK 2.88e-3 dV 2.30e-3; naive relL2 out 2.26e-3 dQ 2.83e-3 dK 2.83e-3 dV 2.31e-3; ",
+            "ms": 27989.584316999997
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 huginn MHA [55,55,96] B=2 S=200 docs",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0029605287165074268,
+                "max_rel": 0.0017786618819840552,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.925963928783858e-06,
+                "max_rel": 6.661170683550845e-08,
+                "atol": 0.0009398253656837789
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002890668719566891,
+                "max_rel": 0.002912507969160463,
+                "atol": 0.012803737576927822
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.015856098486306758,
+                "max_rel": 0.002858162147397073,
+                "atol": 0.10036753435816376
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.010892915602086717,
+                "max_rel": 0.002294895159811202,
+                "atol": 0.08173797978058303
+              }
+            ],
+            "note": "flash relL2 out 1.78e-3 dQ 2.91e-3 dK 2.86e-3 dV 2.29e-3; naive relL2 out 2.26e-3 dQ 2.87e-3 dK 2.85e-3 dV 2.29e-3; ",
+            "ms": 27989.604084
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 gemma global MQA [8,1,512] scale=1 B=1 S=300 docs",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0030300213228904305,
+                "max_rel": 0.0017871463952081163,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 5.020033835734239e-06,
+                "max_rel": 2.3284643743459293e-07,
+                "atol": 0.0008886994757564912
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03760787288908407,
+                "max_rel": 0.0027332376900004595,
+                "atol": 0.22292796160718392
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.027788742651763343,
+                "max_rel": 0.0027074962704376157,
+                "atol": 0.15859135177859393
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0218589685858408,
+                "max_rel": 0.0023033189912086897,
+                "atol": 0.1928514547170493
+              }
+            ],
+            "note": "flash relL2 out 1.79e-3 dQ 2.73e-3 dK 2.71e-3 dV 2.30e-3; ",
+            "ms": 27989.625346
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 gemma local [8,1,256] W=512 scale=1 S=511",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0029046264571100933,
+                "max_rel": 0.0018287437288527764,
+                "atol": 0.019921875000000002
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 3.061947561278089e-06,
+                "max_rel": 1.1133449268262255e-07,
+                "atol": 0.001116081796561403
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.030239075956073336,
+                "max_rel": 0.0026669426685288727,
+                "atol": 0.16064521848087854
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.025861063156572328,
+                "max_rel": 0.0026403622530599214,
+                "atol": 0.15931033427160723
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.02175957580572785,
+                "max_rel": 0.0023355270607164644,
+                "atol": 0.14940638554842298
+              }
+            ],
+            "note": "flash relL2 out 1.83e-3 dQ 2.67e-3 dK 2.64e-3 dV 2.34e-3; ",
+            "ms": 27989.63853
+          },
+          {
+            "op": "attention/flash",
+            "case": "mask probe B=1 S=511 Hq=2 Hkv=1 D=256 W=512 (exp(lse)=count, dV=sum 1/count)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "visible count",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0001953125
+              }
+            ],
+            "note": "",
+            "ms": 27989.650827999998
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 gemma local [8,1,256] W=512 scale=1 S=512",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0028491894877749058,
+                "max_rel": 0.0018214124484040453,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 3.593042471550234e-06,
+                "max_rel": 1.1242056041721003e-07,
+                "atol": 0.0009984587165207546
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03581801100875204,
+                "max_rel": 0.002626995502810525,
+                "atol": 0.2147466353731607
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.027046675936786002,
+                "max_rel": 0.002573929014094882,
+                "atol": 0.16871540392773182
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.02151354543879691,
+                "max_rel": 0.002343925474284469,
+                "atol": 0.13500493168424776
+              }
+            ],
+            "note": "flash relL2 out 1.82e-3 dQ 2.63e-3 dK 2.57e-3 dV 2.34e-3; ",
+            "ms": 27989.663477000002
+          },
+          {
+            "op": "attention/flash",
+            "case": "mask probe B=1 S=512 Hq=2 Hkv=1 D=256 W=512 (exp(lse)=count, dV=sum 1/count)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "visible count",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0001953125
+              }
+            ],
+            "note": "",
+            "ms": 27989.677843999998
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 gemma local [8,1,256] W=512 scale=1 S=513",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002865933673797172,
+                "max_rel": 0.0018181939706143472,
+                "atol": 0.019921875000000002
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 2.7588339399642337e-06,
+                "max_rel": 1.1109228535175457e-07,
+                "atol": 0.0009711635561228246
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.023852750739012052,
+                "max_rel": 0.0026574070284946746,
+                "atol": 0.14690327373114057
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.02955216792570292,
+                "max_rel": 0.002626820852138032,
+                "atol": 0.1326986959313143
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.018452881980458358,
+                "max_rel": 0.0023187545235241196,
+                "atol": 0.1551399922252442
+              }
+            ],
+            "note": "flash relL2 out 1.82e-3 dQ 2.66e-3 dK 2.63e-3 dV 2.32e-3; ",
+            "ms": 27989.686252
+          },
+          {
+            "op": "attention/flash",
+            "case": "mask probe B=1 S=513 Hq=2 Hkv=1 D=256 W=512 (exp(lse)=count, dV=sum 1/count)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "visible count",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0001953125
+              }
+            ],
+            "note": "",
+            "ms": 27989.697827
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 deepseek [64,1,512] W=128 sinks K==V S=127",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0029754357588100966,
+                "max_rel": 0.0018242652553391802,
+                "atol": 0.01984963714406821
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 5.702872117652191e-06,
+                "max_rel": 2.0966628494849219e-07,
+                "atol": 0.0009054660824071464
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002707811729231513,
+                "max_rel": 0.0028124749347200983,
+                "atol": 0.012701059608001011
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.09608359576131065,
+                "max_rel": 0.002809155296868111,
+                "atol": 0.36274529189104526
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.05881565397580246,
+                "max_rel": 0.002343951847178668,
+                "atol": 0.4117748325162148
+              },
+              {
+                "what": "dsinks (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.013298022177619107,
+                "max_rel": 0.0020235349599625327,
+                "atol": 0.11527515011768644
+              }
+            ],
+            "note": "flash relL2 out 1.82e-3 dQ 2.81e-3 dK 2.81e-3 dV 2.34e-3; ",
+            "ms": 27989.703379000002
+          },
+          {
+            "op": "attention/flash",
+            "case": "mask probe B=1 S=127 Hq=2 Hkv=1 D=512 W=128 (exp(lse)=count, dV=sum 1/count)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "visible count",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.00078125
+              }
+            ],
+            "note": "",
+            "ms": 27989.714432
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 deepseek [64,1,512] W=128 sinks K==V S=128",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.003007262344496331,
+                "max_rel": 0.0018265848989007902,
+                "atol": 0.019849065547515417
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 6.303961221476584e-06,
+                "max_rel": 2.0945624089641213e-07,
+                "atol": 0.0010126051064548965
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002191304872220856,
+                "max_rel": 0.0028053679891546406,
+                "atol": 0.011115606209358826
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.07736169285814398,
+                "max_rel": 0.0028107525755527224,
+                "atol": 0.4293267536597973
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.053171139769078835,
+                "max_rel": 0.0023309569809878113,
+                "atol": 0.3735307608852115
+              },
+              {
+                "what": "dsinks (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.012098862791410259,
+                "max_rel": 0.0020984996780613486,
+                "atol": 0.14275316387118564
+              }
+            ],
+            "note": "flash relL2 out 1.83e-3 dQ 2.81e-3 dK 2.81e-3 dV 2.33e-3; ",
+            "ms": 27989.723506000002
+          },
+          {
+            "op": "attention/flash",
+            "case": "mask probe B=1 S=128 Hq=2 Hkv=1 D=512 W=128 (exp(lse)=count, dV=sum 1/count)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "visible count",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.00078125
+              }
+            ],
+            "note": "",
+            "ms": 27989.737801
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 deepseek [64,1,512] W=128 sinks K==V S=129",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00293036085558962,
+                "max_rel": 0.0018220709971672187,
+                "atol": 0.01985362769997582
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 5.620908811287961e-06,
+                "max_rel": 2.1259572053500295e-07,
+                "atol": 0.0010011170404162124
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002098539604994898,
+                "max_rel": 0.0027952424519484104,
+                "atol": 0.009928732247470613
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.07035376760343581,
+                "max_rel": 0.002791130577418159,
+                "atol": 0.4266167932885848
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.059054004325926,
+                "max_rel": 0.002335542306931325,
+                "atol": 0.3976608521915334
+              },
+              {
+                "what": "dsinks (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.01262203394446093,
+                "max_rel": 0.0016826830013139263,
+                "atol": 0.18336573199755496
+              }
+            ],
+            "note": "flash relL2 out 1.82e-3 dQ 2.80e-3 dK 2.79e-3 dV 2.34e-3; ",
+            "ms": 27989.743221
+          },
+          {
+            "op": "attention/flash",
+            "case": "mask probe B=1 S=129 Hq=2 Hkv=1 D=512 W=128 (exp(lse)=count, dV=sum 1/count)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "visible count",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.00078125
+              }
+            ],
+            "note": "",
+            "ms": 27989.755491
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive qwen35 [8,2,256] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.002828936158436767,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0034672421974464495,
+                "atol": 0.040820312500000004
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.033203125,
+                "max_rel": 0.0036419932124146896,
+                "atol": 0.34003906250000004
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.02197265625,
+                "max_rel": 0.002341269258405443,
+                "atol": 0.34882812500000004
+              }
+            ],
+            "note": "",
+            "ms": 27989.764532999998
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive maverick [40,8,128] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028311546503501086,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0037633500170660542,
+                "atol": 0.0322265625
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.037109375,
+                "max_rel": 0.0037431876432874626,
+                "atol": 0.42861328125000003
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.029296875,
+                "max_rel": 0.002348693819029765,
+                "atol": 0.4560546875
+              }
+            ],
+            "note": "",
+            "ms": 27989.774303000002
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive nemotron [32,2,128] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028286956498172343,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.003773199141764276,
+                "atol": 0.0271484375
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0537109375,
+                "max_rel": 0.003759996896534616,
+                "atol": 0.64912109375
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.032379150390625,
+                "max_rel": 0.002347141397696548,
+                "atol": 0.7286621093750001
+              }
+            ],
+            "note": "",
+            "ms": 27989.784244
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive gemma local [8,1,256] W=512 B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028350392924149604,
+                "atol": 0.0498046875
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0034608152909424107,
+                "atol": 0.02255859375
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0400390625,
+                "max_rel": 0.0036382947125157337,
+                "atol": 0.482452392578125
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.033203125,
+                "max_rel": 0.0023444636498197264,
+                "atol": 0.5535156250000001
+              }
+            ],
+            "note": "",
+            "ms": 27989.794417999998
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive gemma global [8,1,512] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.002826276976884507,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.003712817406150832,
+                "atol": 0.0376953125
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.041015625,
+                "max_rel": 0.0037495092708561646,
+                "atol": 0.5185546875
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0322265625,
+                "max_rel": 0.0023423533654945055,
+                "atol": 0.5339843750000001
+              }
+            ],
+            "note": "",
+            "ms": 27989.809655999998
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive deepseek [64,1,512] W=128 B=1 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028347192811511873,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00225830078125,
+                "max_rel": 0.0037490219490255525,
+                "atol": 0.0298828125
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.127197265625,
+                "max_rel": 0.0037802534008930778,
+                "atol": 1.0952850341796876
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.05670166015625,
+                "max_rel": 0.0023429265619710317,
+                "atol": 1.2423187255859376
+              }
+            ],
+            "note": "",
+            "ms": 27989.81669
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive huginn [55,55,96] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.002824182583950811,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0037781062979482046,
+                "atol": 0.030468750000000003
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03125,
+                "max_rel": 0.0036753892187276096,
+                "atol": 0.2234375
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0078125,
+                "max_rel": 9.137532021633129e-05,
+                "atol": 0.24375000000000002
+              }
+            ],
+            "note": "",
+            "ms": 27989.822959
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive mha_probe [16,16,64] short B=16 S=512",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028015013102257783,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.003625210858107788,
+                "atol": 0.0291015625
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03125,
+                "max_rel": 0.003556472172632173,
+                "atol": 0.209375
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 6.0396032311918856e-05,
+                "atol": 0.19609375
+              }
+            ],
+            "note": "",
+            "ms": 27989.830406
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive mha_probe [16,16,96] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.002828145195834492,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0025634765625,
+                "max_rel": 0.003788527213345489,
+                "atol": 0.024316406250000002
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03125,
+                "max_rel": 0.0036886654225348372,
+                "atol": 0.2171875
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0078125,
+                "max_rel": 8.876086185074211e-05,
+                "atol": 0.2078125
+              }
+            ],
+            "note": "",
+            "ms": 27989.836469
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive mha_probe [16,16,128] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.002826609300175446,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0037774333880772996,
+                "atol": 0.030859375
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03125,
+                "max_rel": 0.0036971124831435636,
+                "atol": 0.2109375
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 8.836194518717072e-05,
+                "atol": 0.19921875
+              }
+            ],
+            "note": "",
+            "ms": 27989.842322
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive mha_probe [16,16,256] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028204295331760673,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.003484072345359514,
+                "atol": 0.03359375
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03125,
+                "max_rel": 0.0035001410713915906,
+                "atol": 0.234375
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0078125,
+                "max_rel": 9.056398903548915e-05,
+                "atol": 0.18515625000000002
+              }
+            ],
+            "note": "",
+            "ms": 27989.860543
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive gqa_ratio_probe [32,2,128] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028212168640186284,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.00376680535857778,
+                "atol": 0.028515625000000003
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0595703125,
+                "max_rel": 0.003746277195813597,
+                "atol": 0.7502685546875001
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0322265625,
+                "max_rel": 0.002346101476533774,
+                "atol": 0.65748291015625
+              }
+            ],
+            "note": "",
+            "ms": 27989.87132
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive gqa_ratio_probe [32,8,128] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0028281287417659564,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.003764856247033356,
+                "atol": 0.028125
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.037109375,
+                "max_rel": 0.003749908222916324,
+                "atol": 0.38222656250000003
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0234375,
+                "max_rel": 0.002345941060653352,
+                "atol": 0.351171875
+              }
+            ],
+            "note": "",
+            "ms": 27989.881217000002
+          },
+          {
+            "op": "attention/flash",
+            "case": "vs naive gqa_ratio_probe [32,32,128] B=4 S=2048",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.002828040508707543,
+                "atol": 0.05
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.002685546875,
+                "max_rel": 0.0037665904158425997,
+                "atol": 0.0291015625
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.03125,
+                "max_rel": 0.0036812473865714397,
+                "atol": 0.2109375
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0078125,
+                "max_rel": 9.241626612153876e-05,
+                "atol": 0.209375
+              }
+            ],
+            "note": "",
+            "ms": 27989.88669
+          },
+          {
+            "op": "attention/flash",
+            "case": "packed YAML docs (21, T=8192) = each doc alone: GQA [4,2,128]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0006739069589430308,
+                "atol": 0.01
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0011319143619821428,
+                "atol": 0.0050390625
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.015625,
+                "max_rel": 0.001359616135113652,
+                "atol": 0.0565625
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.0078125,
+                "max_rel": 3.447707273683768e-05,
+                "atol": 0.055
+              }
+            ],
+            "note": "",
+            "ms": 27989.892458
+          },
+          {
+            "op": "attention/flash",
+            "case": "packed: replacing even documents leaves odd documents bitwise unchanged: GQA [4,2,128]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 27989.910061
+          },
+          {
+            "op": "attention/flash",
+            "case": "packed YAML docs (21, T=8192) = each doc alone: gemma local [2,1,256] W=512 scale=1",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0006786899784378695,
+                "atol": 0.01
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.03125,
+                "max_rel": 0.0011006268028545562,
+                "atol": 0.08
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.015625,
+                "max_rel": 0.0013402671053380994,
+                "atol": 0.054375
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.0078125,
+                "max_rel": 4.369377673876265e-05,
+                "atol": 0.051562500000000004
+              }
+            ],
+            "note": "",
+            "ms": 27989.917529
+          },
+          {
+            "op": "attention/flash",
+            "case": "packed: replacing even documents leaves odd documents bitwise unchanged: gemma local [2,1,256] W=512 scale=1",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 27989.924780999998
+          },
+          {
+            "op": "attention/flash",
+            "case": "packed YAML docs (21, T=8192) = each doc alone: deepseek [4,1,512] W=128 sinks K==V",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.0007708349424586746,
+                "atol": 0.009960937500000001
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.001953125,
+                "max_rel": 0.00127289729995391,
+                "atol": 0.0051171875
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.03125,
+                "max_rel": 0.0015866297315191564,
+                "atol": 0.06281250000000001
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 5e-3)",
+                "max_abs": 0.0078125,
+                "max_rel": 3.839241910762305e-05,
+                "atol": 0.0565625
+              }
+            ],
+            "note": "",
+            "ms": 27989.929845
+          },
+          {
+            "op": "attention/flash",
+            "case": "packed: replacing even documents leaves odd documents bitwise unchanged: deepseek [4,1,512] W=128 sinks K==V",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dQ",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 27989.936449999997
+          },
+          {
+            "op": "attention/flash",
+            "case": "f64 packed YAML docs 1..511 (S=1870) [2,1,64] W=100",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0028717322804001633,
+                "max_rel": 0.0017934154133489467,
+                "atol": 0.02
+              },
+              {
+                "what": "lse (max_rel = rel L2 <= 1e-4)",
+                "max_abs": 1.3093930117946684e-06,
+                "max_rel": 5.5082619464150377e-08,
+                "atol": 0.0009748642090366981
+              },
+              {
+                "what": "dQ (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.0016676146749867171,
+                "max_rel": 0.002863780961980739,
+                "atol": 0.008766055434923604
+              },
+              {
+                "what": "dK (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.015409550181328946,
+                "max_rel": 0.002784806581964391,
+                "atol": 0.07077060019618912
+              },
+              {
+                "what": "dV (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.013863658470007145,
+                "max_rel": 0.0022980754589373635,
+                "atol": 0.08250288463729481
+              }
+            ],
+            "note": "flash relL2 out 1.79e-3 dQ 2.86e-3 dK 2.78e-3 dV 2.30e-3; naive relL2 out 2.27e-3 dQ 2.82e-3 dK 2.79e-3 dV 2.28e-3; ",
+            "ms": 27989.940528
+          },
+          {
+            "op": "attention/flash",
+            "case": "mask probe B=1 S=8192 Hq=2 Hkv=1 D=64 W=512 (exp(lse)=count, dV=sum 1/count)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "visible count",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0001953125
+              }
+            ],
+            "note": "",
+            "ms": 27989.947569999997
+          },
+          {
+            "op": "attention/flash",
+            "case": "shared KV gemma local [8,1,256] W=512, 3 consumers: accumulated f32 dK/dV = sum of consumers",
+            "passed": true,
+            "errors": [
+              {
+                "what": "dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "consumer 0 vs f64 relL2 dK 2.07e-3 dV 1.31e-3; ",
+            "ms": 27989.950963
+          },
+          {
+            "op": "attention/flash",
+            "case": "shared KV gemma local [8,1,256] W=512, 3 consumers: accumulated bf16 dK/dV = sum of consumers",
+            "passed": true,
+            "errors": [
+              {
+                "what": "dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 27989.955091
+          },
+          {
+            "op": "attention/flash",
+            "case": "shared KV gemma global [8,1,512], 2 consumers: accumulated f32 dK/dV = sum of consumers",
+            "passed": true,
+            "errors": [
+              {
+                "what": "dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "consumer 0 vs f64 relL2 dK 2.10e-3 dV 1.14e-3; ",
+            "ms": 27989.95846
+          },
+          {
+            "op": "attention/flash",
+            "case": "shared KV gemma global [8,1,512], 2 consumers: accumulated bf16 dK/dV = sum of consumers",
+            "passed": true,
+            "errors": [
+              {
+                "what": "dK",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dV",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 27989.963192000003
+          },
+          {
+            "op": "attention/flash",
+            "case": "shared KV deepseek K==V [64,1,512] W=128 sinks: dKV = dK + dV, accumulated over 2 consumers",
+            "passed": false,
+            "errors": [
+              {
+                "what": "consumer 0: dKV = dK + dV",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "consumer 0 dKV vs f64 (max_rel = rel L2 <= 1e-2)",
+                "max_abs": 0.060957573140266064,
+                "max_rel": 0.0019707569711274256,
+                "atol": 0.5765286981175167
+              },
+              {
+                "what": "consumer 1: dKV = dK + dV",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "accumulated dKV",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 27989.966594999998
+          }
+        ],
+        "stderr_tail": "kestrel op check: 2 failing case(s)\n",
+        "seconds": 28.337926312931813
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "attention/flash",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,Hq=8,Hkv=2,D=256,naive=1"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "attention/flash",
+              "bench": "flash forward",
+              "shape": "B=4 S=2048 Hq=8 Hkv=2 D=256 W=0",
+              "ms": {
+                "n": 20,
+                "mean": 0.4292064025998116,
+                "median": 0.42815999686717987,
+                "min": 0.4160960018634796,
+                "max": 0.44377601146698,
+                "stdev": 0.007783141632893086,
+                "p10": 0.41947201192378997,
+                "p90": 0.43935359716415406
+              },
+              "tflops": 160.57789534534209,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "flash backward (2.5x fwd FLOPs)",
+              "shape": "B=4 S=2048 Hq=8 Hkv=2 D=256 W=0",
+              "ms": {
+                "n": 20,
+                "mean": 2.3446128129959107,
+                "median": 2.3451199531555176,
+                "min": 2.3302080631256104,
+                "max": 2.3550400733947754,
+                "stdev": 0.006424743616335949,
+                "p10": 2.335843253135681,
+                "p90": 2.351446342468262
+              },
+              "tflops": 73.29372541848888,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "flash forward+backward",
+              "shape": "B=4 S=2048 Hq=8 Hkv=2 D=256 W=0",
+              "ms": {
+                "n": 20,
+                "mean": 2.7698079705238343,
+                "median": 2.7678399085998535,
+                "min": 2.7455999851226807,
+                "max": 2.798207998275757,
+                "stdev": 0.014277548645901195,
+                "p10": 2.7507808446884154,
+                "p90": 2.784646415710449
+              },
+              "tflops": 86.93985816893887,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "naive forward",
+              "shape": "B=4 S=2048 Hq=8 Hkv=2 D=256 W=0 (naive: MHA-equivalent, full causal)",
+              "ms": {
+                "n": 10,
+                "mean": 0.7951743960380554,
+                "median": 0.7945919930934906,
+                "min": 0.7918400168418884,
+                "max": 0.8013759851455688,
+                "stdev": 0.002536857686666334,
+                "p10": 0.7933952152729035,
+                "p90": 0.7971711933612824
+              },
+              "tflops": 86.5262068654027,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "naive forward+backward",
+              "shape": "B=4 S=2048 Hq=8 Hkv=2 D=256 W=0 (naive: MHA-equivalent, full causal)",
+              "ms": {
+                "n": 10,
+                "mean": 1.7317855954170227,
+                "median": 1.7318719625473022,
+                "min": 1.729248046875,
+                "max": 1.7347840070724487,
+                "stdev": 0.00171835849252056,
+                "p10": 1.7300255656242371,
+                "p90": 1.7332000017166138
+              },
+              "tflops": 138.94538065854712,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.8138126309495419
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "attention/flash",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,Hq=40,Hkv=8,D=128,naive=1"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "attention/flash",
+              "bench": "flash forward",
+              "shape": "B=4 S=2048 Hq=40 Hkv=8 D=128 W=0",
+              "ms": {
+                "n": 20,
+                "mean": 0.9601999998092652,
+                "median": 0.9588000178337097,
+                "min": 0.955295979976654,
+                "max": 0.969215989112854,
+                "stdev": 0.0038693334516750337,
+                "p10": 0.9564064085483551,
+                "p90": 0.966540801525116
+              },
+              "tflops": 179.26843421253523,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "flash backward (2.5x fwd FLOPs)",
+              "shape": "B=4 S=2048 Hq=40 Hkv=8 D=128 W=0",
+              "ms": {
+                "n": 20,
+                "mean": 2.894760000705719,
+                "median": 2.898800015449524,
+                "min": 2.845151901245117,
+                "max": 2.9557759761810303,
+                "stdev": 0.03542375460993569,
+                "p10": 2.8496383666992187,
+                "p90": 2.935843253135681
+              },
+              "tflops": 148.23597437209352,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "flash forward+backward",
+              "shape": "B=4 S=2048 Hq=40 Hkv=8 D=128 W=0",
+              "ms": {
+                "n": 20,
+                "mean": 3.850156819820404,
+                "median": 3.837648034095764,
+                "min": 3.8026559352874756,
+                "max": 3.9153919219970703,
+                "stdev": 0.0336057870215095,
+                "p10": 3.8215200662612916,
+                "p90": 3.902041697502136
+              },
+              "tflops": 156.75982199908748,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "naive forward",
+              "shape": "B=4 S=2048 Hq=40 Hkv=8 D=128 W=0 (naive: MHA-equivalent, full causal)",
+              "ms": {
+                "n": 10,
+                "mean": 3.6030880212783813,
+                "median": 3.603343963623047,
+                "min": 3.59769606590271,
+                "max": 3.6051840782165527,
+                "stdev": 0.002261450645099366,
+                "p10": 3.600950336456299,
+                "p90": 3.6051263570785523
+              },
+              "tflops": 47.70085222371543,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "naive forward+backward",
+              "shape": "B=4 S=2048 Hq=40 Hkv=8 D=128 W=0 (naive: MHA-equivalent, full causal)",
+              "ms": {
+                "n": 10,
+                "mean": 7.767897653579712,
+                "median": 7.769279956817627,
+                "min": 7.762144088745117,
+                "max": 7.771711826324463,
+                "stdev": 0.003530658846128636,
+                "p10": 7.763440132141113,
+                "p90": 7.771280097961426
+              },
+              "tflops": 77.43176022278605,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 1.2192058369982988
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "attention/flash",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "20",
+            "--dims",
+            "B=4,S=2048,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "attention/flash",
+              "bench": "flash forward",
+              "shape": "B=4 S=2048 Hq=64 Hkv=1 D=512 W=128 sinks",
+              "ms": {
+                "n": 20,
+                "mean": 2.2917328119277953,
+                "median": 2.2915040254592896,
+                "min": 2.290656089782715,
+                "max": 2.2929599285125732,
+                "stdev": 0.0007102615644589468,
+                "p10": 2.2910688638687136,
+                "p90": 2.2927520513534545
+              },
+              "tflops": 58.117960574521376,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "flash backward (2.5x fwd FLOPs)",
+              "shape": "B=4 S=2048 Hq=64 Hkv=1 D=512 W=128 sinks",
+              "ms": {
+                "n": 20,
+                "mean": 10.539379215240478,
+                "median": 10.534463882446289,
+                "min": 10.397760391235352,
+                "max": 10.695167541503906,
+                "stdev": 0.09959950198293638,
+                "p10": 10.416694259643554,
+                "p90": 10.680700588226319
+              },
+              "tflops": 31.605201293137338,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "attention/flash",
+              "bench": "flash forward+backward",
+              "shape": "B=4 S=2048 Hq=64 Hkv=1 D=512 W=128 sinks",
+              "ms": {
+                "n": 20,
+                "mean": 12.784164953231812,
+                "median": 12.781232357025146,
+                "min": 12.649151802062988,
+                "max": 12.949888229370117,
+                "stdev": 0.07079863094833076,
+                "p10": 12.68134708404541,
+                "p90": 12.85374412536621
+              },
+              "tflops": 36.46920571566,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 2.791861708043143
+        }
+      ],
+      "ok": false,
+      "failed_cases": [
+        {
+          "op": "attention/flash",
+          "case": "f64 window W=1 S=70 Hq=4 Hkv=1 D=64 docs 1,2,3,5,9,40,10",
+          "passed": false,
+          "errors": [
+            {
+              "what": "out (max_rel = rel L2 <= 1e-2)",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.02
+            },
+            {
+              "what": "lse (max_rel = rel L2 <= 1e-4)",
+              "max_abs": 8.344650268554688e-07,
+              "max_rel": 6.920889926732467e-08,
+              "atol": 0.0005688935160636903
+            },
+            {
+              "what": "dQ (max_rel = rel L2 <= 1e-2)",
+              "max_abs": 1.1827796697616577e-07,
+              "max_rel": 1.5884582644649316e-06,
+              "atol": 0.0
+            },
+            {
+              "what": "dK (max_rel = rel L2 <= 1e-2)",
+              "max_abs": 7.450580596923828e-07,
+              "max_rel": 9.397946967758166e-06,
+              "atol": 0.0
+            },
+            {
+              "what": "dV (max_rel = rel L2 <= 1e-2)",
+              "max_abs": 0.0078125,
+              "max_rel": 0.0017220110700822465,
+              "atol": 0.06929687500000001
+            }
+          ],
+          "note": "flash relL2 out 0.00e0 dQ 1.59e-6 dK 9.40e-6 dV 1.72e-3; naive relL2 out 0.00e0 dQ 0.00e0 dK 0.00e0 dV 0.00e0; ",
+          "ms": 27989.440686
+        },
+        {
+          "op": "attention/flash",
+          "case": "shared KV deepseek K==V [64,1,512] W=128 sinks: dKV = dK + dV, accumulated over 2 consumers",
+          "passed": false,
+          "errors": [
+            {
+              "what": "consumer 0: dKV = dK + dV",
+              "max_abs": 1.9073486328125e-06,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "consumer 0 dKV vs f64 (max_rel = rel L2 <= 1e-2)",
+              "max_abs": 0.060957573140266064,
+              "max_rel": 0.0019707569711274256,
+              "atol": 0.5765286981175167
+            },
+            {
+              "what": "consumer 1: dKV = dK + dV",
+              "max_abs": 1.9073486328125e-06,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "accumulated dKV",
+              "max_abs": 3.814697265625e-06,
+              "max_rel": 0.0,
+              "atol": 0.0
+            }
+          ],
+          "note": "",
+          "ms": 27989.966594999998
+        }
+      ]
+    },
+    "ok": false
+  }
+}

@@ -2,7 +2,8 @@
 //! untied LM head), the framework's end-to-end test model and the minimal example of a
 //! model plug-in. Opt-in (00.5 shared components; defaults keep the 00 path): a tied head
 //! (`tie_word_embeddings`, C006) and the chunked/fused head + loss of
-//! `loss/linear_cross_entropy` (`head_loss`, C140). Parameter names and math follow `transformers.LlamaForCausalLM`, so
+//! `loss/linear_cross_entropy` (`head_loss`, C140), and `attention/flash` instead of
+//! `attention/naive` (`attention: flash`, C001/C154). Parameter names and math follow `transformers.LlamaForCausalLM`, so
 //! the HF reference (`src/kestrel/reference/tiny/`) loads the same weights.
 //!
 //! Mixed precision follows `torch.autocast(bfloat16)` over FP32 parameters:
@@ -13,6 +14,7 @@
 //! backward needs; it owns no CUDA code.
 
 use kestrel_cuda::ops::activation::swiglu;
+use kestrel_cuda::ops::attention::flash;
 use kestrel_cuda::ops::attention::naive as attention;
 use kestrel_cuda::ops::elementwise::{cast, residual_add};
 use kestrel_cuda::ops::embedding::lookup as embedding;
@@ -50,6 +52,8 @@ pub struct Config {
     /// Head + loss through `loss/linear_cross_entropy` (`materialized`, `chunked`, `fused`;
     /// rows per chunk `head_chunk_rows`). `None`: the original GEMM + `loss/cross_entropy`.
     pub head_loss: Option<HeadLoss>,
+    /// `attention: flash` uses `attention/flash` (BF16 only) instead of `attention/naive`.
+    pub flash_attention: bool,
 }
 
 impl Config {
@@ -79,7 +83,18 @@ impl Config {
                     .chunk_rows(v.get("head_chunk_rows").and_then(Value::as_i64).map(|r| r as usize)),
                 ),
             },
+            flash_attention: match v.str_or("attention", "naive")? {
+                "naive" => false,
+                "flash" => true,
+                other => return Err(Error::Config(format!("tiny: attention must be naive or flash, not {other:?}"))),
+            },
         };
+        if c.flash_attention && (ctx.compute != DType::BF16 || !flash::HEAD_DIMS.contains(&c.head_dim)) {
+            return Err(Error::Config(format!(
+                "tiny: attention: flash needs bf16 precision and head_dim in {:?}",
+                flash::HEAD_DIMS
+            )));
+        }
         if let Some(kv) = v.get("kv_heads").and_then(Value::as_i64)
             && kv as usize != heads
         {
@@ -114,12 +129,18 @@ pub struct Tiny {
     rope: RopeTable,
 }
 
+/// What the attention op keeps for backward.
+enum AttnSaved {
+    Naive(attention::Saved),
+    Flash(flash::Saved),
+}
+
 /// Activations one layer keeps for backward.
 struct Saved {
     xin: Tensor,
     y1: Tensor,
     rstd1: Tensor,
-    attn: attention::Saved,
+    attn: AttnSaved,
     att: Tensor,
     xmid: Tensor,
     y2: Tensor,
@@ -253,7 +274,13 @@ impl Model for Tiny {
             linear::forward(gpu, "v_proj", &y1, ps.w(l.v), &v)?;
             let (qh, kh, vh) = rope::forward(gpu, g, &self.rope, &batch.positions, &q, &k, &v)?;
             drop((q, k, v));
-            let (att, attn) = attention::forward(gpu, g, &qh, &kh, &vh, &batch.doc_start)?;
+            let (att, attn) = if c.flash_attention {
+                let (att, sv) = flash::forward(gpu, &flash::Config::new(g), &qh, &kh, &vh, &batch.doc_start, None)?;
+                (att, AttnSaved::Flash(sv))
+            } else {
+                let (att, sv) = attention::forward(gpu, g, &qh, &kh, &vh, &batch.doc_start)?;
+                (att, AttnSaved::Naive(sv))
+            };
             let o = gpu.empty(&[t, d], cd)?;
             linear::forward(gpu, "o_proj", &att, ps.w(l.o), &o)?;
             let (xmid, y2, rstd2) = self.add_norm(gpu, &xin, Some(&o), l.ln2)?;
@@ -335,7 +362,13 @@ impl Model for Tiny {
             let datt = gpu.empty(&[t, hd], cd)?;
             linear::backward_input(gpu, "o_proj.dx", &dob, ps.w(l.o), &datt, false)?;
             drop(dob);
-            let (dqh, dkh, dvh) = attention::backward(gpu, sv.attn, &datt)?;
+            let (dqh, dkh, dvh) = match sv.attn {
+                AttnSaved::Naive(a) => attention::backward(gpu, a, &datt)?,
+                AttnSaved::Flash(a) => {
+                    let gr = flash::backward(gpu, &a, &datt)?;
+                    (gr.dq, gr.dk, gr.dv)
+                }
+            };
             drop(datt);
             let (dq, dk, dv) = rope::backward(gpu, g, &self.rope, &batch.positions, &dqh, &dkh, &dvh)?;
             drop((dqh, dkh, dvh));
@@ -394,6 +427,7 @@ impl Model for Tiny {
             "tie_word_embeddings" => c.tie_word_embeddings,
             "fused_add_rmsnorm" => c.fused_add_rmsnorm,
             "deterministic_embedding" => c.deterministic_embedding,
+            "attention" => if c.flash_attention { "flash" } else { "naive" },
             "compute_dtype" => self.cd().name(),
             "params" => self.ps.numel(),
             "head_loss" => c.head_loss.map_or("none", |h| h.variant.name()),
