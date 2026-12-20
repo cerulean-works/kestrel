@@ -31,9 +31,10 @@
 //! kernel per key tile that loops over the whole query-head group, so the GQA reduction is
 //! in registers: no atomics, deterministic). `dK`/`dV` can be accumulated into existing
 //! buffers (several consumers of one shared K/V) and, when they are the same tensor
-//! (`K == V`), receive `dK + dV`. Head dims 64, 96, 128, 256, 512 (512 recomputes the
-//! scores once per 256-column half of `out`/`dQ`, and 256 and 512 once per 128-column chunk
-//! of `dK`/`dV`).
+//! (`K == V`), receive `dK + dV`. Head dims 64, 96, 128, 256, 512. Large head dims split
+//! the output columns over 2 warps per 16-row group that exchange P/dS through shared
+//! memory (forward and dQ at 512, dK/dV at 256 and 512); only dK/dV at 512 recomputes the
+//! scores, once per 256-column half.
 
 use crate::gpu::{Args, DType, Func, Gpu, KernelModule, Result, Tensor, round_bf16};
 use crate::ops::attention::naive;
@@ -135,15 +136,16 @@ struct Names {
 /// Per-head-dim kernels and their tile sizes (must match `fwd.cu`/`bwd.cu`).
 struct Plan {
     names: Names,
-    /// Output columns per CTA of forward, dQ and dK/dV (chunks recompute the scores).
-    fwd_dc: usize,
-    dq_dc: usize,
-    dkv_dc: usize,
-    /// K/V buffers of forward and dQ; key tile of dQ; column warps, query tile and Q/dO
-    /// buffers of dK/dV.
+    /// Column warps (warps per 16-row group, each owning D/WC output columns) and K/V
+    /// buffers of forward and dQ; key tile of dQ.
+    fwd_wc: usize,
     fwd_nb: usize,
+    dq_wc: usize,
     dq_nb: usize,
     dq_bn: usize,
+    /// dK/dV: output columns per CTA (chunks recompute the scores), column warps, query
+    /// tile, Q/dO buffers.
+    dkv_dc: usize,
     dkv_wc: usize,
     dkv_bq: usize,
     dkv_nb: usize,
@@ -162,24 +164,26 @@ fn plan(dh: usize) -> Plan {
         };
     }
     #[rustfmt::skip]
-    let (names, fwd_dc, fwd_nb, dq_dc, dq_bn, dq_nb, dkv_dc, dkv_wc, dkv_bq, dkv_nb) = match dh {
-        64 => (names!(64), 64, 2, 64, 64, 2, 64, 1, 64, 2),
-        96 => (names!(96), 96, 2, 96, 64, 2, 96, 1, 64, 2),
-        128 => (names!(128), 128, 2, 128, 64, 2, 128, 1, 64, 2),
-        256 => (names!(256), 256, 1, 256, 32, 1, 256, 2, 64, 2),
-        512 => (names!(512), 256, 1, 256, 32, 1, 256, 2, 32, 1),
+    let (names, fwd_wc, fwd_nb, dq_wc, dq_bn, dq_nb, dkv_dc, dkv_wc, dkv_bq, dkv_nb) = match dh {
+        64 => (names!(64), 1, 2, 1, 64, 2, 64, 1, 64, 2),
+        96 => (names!(96), 1, 2, 1, 64, 2, 96, 1, 64, 2),
+        128 => (names!(128), 1, 2, 1, 64, 2, 128, 1, 64, 2),
+        256 => (names!(256), 1, 1, 1, 32, 1, 256, 2, 64, 2),
+        512 => (names!(512), 2, 1, 2, 32, 1, 256, 2, 32, 1),
         _ => panic!("attention/flash: head dim {dh} not supported (supported: {HEAD_DIMS:?})"),
     };
-    Plan { names, fwd_dc, dq_dc, dkv_dc, fwd_nb, dq_nb, dq_bn, dkv_wc, dkv_bq, dkv_nb }
+    Plan { names, fwd_wc, fwd_nb, dq_wc, dq_nb, dq_bn, dkv_dc, dkv_wc, dkv_bq, dkv_nb }
 }
 
 impl Plan {
     fn fwd_smem(&self, dh: usize) -> u32 {
         let st = dh + 8;
-        ((64 * st + self.fwd_nb * 64 * (st + self.fwd_dc + 8)) * 2) as u32
+        let exch = if self.fwd_wc > 1 { 64 * 72 * 2 + self.fwd_wc * 64 * 4 } else { 0 };
+        ((64 * st + self.fwd_nb * 2 * 64 * st) * 2 + exch) as u32
     }
     fn dq_smem(&self, dh: usize) -> u32 {
-        ((2 * 64 + self.dq_nb * 2 * self.dq_bn) * (dh + 8) * 2) as u32
+        let exch = if self.dq_wc > 1 { 64 * (self.dq_bn + 8) * 2 } else { 0 };
+        ((2 * 64 + self.dq_nb * 2 * self.dq_bn) * (dh + 8) * 2 + exch) as u32
     }
     fn dkv_smem(&self, dh: usize) -> u32 {
         let (bq, nb) = (self.dkv_bq, self.dkv_nb);
@@ -240,8 +244,8 @@ pub fn forward_into(
     let f = func(gpu, &FWD, p.names.fwd, smem)?;
     gpu.launch(
         &f,
-        (g.s.div_ceil(64) as u32, g.hq as u32, (g.b * (g.dh / p.fwd_dc)) as u32),
-        (128, 1, 1),
+        (g.s.div_ceil(64) as u32, g.hq as u32, g.b as u32),
+        ((128 * p.fwd_wc) as u32, 1, 1),
         smem,
         &Args::new()
             .ptr(q)
@@ -340,8 +344,8 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
     let f = func(gpu, &BWD, p.names.dq, smem)?;
     gpu.launch(
         &f,
-        (g.s.div_ceil(64) as u32, g.hq as u32, (g.b * (g.dh / p.dq_dc)) as u32),
-        (128, 1, 1),
+        (g.s.div_ceil(64) as u32, g.hq as u32, g.b as u32),
+        ((128 * p.dq_wc) as u32, 1, 1),
         smem,
         &Args::new()
             .ptr(&saved.q)
@@ -1214,12 +1218,33 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         let (_, saved) = forward(gpu, &cfg, &q, &k, &v, &ds, sinks.as_ref())?;
         backward_into(gpu, &saved, &dout, &t)
     })?;
+    // Per-kernel split of forward + backward (event-bracketed launches, averaged).
+    gpu.set_profiling(true);
+    let reps = 5;
+    for _ in 0..reps {
+        let (_, sv) = forward(gpu, &cfg, &q, &k, &v, &ds, sinks.as_ref())?;
+        backward_into(gpu, &sv, &dout, &t)?;
+    }
+    gpu.profile_collect()?;
+    let kernels = gpu.profile_take();
+    gpu.set_profiling(false);
     drop(saved);
     let mut out = vec![
         BenchReport { name: "flash forward".into(), shape: shape.clone(), samples_ms: fwd, flops: fl, bytes: 0.0 },
         BenchReport { name: "flash backward (2.5x fwd FLOPs)".into(), shape: shape.clone(), samples_ms: bwd, flops: fl * 2.5, bytes: 0.0 },
         BenchReport { name: "flash forward+backward".into(), shape: shape.clone(), samples_ms: both, flops: fl * 3.5, bytes: 0.0 },
     ];
+    for (name, n, ms) in kernels {
+        let per = ms / reps as f64;
+        let flops = if name.starts_with("flash_fwd") { fl } else { 0.0 };
+        out.push(BenchReport {
+            name: format!("kernel {name} (x{})", n / reps as u64),
+            shape: shape.clone(),
+            samples_ms: vec![per],
+            flops,
+            bytes: 0.0,
+        });
+    }
     if args.get("naive", 0) == 1 {
         let grp = g.hq / g.hkv;
         let mg = Heads { hkv: g.hq, ..g };

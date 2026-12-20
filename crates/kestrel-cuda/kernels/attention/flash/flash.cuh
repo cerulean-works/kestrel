@@ -157,30 +157,74 @@ __device__ __forceinline__ void zero(float (&x)[N][4]) {
     for (int i = 0; i < N; ++i) x[i][0] = x[i][1] = x[i][2] = x[i][3] = 0.0f;
 }
 
+// acc[16 x 8*NT] += A (smem rows row0.., [m][k]) * B (smem [k][n], cols col0..), k in [0, KD).
+template <int KD, int NT, int SA, int SB>
+__device__ __forceinline__ void gemm_kn(float (&acc)[NT][4], const bf16_t* sA, int row0, const bf16_t* sB, int col0,
+                                        int lane) {
+#pragma unroll 2
+    for (int kk = 0; kk < KD / 16; ++kk) {
+        unsigned a[4];
+        frag_a<SA>(sA, row0, kk * 16, lane, a);
+#pragma unroll
+        for (int dn = 0; dn < NT / 2; ++dn) {
+            unsigned b[4];
+            frag_b_kn<SB>(sB, kk * 16, col0 + dn * 16, lane, b);
+            mma(acc[2 * dn], a, b[0], b[1]);
+            mma(acc[2 * dn + 1], a, b[2], b[3]);
+        }
+    }
+}
+
+// Stores a 16 x 8*NT C-fragment tile as BF16 into smem rows row0.. (stride SS).
+template <int NT, int SS>
+__device__ __forceinline__ void store_frag(bf16_t* s, int row0, int col0, const float (&x)[NT][4], int lane) {
+    const int g = lane >> 2, tig = lane & 3;
+#pragma unroll
+    for (int j = 0; j < NT; ++j) {
+        *(unsigned*)(s + (row0 + g) * SS + col0 + j * 8 + 2 * tig) = pack_bf16(x[j][0], x[j][1]);
+        *(unsigned*)(s + (row0 + g + 8) * SS + col0 + j * 8 + 2 * tig) = pack_bf16(x[j][2], x[j][3]);
+    }
+}
+
+// Row max over the 4 lanes of a quad (one C-fragment row).
+__device__ __forceinline__ float quad_max(float v) {
+    v = fmaxf(v, __shfl_xor_sync(0xffffffffu, v, 1));
+    return fmaxf(v, __shfl_xor_sync(0xffffffffu, v, 2));
+}
+__device__ __forceinline__ float quad_sum(float v) {
+    v += __shfl_xor_sync(0xffffffffu, v, 1);
+    return v + __shfl_xor_sync(0xffffffffu, v, 2);
+}
+
 // ---------------------------------------------------------------------------------------
-// Forward. Grid (ceil(S/64), Hq, B * D/DO); 128 threads; each warp owns 16 query rows.
-// The output columns are split into D/DO chunks (DO = D except D = 512, where S = QK^T is
-// recomputed per 256-column half of O to keep the accumulator in registers). NB = 2
-// double-buffers the K/V tiles; NB = 1 overlaps the V load with Q K^T and the next K load
-// with softmax and P V.
-template <int D, int DO, int NB>
+// Forward. Grid (ceil(S/64), Hq, B); 128*WC threads. Warp w owns query rows 16*(w%4).. of
+// the 64-row tile and output columns [(w/4)*D/WC, +D/WC). With WC = 1 the warp computes all
+// 64 key columns of S and keeps P in registers; with WC > 1 (D = 512, whose 64 x 512 FP32
+// accumulator does not fit one warp) the WC warps of a row group each compute 64/WC key
+// columns, exchange the row max and P (BF16) through shared memory, and each multiplies P by
+// its column slice of V: no score is computed twice. NB = 2 double-buffers the K/V tiles;
+// NB = 1 overlaps the V load with Q K^T and the next K load with softmax and P V.
+template <int D, int WC, int NB>
 __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                          const bf16_t* __restrict__ V, bf16_t* __restrict__ O,
                                          float* __restrict__ LSE, const int* __restrict__ doc_start,
                                          const float* __restrict__ sinks, int S, int Hq, int Hkv, int window,
                                          float scale) {
-    constexpr int BM = 64, BN = 64, ST = D + 8, SV = DO + 8, NZ = D / DO;
+    constexpr int BM = 64, BN = 64, ST = D + 8, NT = 128 * WC, WCOL = D / WC, BNW = BN / WC, SP = BN + 8;
     extern __shared__ __align__(16) unsigned char smem_raw[];
     bf16_t* sQ = (bf16_t*)smem_raw;
     bf16_t* sK = sQ + BM * ST;       // [NB][BN][ST]
-    bf16_t* sV = sK + NB * BN * ST;  // [NB][BN][SV]
+    bf16_t* sV = sK + NB * BN * ST;  // [NB][BN][ST]
+    bf16_t* sP = sV + NB * BN * ST;  // [BM][SP] (WC > 1)
+    float* sM = (float*)(sP + (WC > 1 ? BM * SP : 0));  // [WC][BM] row max / row sum exchange
 
     const int qt = gridDim.x - 1 - blockIdx.x;  // heavy (late) query tiles first
     const int h = blockIdx.y;
-    const int b = blockIdx.z / NZ, z = blockIdx.z - (blockIdx.z / NZ) * NZ;
+    const int b = blockIdx.z;
     const int hk = h / (Hq / Hkv);
     const int q0 = qt * BM;
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, g = lane >> 2, tig = lane & 3;
+    const int wr = warp & 3, wc = warp >> 2;
     const int* ds = doc_start + (i64)b * S;
     const int qlast = min(q0 + BM, S) - 1;
     const int lo_min = lower_bound(ds, q0, window);
@@ -188,63 +232,61 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
 
     const bf16_t* gQ = Q + (((i64)b * Hq + h) * S + q0) * D;
     const bf16_t* gK = K + ((i64)b * Hkv + hk) * S * D;
-    const bf16_t* gV = V + ((i64)b * Hkv + hk) * S * D + z * DO;
+    const bf16_t* gV = V + ((i64)b * Hkv + hk) * S * D;
     const int kt0 = lo_min / BN, kt1 = qlast / BN;
 
-    load_tile<BM, D, ST, 128>(sQ, gQ, D, S - q0);
-    load_tile<BN, D, ST, 128>(sK, gK + (i64)kt0 * BN * D, D, S - kt0 * BN);
-    if (NB == 2) load_tile<BN, DO, SV, 128>(sV, gV + (i64)kt0 * BN * D, D, S - kt0 * BN);
+    load_tile<BM, D, ST, NT>(sQ, gQ, D, S - q0);
+    load_tile<BN, D, ST, NT>(sK, gK + (i64)kt0 * BN * D, D, S - kt0 * BN);
+    if (NB == 2) load_tile<BN, D, ST, NT>(sV, gV + (i64)kt0 * BN * D, D, S - kt0 * BN);
     cp_commit();
 
-    const int r0 = q0 + warp * 16 + g, r1 = r0 + 8;
+    const int lr0 = wr * 16 + g, lr1 = lr0 + 8;  // rows within the tile
+    const int r0 = q0 + lr0, r1 = q0 + lr1;
     const int lo0 = r0 < S ? lower_bound(ds, r0, window) : BIG;
     const int lo1 = r1 < S ? lower_bound(ds, r1, window) : BIG;
     const float sl2 = scale * LOG2E;
     float m0 = NEG_INF, m1 = NEG_INF, l0 = 0.0f, l1 = 0.0f;
     if (sinks != nullptr) {
         m0 = m1 = sinks[h] * LOG2E;
-        l0 = l1 = (tig == 0) ? 1.0f : 0.0f;
+        l0 = l1 = (tig == 0 && wc == 0) ? 1.0f : 0.0f;
     }
-    float acc[DO / 8][4];
+    float acc[WCOL / 8][4];
     zero(acc);
 
     for (int kt = kt0; kt <= kt1; ++kt) {
         const int n0 = kt * BN;
         const int buf = NB == 2 ? ((kt - kt0) & 1) : 0;
         const bf16_t* cK = sK + buf * BN * ST;
-        const bf16_t* cV = sV + buf * BN * SV;
+        const bf16_t* cV = sV + buf * BN * ST;
         if (NB == 2) {
             if (kt < kt1) {
-                load_tile<BN, D, ST, 128>(sK + (buf ^ 1) * BN * ST, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
-                load_tile<BN, DO, SV, 128>(sV + (buf ^ 1) * BN * SV, gV + (i64)(n0 + BN) * D, D, S - n0 - BN);
+                load_tile<BN, D, ST, NT>(sK + (buf ^ 1) * BN * ST, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+                load_tile<BN, D, ST, NT>(sV + (buf ^ 1) * BN * ST, gV + (i64)(n0 + BN) * D, D, S - n0 - BN);
             }
-            cp_commit();
-            cp_wait<1>();
-            __syncthreads();
         } else {
-            load_tile<BN, DO, SV, 128>(sV, gV + (i64)n0 * D, D, S - n0);
-            cp_commit();
-            cp_wait<1>();
-            __syncthreads();
+            load_tile<BN, D, ST, NT>(sV, gV + (i64)n0 * D, D, S - n0);
         }
-        float s[BN / 8][4];
+        cp_commit();
+        cp_wait<1>();
+        __syncthreads();
+        float s[BNW / 8][4];
         zero(s);
-        gemm_nk<D, BN / 8, ST, ST>(s, sQ, warp * 16, cK, lane);
+        gemm_nk<D, BNW / 8, ST, ST>(s, sQ, wr * 16, cK + wc * BNW * ST, lane);
         if (NB == 1) {
             __syncthreads();
-            if (kt < kt1) load_tile<BN, D, ST, 128>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+            if (kt < kt1) load_tile<BN, D, ST, NT>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
             cp_commit();
         }
 
         const bool full = (n0 + BN - 1 <= q0) && (n0 >= lo_max);
         float mx0 = NEG_INF, mx1 = NEG_INF;
 #pragma unroll
-        for (int j = 0; j < BN / 8; ++j) {
+        for (int j = 0; j < BNW / 8; ++j) {
 #pragma unroll
             for (int e = 0; e < 4; ++e) {
                 float v = s[j][e] * sl2;
                 if (!full) {
-                    const int col = n0 + j * 8 + 2 * tig + (e & 1);
+                    const int col = n0 + wc * BNW + j * 8 + 2 * tig + (e & 1);
                     const int row = e < 2 ? r0 : r1, lo = e < 2 ? lo0 : lo1;
                     if (col > row || col < lo) v = NEG_INF;
                 }
@@ -253,16 +295,26 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
             mx0 = fmaxf(mx0, fmaxf(s[j][0], s[j][1]));
             mx1 = fmaxf(mx1, fmaxf(s[j][2], s[j][3]));
         }
-        mx0 = fmaxf(mx0, __shfl_xor_sync(0xffffffffu, mx0, 1));
-        mx0 = fmaxf(mx0, __shfl_xor_sync(0xffffffffu, mx0, 2));
-        mx1 = fmaxf(mx1, __shfl_xor_sync(0xffffffffu, mx1, 1));
-        mx1 = fmaxf(mx1, __shfl_xor_sync(0xffffffffu, mx1, 2));
+        mx0 = quad_max(mx0);
+        mx1 = quad_max(mx1);
+        if constexpr (WC > 1) {
+            if (tig == 0) {
+                sM[wc * BM + lr0] = mx0;
+                sM[wc * BM + lr1] = mx1;
+            }
+            __syncthreads();
+#pragma unroll
+            for (int c = 0; c < WC; ++c) {
+                mx0 = fmaxf(mx0, sM[c * BM + lr0]);
+                mx1 = fmaxf(mx1, sM[c * BM + lr1]);
+            }
+        }
         const float mn0 = fmaxf(m0, mx0), mn1 = fmaxf(m1, mx1);
         const float base0 = mn0 == NEG_INF ? 0.0f : mn0, base1 = mn1 == NEG_INF ? 0.0f : mn1;
         const float al0 = exp2f(m0 - base0), al1 = exp2f(m1 - base1);
         float ps0 = 0.0f, ps1 = 0.0f;
 #pragma unroll
-        for (int j = 0; j < BN / 8; ++j) {
+        for (int j = 0; j < BNW / 8; ++j) {
             s[j][0] = exp2f(s[j][0] - base0);
             s[j][1] = exp2f(s[j][1] - base0);
             s[j][2] = exp2f(s[j][2] - base1);
@@ -275,34 +327,48 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
         m0 = mn0;
         m1 = mn1;
 #pragma unroll
-        for (int d = 0; d < DO / 8; ++d) {
+        for (int d = 0; d < WCOL / 8; ++d) {
             acc[d][0] *= al0;
             acc[d][1] *= al0;
             acc[d][2] *= al1;
             acc[d][3] *= al1;
         }
-        if (NB == 1) {
-            cp_wait<1>();
-            __syncthreads();
+        if constexpr (WC > 1) store_frag<BNW / 8, SP>(sP, wr * 16, wc * BNW, s, lane);
+        if (NB == 1) cp_wait<1>();
+        if (NB == 1 || WC > 1) __syncthreads();
+        if constexpr (WC == 1) {
+            gemm_pk<BN / 8, WCOL / 8, ST>(acc, s, cV, 0, lane);
+        } else {
+            gemm_kn<BN, WCOL / 8, SP, ST>(acc, sP, wr * 16, cV, wc * WCOL, lane);
         }
-        gemm_pk<BN / 8, DO / 8, SV>(acc, s, cV, 0, lane);
         __syncthreads();
     }
-    l0 += __shfl_xor_sync(0xffffffffu, l0, 1);
-    l0 += __shfl_xor_sync(0xffffffffu, l0, 2);
-    l1 += __shfl_xor_sync(0xffffffffu, l1, 1);
-    l1 += __shfl_xor_sync(0xffffffffu, l1, 2);
+    l0 = quad_sum(l0);
+    l1 = quad_sum(l1);
+    if constexpr (WC > 1) {
+        if (tig == 0) {
+            sM[wc * BM + lr0] = l0;
+            sM[wc * BM + lr1] = l1;
+        }
+        __syncthreads();
+        l0 = l1 = 0.0f;
+#pragma unroll
+        for (int c = 0; c < WC; ++c) {
+            l0 += sM[c * BM + lr0];
+            l1 += sM[c * BM + lr1];
+        }
+    }
     const float inv0 = l0 > 0.0f ? 1.0f / l0 : 0.0f, inv1 = l1 > 0.0f ? 1.0f / l1 : 0.0f;
     const i64 ostride = (i64)Hq * D;
-    bf16_t* o0 = O + ((i64)b * S + r0) * ostride + h * D + z * DO;
+    bf16_t* o0 = O + ((i64)b * S + r0) * ostride + h * D + wc * WCOL;
     bf16_t* o1 = o0 + 8 * ostride;
 #pragma unroll
-    for (int d = 0; d < DO / 8; ++d) {
+    for (int d = 0; d < WCOL / 8; ++d) {
         const int c = d * 8 + 2 * tig;
         if (r0 < S) *(unsigned*)(o0 + c) = pack_bf16(acc[d][0] * inv0, acc[d][1] * inv0);
         if (r1 < S) *(unsigned*)(o1 + c) = pack_bf16(acc[d][2] * inv1, acc[d][3] * inv1);
     }
-    if (z == 0 && tig == 0) {
+    if (wc == 0 && tig == 0) {
         float* lse = LSE + ((i64)b * Hq + h) * S;
         if (r0 < S) lse[r0] = (m0 + __log2f(l0)) * LN2;
         if (r1 < S) lse[r1] = (m1 + __log2f(l1)) * LN2;
@@ -341,27 +407,31 @@ __device__ __forceinline__ void dot_impl(const bf16_t* __restrict__ O, const bf1
 }
 
 // ---------------------------------------------------------------------------------------
-// dQ. Grid (ceil(S/64), Hq, B * D/DC); 128 threads; each warp owns 16 query rows and
-// recomputes P from the saved LSE: dS = P (dO V^T - Di), dQ = scale * dS K.
-template <int D, int DC, int BN, int NB>
+// dQ. Grid (ceil(S/64), Hq, B); 128*WC threads. Warp w owns query rows 16*(w%4).. and dQ
+// columns [(w/4)*D/WC, +D/WC); it recomputes P from the saved LSE and dS = P (dO V^T - Di)
+// for BN/WC key columns (WC > 1: dS is exchanged through shared memory as BF16, the same
+// rounding the register path applies), then dQ += scale * dS K.
+template <int D, int WC, int BN, int NB>
 __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                         const bf16_t* __restrict__ V, const bf16_t* __restrict__ dO,
                                         const float* __restrict__ LSE, const float* __restrict__ Di,
                                         const int* __restrict__ doc_start, bf16_t* __restrict__ dQ, int S, int Hq,
                                         int Hkv, int window, float scale) {
-    constexpr int BM = 64, ST = D + 8, NZ = D / DC;
+    constexpr int BM = 64, ST = D + 8, NT = 128 * WC, WCOL = D / WC, BNW = BN / WC, SP = BN + 8;
     extern __shared__ __align__(16) unsigned char smem_raw[];
     bf16_t* sQ = (bf16_t*)smem_raw;
     bf16_t* sdO = sQ + BM * ST;
     bf16_t* sK = sdO + BM * ST;      // [NB][BN][ST]
     bf16_t* sV = sK + NB * BN * ST;  // [NB][BN][ST]
+    bf16_t* sdS = sV + NB * BN * ST; // [BM][SP] (WC > 1)
 
     const int qt = gridDim.x - 1 - blockIdx.x;
     const int h = blockIdx.y;
-    const int b = blockIdx.z / NZ, z = blockIdx.z - (blockIdx.z / NZ) * NZ;
+    const int b = blockIdx.z;
     const int hk = h / (Hq / Hkv);
     const int q0 = qt * BM;
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, g = lane >> 2, tig = lane & 3;
+    const int wr = warp & 3, wc = warp >> 2;
     const int* ds = doc_start + (i64)b * S;
     const int qlast = min(q0 + BM, S) - 1;
     const int lo_min = lower_bound(ds, q0, window);
@@ -370,14 +440,14 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
 
     const bf16_t* gK = K + ((i64)b * Hkv + hk) * S * D;
     const bf16_t* gV = V + ((i64)b * Hkv + hk) * S * D;
-    load_tile<BM, D, ST, 128>(sQ, Q + (((i64)b * Hq + h) * S + q0) * D, D, S - q0);
-    load_tile<BM, D, ST, 128>(sdO, dO + ((i64)b * S + q0) * ostride + h * D, ostride, S - q0);
+    load_tile<BM, D, ST, NT>(sQ, Q + (((i64)b * Hq + h) * S + q0) * D, D, S - q0);
+    load_tile<BM, D, ST, NT>(sdO, dO + ((i64)b * S + q0) * ostride + h * D, ostride, S - q0);
     const int kt0 = lo_min / BN, kt1 = qlast / BN;
-    load_tile<BN, D, ST, 128>(sK, gK + (i64)kt0 * BN * D, D, S - kt0 * BN);
-    if (NB == 2) load_tile<BN, D, ST, 128>(sV, gV + (i64)kt0 * BN * D, D, S - kt0 * BN);
+    load_tile<BN, D, ST, NT>(sK, gK + (i64)kt0 * BN * D, D, S - kt0 * BN);
+    if (NB == 2) load_tile<BN, D, ST, NT>(sV, gV + (i64)kt0 * BN * D, D, S - kt0 * BN);
     cp_commit();
 
-    const int r0 = q0 + warp * 16 + g, r1 = r0 + 8;
+    const int r0 = q0 + wr * 16 + g, r1 = r0 + 8;
     const int lo0 = r0 < S ? lower_bound(ds, r0, window) : BIG;
     const int lo1 = r1 < S ? lower_bound(ds, r1, window) : BIG;
     const float* lse = LSE + ((i64)b * Hq + h) * S;
@@ -385,7 +455,7 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
     const float lse0 = r0 < S ? lse[r0] * LOG2E : 0.0f, lse1 = r1 < S ? lse[r1] * LOG2E : 0.0f;
     const float di0 = r0 < S ? di[r0] : 0.0f, di1 = r1 < S ? di[r1] : 0.0f;
     const float sl2 = scale * LOG2E;
-    float acc[DC / 8][4];
+    float acc[WCOL / 8][4];
     zero(acc);
 
     for (int kt = kt0; kt <= kt1; ++kt) {
@@ -395,26 +465,26 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
         const bf16_t* cV = sV + buf * BN * ST;
         if (NB == 2) {
             if (kt < kt1) {
-                load_tile<BN, D, ST, 128>(sK + (buf ^ 1) * BN * ST, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
-                load_tile<BN, D, ST, 128>(sV + (buf ^ 1) * BN * ST, gV + (i64)(n0 + BN) * D, D, S - n0 - BN);
+                load_tile<BN, D, ST, NT>(sK + (buf ^ 1) * BN * ST, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+                load_tile<BN, D, ST, NT>(sV + (buf ^ 1) * BN * ST, gV + (i64)(n0 + BN) * D, D, S - n0 - BN);
             }
         } else {
-            load_tile<BN, D, ST, 128>(sV, gV + (i64)n0 * D, D, S - n0);
+            load_tile<BN, D, ST, NT>(sV, gV + (i64)n0 * D, D, S - n0);
         }
         cp_commit();
         cp_wait<1>();
         __syncthreads();
-        float s[BN / 8][4];
+        float s[BNW / 8][4];
         zero(s);
-        gemm_nk<D, BN / 8, ST, ST>(s, sQ, warp * 16, cK, lane);
+        gemm_nk<D, BNW / 8, ST, ST>(s, sQ, wr * 16, cK + wc * BNW * ST, lane);
         const bool full = (n0 + BN - 1 <= q0) && (n0 >= lo_max);
 #pragma unroll
-        for (int j = 0; j < BN / 8; ++j) {
+        for (int j = 0; j < BNW / 8; ++j) {
 #pragma unroll
             for (int e = 0; e < 4; ++e) {
                 float v = exp2f(s[j][e] * sl2 - (e < 2 ? lse0 : lse1));
                 if (!full) {
-                    const int col = n0 + j * 8 + 2 * tig + (e & 1);
+                    const int col = n0 + wc * BNW + j * 8 + 2 * tig + (e & 1);
                     const int row = e < 2 ? r0 : r1, lo = e < 2 ? lo0 : lo1;
                     if (col > row || col < lo) v = 0.0f;
                 }
@@ -425,27 +495,33 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
             cp_wait<0>();
             __syncthreads();
         }
-        float dp[BN / 8][4];
+        float dp[BNW / 8][4];
         zero(dp);
-        gemm_nk<D, BN / 8, ST, ST>(dp, sdO, warp * 16, cV, lane);
+        gemm_nk<D, BNW / 8, ST, ST>(dp, sdO, wr * 16, cV + wc * BNW * ST, lane);
 #pragma unroll
-        for (int j = 0; j < BN / 8; ++j) {
+        for (int j = 0; j < BNW / 8; ++j) {
             s[j][0] *= dp[j][0] - di0;
             s[j][1] *= dp[j][1] - di0;
             s[j][2] *= dp[j][2] - di1;
             s[j][3] *= dp[j][3] - di1;
         }
-        gemm_pk<BN / 8, DC / 8, ST>(acc, s, cK, z * DC, lane);
+        if constexpr (WC == 1) {
+            gemm_pk<BN / 8, WCOL / 8, ST>(acc, s, cK, 0, lane);
+        } else {
+            store_frag<BNW / 8, SP>(sdS, wr * 16, wc * BNW, s, lane);
+            __syncthreads();
+            gemm_kn<BN, WCOL / 8, SP, ST>(acc, sdS, wr * 16, cK, wc * WCOL, lane);
+        }
         __syncthreads();
         if (NB == 1) {
-            if (kt < kt1) load_tile<BN, D, ST, 128>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
+            if (kt < kt1) load_tile<BN, D, ST, NT>(sK, gK + (i64)(n0 + BN) * D, D, S - n0 - BN);
             cp_commit();
         }
     }
-    bf16_t* d0 = dQ + (((i64)b * Hq + h) * S + r0) * D + z * DC;
+    bf16_t* d0 = dQ + (((i64)b * Hq + h) * S + r0) * D + wc * WCOL;
     bf16_t* d1 = d0 + 8 * D;
 #pragma unroll
-    for (int d = 0; d < DC / 8; ++d) {
+    for (int d = 0; d < WCOL / 8; ++d) {
         const int c = d * 8 + 2 * tig;
         if (r0 < S) *(unsigned*)(d0 + c) = pack_bf16(acc[d][0] * scale, acc[d][1] * scale);
         if (r1 < S) *(unsigned*)(d1 + c) = pack_bf16(acc[d][2] * scale, acc[d][3] * scale);
@@ -474,35 +550,6 @@ __device__ __forceinline__ void store2<bf16_t>(bf16_t* p, float a, float b, bool
         b = __fadd_rn(__uint_as_float(o & 0xffff0000u), b);
     }
     *(unsigned*)p = pack_bf16(a, b);
-}
-
-// acc[16 x 8*NT] += A (smem rows row0.., [m][k]) * B (smem [k][n], cols col0..), k in [0, KD).
-template <int KD, int NT, int SA, int SB>
-__device__ __forceinline__ void gemm_kn(float (&acc)[NT][4], const bf16_t* sA, int row0, const bf16_t* sB, int col0,
-                                        int lane) {
-#pragma unroll 2
-    for (int kk = 0; kk < KD / 16; ++kk) {
-        unsigned a[4];
-        frag_a<SA>(sA, row0, kk * 16, lane, a);
-#pragma unroll
-        for (int dn = 0; dn < NT / 2; ++dn) {
-            unsigned b[4];
-            frag_b_kn<SB>(sB, kk * 16, col0 + dn * 16, lane, b);
-            mma(acc[2 * dn], a, b[0], b[1]);
-            mma(acc[2 * dn + 1], a, b[2], b[3]);
-        }
-    }
-}
-
-// Stores a 16 x 8*NT C-fragment tile as BF16 into smem rows row0.. (stride SS).
-template <int NT, int SS>
-__device__ __forceinline__ void store_frag(bf16_t* s, int row0, int col0, const float (&x)[NT][4], int lane) {
-    const int g = lane >> 2, tig = lane & 3;
-#pragma unroll
-    for (int j = 0; j < NT; ++j) {
-        *(unsigned*)(s + (row0 + g) * SS + col0 + j * 8 + 2 * tig) = pack_bf16(x[j][0], x[j][1]);
-        *(unsigned*)(s + (row0 + g + 8) * SS + col0 + j * 8 + 2 * tig) = pack_bf16(x[j][2], x[j][3]);
-    }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -534,7 +581,7 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
     float* sD0 = sL0 + NB * BQ;                            // [NB][BQ] Di
     int* sLo0 = (int*)(sD0 + NB * BQ);                     // [NB][BQ] lower bound of visible keys
 
-    const int kt = gridDim.x - 1 - blockIdx.x;
+    const int kt = blockIdx.x;  // early key tiles see the most queries: schedule them first
     const int hk = blockIdx.y;
     const int b = blockIdx.z / NZ, z = blockIdx.z - (blockIdx.z / NZ) * NZ;
     const int G = Hq / Hkv;
