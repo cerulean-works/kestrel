@@ -83,6 +83,24 @@ impl ActIn<'_> {
     }
 }
 
+thread_local! {
+    static FORCE_SCALAR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Use the scalar kernels even where the 16-byte BF16 ones apply (benchmark baseline, checks).
+pub fn set_force_scalar(on: bool) {
+    FORCE_SCALAR.with(|c| c.set(on));
+}
+
+/// 16-byte BF16 kernels: BF16, `F % 8 == 0`, row strides `% 8 == 0`, 16-byte aligned pointers.
+fn vec8(dt: DType, f: usize, lds: &[usize], ptrs: &[DevicePtr]) -> bool {
+    !FORCE_SCALAR.with(|c| c.get())
+        && dt == DType::BF16
+        && f.is_multiple_of(8)
+        && lds.iter().all(|l| l.is_multiple_of(8))
+        && ptrs.iter().all(|p| p.is_multiple_of(16))
+}
+
 fn name(dt: DType, fwd: bool) -> &'static str {
     match (dt, fwd) {
         (DType::F32, true) => "moe_act_fwd_f32",
@@ -99,10 +117,11 @@ pub fn forward(gpu: &Gpu, act: Act, input: ActIn<'_>, a: &Tensor) -> Result<()> 
     let (g, u, ld, dt, rows) = input.parts(act, f);
     assert!(a.dtype() == dt && a.numel() == rows * f);
     let (kind, lim) = act.code();
-    let func = gpu.function(&MODULE, name(dt, true))?;
+    let v8 = vec8(dt, f, &[ld], &[g, u, a.ptr()]);
+    let func = gpu.function(&MODULE, if v8 { "moe_act_fwd_v8" } else { name(dt, true) })?;
     gpu.launch(
         &func,
-        (grid_for(gpu, rows * f), 1, 1),
+        (grid_for(gpu, if v8 { rows * f / 8 } else { rows * f }), 1, 1),
         (256, 1, 1),
         0,
         &Args::new().raw_ptr(g).raw_ptr(u).i64(ld as i64).ptr(a).i64(f as i64).i64(rows as i64).i32(f as i32).i32(kind).f32(lim),
@@ -116,10 +135,11 @@ pub fn backward(gpu: &Gpu, act: Act, input: ActIn<'_>, da: &Tensor, dinput: ActI
     let (dg, du, dld, ddt, drows) = dinput.parts(act, f);
     assert!(ld == dld && dt == ddt && rows == drows && da.dtype() == dt && da.numel() == rows * f);
     let (kind, lim) = act.code();
-    let func = gpu.function(&MODULE, name(dt, false))?;
+    let v8 = vec8(dt, f, &[ld], &[g, u, da.ptr(), dg, du]);
+    let func = gpu.function(&MODULE, if v8 { "moe_act_bwd_v8" } else { name(dt, false) })?;
     gpu.launch(
         &func,
-        (grid_for(gpu, rows * f), 1, 1),
+        (grid_for(gpu, if v8 { rows * f / 8 } else { rows * f }), 1, 1),
         (256, 1, 1),
         0,
         &Args::new()
@@ -214,8 +234,26 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
                     }
                 }
                 let (atol, rtol) = if dt == DType::BF16 { (1e-5, 8e-3) } else { (1e-6, 2e-5) };
+                // BF16 runs the 16-byte kernels (F = 136): compare with the scalar ones bitwise.
+                let scalar = if dt == DType::BF16 {
+                    let (a2, dh2) = (gpu.empty(&[r, f], dt)?, gpu.zeros(&[r, w * f], dt)?);
+                    set_force_scalar(true);
+                    forward(gpu, act, ActIn::Fused(&gh), &a2)?;
+                    backward(gpu, act, ActIn::Fused(&gh), &gda, ActIn::Fused(&dh2))?;
+                    set_force_scalar(false);
+                    let (a1, dh1) = (gpu.empty(&[r, f], dt)?, gpu.zeros(&[r, w * f], dt)?);
+                    forward(gpu, act, ActIn::Fused(&gh), &a1)?;
+                    backward(gpu, act, ActIn::Fused(&gh), &gda, ActIn::Fused(&dh1))?;
+                    Some((gpu.to_vec_f32(&a1)?, gpu.to_vec_f32(&a2)?, gpu.to_vec_f32(&dh1)?, gpu.to_vec_f32(&dh2)?))
+                } else {
+                    None
+                };
                 let mut rep = CheckReport::new(format!("{act:?} {} R={r} F={f} {dt}", if split { "split g,u" } else { "fused rows" }));
                 rep.compare("a", &gpu.to_vec_f32(&a)?, &wa, atol, rtol);
+                if let Some((a1, a2, d1, d2)) = &scalar {
+                    rep.compare("a 16B == scalar (bitwise)", a1, a2, 0.0, 0.0);
+                    rep.compare("d(gate_up) 16B == scalar (bitwise)", d1, d2, 0.0, 0.0);
+                }
                 if split {
                     rep.compare("dg", &gpu.to_vec_f32(&dgs)?, &wdg, atol, rtol);
                     rep.compare("du", &gpu.to_vec_f32(&dus)?, &wdu, atol, rtol);
@@ -241,6 +279,8 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let (r, f) = (args.get("R", 65536), args.get("F", 512));
     let act = [Act::SwiGlu, Act::SwiGluClamped(10.0), Act::Relu2][args.get("A", 0).min(2)];
     let dt = args.dtype;
+    let scalar = args.get("SCALAR", 0) == 1;
+    set_force_scalar(scalar);
     let w = act.width();
     let h = gpu.upload(&rand_vec(r * w * f, 1, 3.0), &[r, w * f], dt)?;
     let a = gpu.empty(&[r, f], dt)?;
@@ -248,7 +288,8 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let fw = time_iters(gpu, args.warmup, args.iters, || forward(gpu, act, ActIn::Fused(&h), &a))?;
     let bw = time_iters(gpu, args.warmup, args.iters, || backward(gpu, act, ActIn::Fused(&h), &a, ActIn::Fused(&dh)))?;
     let es = dt.size() as f64;
-    let shape = format!("R={r} F={f} {act:?} {dt}");
+    set_force_scalar(false);
+    let shape = format!("R={r} F={f} {act:?} {dt}{}", if scalar { " scalar" } else { "" });
     Ok(vec![
         BenchReport { name: "forward".into(), shape: shape.clone(), samples_ms: fw, flops: 0.0, bytes: es * ((w + 1) * r * f) as f64 },
         BenchReport { name: "backward".into(), shape, samples_ms: bw, flops: 0.0, bytes: es * ((2 * w + 1) * r * f) as f64 },

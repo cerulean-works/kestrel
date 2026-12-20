@@ -77,3 +77,83 @@ extern "C" __global__ void moe_act_bwd_bf16(const bf16_t* g, const bf16_t* u, i6
                                             bf16_t* dg, bf16_t* du, i64 rows, int F, int kind, float L) {
     act_bwd_impl<bf16_t>(g, u, ld_in, da, ld_da, dg, du, rows, F, kind, L);
 }
+
+// ---- BF16, 8 elements (16 bytes) per thread: F % 8 == 0, ld % 8 == 0, 16-byte aligned.
+// Same per-element math as above, so results are bitwise equal to the scalar kernels.
+__device__ __forceinline__ void unpack8(const uint4 v, float* f) {
+    const bf16_t* h = reinterpret_cast<const bf16_t*>(&v);
+#pragma unroll
+    for (int j = 0; j < 8; ++j) f[j] = to_f32(h[j]);
+}
+__device__ __forceinline__ uint4 pack8(const float* f) {
+    uint4 v;
+    bf16_t* h = reinterpret_cast<bf16_t*>(&v);
+#pragma unroll
+    for (int j = 0; j < 8; ++j) h[j] = from_f32<bf16_t>(f[j]);
+    return v;
+}
+
+extern "C" __global__ void moe_act_fwd_v8(const bf16_t* g, const bf16_t* u, i64 ld_in, bf16_t* a, i64 ld_out,
+                                          i64 rows, int F, int kind, float L) {
+    const int F8 = F / 8;
+    const i64 n = rows * F8;
+    for (i64 i = (i64)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (i64)gridDim.x * blockDim.x) {
+        const i64 r = i / F8;
+        const int f = (int)(i - r * F8) * 8;
+        float x[8], v[8], out[8];
+        unpack8(*reinterpret_cast<const uint4*>(g + r * ld_in + f), x);
+        if (kind == 2) {
+#pragma unroll
+            for (int j = 0; j < 8; ++j) {
+                const float p = fmaxf(x[j], 0.0f);
+                out[j] = p * p;
+            }
+        } else {
+            unpack8(*reinterpret_cast<const uint4*>(u + r * ld_in + f), v);
+#pragma unroll
+            for (int j = 0; j < 8; ++j) {
+                float xx = x[j], vv = v[j];
+                if (kind == 1) {
+                    xx = fminf(xx, L);
+                    vv = fminf(fmaxf(vv, -L), L);
+                }
+                out[j] = xx / (1.0f + __expf(-xx)) * vv;
+            }
+        }
+        *reinterpret_cast<uint4*>(a + r * ld_out + f) = pack8(out);
+    }
+}
+
+extern "C" __global__ void moe_act_bwd_v8(const bf16_t* g, const bf16_t* u, i64 ld_in, const bf16_t* da, i64 ld_da,
+                                          bf16_t* dg, bf16_t* du, i64 rows, int F, int kind, float L) {
+    const int F8 = F / 8;
+    const i64 n = rows * F8;
+    for (i64 i = (i64)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (i64)gridDim.x * blockDim.x) {
+        const i64 r = i / F8;
+        const int f = (int)(i - r * F8) * 8;
+        float d[8], x0[8], v0[8], og[8], ou[8];
+        unpack8(*reinterpret_cast<const uint4*>(da + r * ld_da + f), d);
+        unpack8(*reinterpret_cast<const uint4*>(g + r * ld_in + f), x0);
+        if (kind == 2) {
+#pragma unroll
+            for (int j = 0; j < 8; ++j) og[j] = x0[j] > 0.0f ? 2.0f * x0[j] * d[j] : 0.0f;
+            *reinterpret_cast<uint4*>(dg + r * ld_in + f) = pack8(og);
+            continue;
+        }
+        unpack8(*reinterpret_cast<const uint4*>(u + r * ld_in + f), v0);
+#pragma unroll
+        for (int j = 0; j < 8; ++j) {
+            float x = x0[j], v = v0[j], pass_g = 1.0f, pass_u = 1.0f;
+            if (kind == 1) {
+                if (x0[j] > L) { x = L; pass_g = 0.0f; }
+                if (v0[j] > L) { v = L; pass_u = 0.0f; }
+                if (v0[j] < -L) { v = -L; pass_u = 0.0f; }
+            }
+            const float sig = 1.0f / (1.0f + __expf(-x));
+            ou[j] = pass_u * d[j] * x * sig;
+            og[j] = pass_g * d[j] * v * sig * (1.0f + x * (1.0f - sig));
+        }
+        *reinterpret_cast<uint4*>(du + r * ld_in + f) = pack8(ou);
+        *reinterpret_cast<uint4*>(dg + r * ld_in + f) = pack8(og);
+    }
+}
