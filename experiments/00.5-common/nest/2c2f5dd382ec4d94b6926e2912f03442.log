@@ -1,0 +1,18 @@
+[kestrel 05:29:51] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:30:07] built in 16.0s
+[kestrel 05:30:18] $ kestrel op compile --target sm_90 attention/flash -> exit 0 (10.4s)
+[kestrel 05:30:45] $ kestrel op check attention/flash -> exit 0 (27.1s)
+[kestrel 05:30:46] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=8,Hkv=2,D=256,naive=1 -> exit 0 (0.8s)
+[kestrel 05:30:47] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=1,S=8192,Hq=8,Hkv=2,D=256,naive=1 -> exit 0 (1.1s)
+[kestrel 05:30:48] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=40,Hkv=8,D=128,naive=1 -> exit 0 (1.2s)
+[kestrel 05:30:50] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=1,S=8192,Hq=40,Hkv=8,D=128,naive=1 -> exit 0 (2.2s)
+[kestrel 05:30:51] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=32,Hkv=2,D=128,naive=1 -> exit 0 (1.1s)
+[kestrel 05:30:53] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=1,S=8192,Hq=32,Hkv=2,D=128,naive=1 -> exit 0 (1.9s)
+[kestrel 05:30:54] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=8,Hkv=1,D=256,W=512,naive=1 -> exit 0 (0.7s)
+[kestrel 05:30:55] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=1,S=8192,Hq=8,Hkv=1,D=256,W=512,naive=1 -> exit 0 (0.7s)
+[kestrel 05:30:56] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=8,Hkv=1,D=512,naive=1 -> exit 0 (1.2s)
+[kestrel 05:30:58] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=1,S=8192,Hq=8,Hkv=1,D=512,naive=1 -> exit 0 (2.5s)
+[kestrel 05:31:02] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1,naive=1 -> exit 0 (3.9s)
+[kestrel 05:31:05] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=1,S=8192,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1 -> exit 0 (2.5s)
+[kestrel 05:31:06] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=4,S=2048,Hq=55,Hkv=55,D=96,naive=1 -> exit 0 (1.6s)
+[kestrel 05:31:07] $ kestrel op bench attention/flash --dtype bf16 --iters 20 --dims B=1,S=8192,Hq=8,Hkv=2,D=256,packed=1 -> exit 0 (0.5s)
