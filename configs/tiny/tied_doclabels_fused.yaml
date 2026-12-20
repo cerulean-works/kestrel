@@ -1,0 +1,6 @@
+# tied_doclabels.yaml with the head + loss in loss/linear_cross_entropy (fused; chunks of
+# 2048 of the 8192 rows per step).
+extends: tied_doclabels.yaml
+model_config:
+  head_loss: fused
+  head_chunk_rows: 2048

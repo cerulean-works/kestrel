@@ -323,7 +323,7 @@ pub(crate) struct Reference {
 fn dot(a: &[f64], b: &[f64]) -> f64 {
     let mut acc = [0f64; 8];
     let n = a.len() / 8 * 8;
-    for (ca, cb) in a[..n].chunks_exact(8).zip(b[..n].chunks_exact(8)) {
+    for (ca, cb) in a[..n].as_chunks::<8>().0.iter().zip(b[..n].as_chunks::<8>().0) {
         for ((o, x), y) in acc.iter_mut().zip(ca).zip(cb) {
             *o += x * y;
         }
@@ -406,7 +406,7 @@ pub(crate) fn reference(
     let mut sorted: Vec<usize> = rows.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
-    let results: Vec<(Vec<f64>, Vec<(usize, Vec<f64>)>)> = std::thread::scope(|s| {
+    let results: Vec<(Vec<f64>, DwRows)> = std::thread::scope(|s| {
         let hs: Vec<_> = (0..nth)
             .map(|ci| {
                 let (xs, dl, sorted) = (&xs, &dl, &sorted);
@@ -463,6 +463,8 @@ pub(crate) fn reference(
         dw_rows,
     }
 }
+
+type DwRows = Vec<(usize, Vec<f64>)>;
 
 /// Records `‖got - want‖ / ‖want‖` (and max abs error) as one compared quantity.
 pub(crate) fn compare_norm(r: &mut CheckReport, what: &str, got: &[f32], want: &[f64], rel_tol: f64) {
@@ -670,8 +672,10 @@ fn check_small(gpu: &Gpu) -> Result<Vec<CheckReport>> {
 fn check_tied(gpu: &Gpu, h: &Host) -> Result<CheckReport> {
     let (v, d, t) = (h.v, h.d, 33usize);
     let es = if h.embed_scale_sqrt_d { (d as f32).sqrt() } else { 1.0 };
-    // Logits = es · <w_i, w_j>: pick W so they have std ~ 3.
-    let ws = 2f32.powi((3.0f64 / (es as f64 * (d as f64).sqrt() / 3.0)).sqrt().log2().round() as i32);
+    // Logits = es · <w_i, w_j>; a token's own logit es · D · s² / 3 dominates the others
+    // (std es · √D · s² / 3). Pick s so the own logit is about 8: the softmax stays spread
+    // over the vocabulary (loss ~ ln V, as at initialization).
+    let ws = 2f32.powi((24.0f64 / (es as f64 * d as f64)).sqrt().log2().round() as i32);
     let seed = 0x71ed ^ v as u32;
     let ids: Vec<i32> = (0..t).map(|i| testdata::index(i % 29, seed, v) as i32).collect(); // repeats
     let targets: Vec<i32> = (0..t).map(|i| if i + 1 < t && i % 8 != 5 { ids[i + 1] } else { -1 }).collect();
@@ -801,6 +805,8 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
 
 // ---- benchmarks ------------------------------------------------------------------------
 
+type BenchItem = (String, HeadLoss, Parts);
+
 struct BenchCase {
     host: &'static str,
     v: usize,
@@ -851,7 +857,7 @@ fn bench_one(gpu: &Gpu, args: &BenchArgs, c: &BenchCase, name: &str, hl: HeadLos
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let has = |k: &str| args.dims.iter().any(|(n, _)| n == k);
     let mut out = Vec::new();
-    let mut cases: Vec<(BenchCase, Vec<(String, HeadLoss, Parts)>)> = Vec::new();
+    let mut cases: Vec<(BenchCase, Vec<BenchItem>)> = Vec::new();
     let full = |cap, c: Option<usize>| {
         let mut v: Vec<(String, HeadLoss, Parts)> = Variant::ALL
             .into_iter()

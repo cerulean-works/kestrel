@@ -15,9 +15,14 @@ using namespace kst;
 
 #define NEG_INF (-__int_as_float(0x7f800000))
 
+// tanh(y) = 1 - 2 / (1 + e^{2y}) with the SFU exponential and division: absolute error
+// ~1e-6 (the softmax sees absolute logit error; HF rounds the capped logits to BF16, 4e-3
+// relative). Saturates to +-1 for large |y|.
+__device__ __forceinline__ float fast_tanh(float y) { return 1.0f - __fdividef(2.0f, 1.0f + __expf(2.0f * y)); }
+
 template <bool CAP>
 __device__ __forceinline__ float capped(float x, float cap, float inv_cap) {
-    return CAP ? cap * tanhf(x * inv_cap) : x;
+    return CAP ? cap * fast_tanh(x * inv_cap) : x;
 }
 
 // d z / d x at capped value z.
