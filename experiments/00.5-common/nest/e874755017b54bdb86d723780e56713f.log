@@ -1,0 +1,13 @@
+[kestrel 05:52:17] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:52:33] built in 16.2s
+[kestrel 05:52:40] $ kestrel op compile --target sm_90 recurrent/gdn conv/short_conv -> exit 0 (6.6s)
+[kestrel 05:52:46] $ kestrel op check recurrent/gdn conv/short_conv -> exit 0 (6.4s)
+[kestrel 05:52:47] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims B=8,S=1024,Hk=16,Hv=16 -> exit 0 (0.8s)
+[kestrel 05:52:48] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims B=4,S=2048,Hk=16,Hv=16 -> exit 0 (0.8s)
+[kestrel 05:52:49] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims B=1,S=8192,Hk=16,Hv=16 -> exit 0 (0.8s)
+[kestrel 05:52:50] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims B=8,S=1024,Hk=16,Hv=32 -> exit 0 (1.0s)
+[kestrel 05:52:51] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims B=4,S=2048,Hk=16,Hv=32 -> exit 0 (1.1s)
+[kestrel 05:52:52] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims B=1,S=8192,Hk=16,Hv=32 -> exit 0 (1.1s)
+[kestrel 05:52:53] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims docs=1,Hk=16,Hv=32 -> exit 0 (1.0s)
+[kestrel 05:52:54] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims B=4,S=2048,Hk=16,Hv=32,delta=0 -> exit 0 (1.0s)
+[kestrel 05:52:55] $ kestrel op bench recurrent/gdn --dtype bf16 --iters 20 --dims docs=1,Hk=16,Hv=32,rec=1,prof=0 -> exit 0 (1.1s)
