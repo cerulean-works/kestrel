@@ -15,6 +15,7 @@ model_config:
   rope_theta: 10000.0
   init_std: 0.02
   fused_add_rmsnorm: true
+  deterministic_embedding: true
 
 train:
   precision: bf16

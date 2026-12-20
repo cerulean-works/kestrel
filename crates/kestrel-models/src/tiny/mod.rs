@@ -39,6 +39,8 @@ pub struct Config {
     pub init_std: f64,
     /// Fuse the residual add into the following RMSNorm (`norm/add_rmsnorm`).
     pub fused_add_rmsnorm: bool,
+    /// Sorted (bitwise reproducible) embedding backward; `false` uses atomics.
+    pub deterministic_embedding: bool,
 }
 
 impl Config {
@@ -57,6 +59,7 @@ impl Config {
             max_positions: v.usize_or("max_positions", ctx.seq_len)?,
             init_std: v.f64_or("init_std", 0.02)?,
             fused_add_rmsnorm: v.bool_or("fused_add_rmsnorm", true)?,
+            deterministic_embedding: v.bool_or("deterministic_embedding", true)?,
         };
         if let Some(kv) = v.get("kv_heads").and_then(Value::as_i64)
             && kv as usize != heads
@@ -308,17 +311,21 @@ impl Model for Tiny {
             linear::backward_input(gpu, "v_proj.dx", &dv, ps.w(l.v), &dy1, true)?;
             rmsnorm::backward(gpu, &dy1, &sv.xin, ps.master(l.ln1), &sv.rstd1, &dres, true, ps.grad(l.ln1), true)?;
         }
-        // Deterministic (sorted) scatter-add, so whole runs are bitwise reproducible.
-        embedding::backward_sorted(
-            gpu,
-            &batch.tok_uniq,
-            &batch.tok_offsets,
-            &batch.tok_order,
-            batch.n_uniq,
-            &dres,
-            1.0,
-            ps.grad(self.embed),
-        )?;
+        if c.deterministic_embedding {
+            // Sorted scatter-add: whole runs are bitwise reproducible.
+            embedding::backward_sorted(
+                gpu,
+                &batch.tok_uniq,
+                &batch.tok_offsets,
+                &batch.tok_order,
+                batch.n_uniq,
+                &dres,
+                1.0,
+                ps.grad(self.embed),
+            )?;
+        } else {
+            embedding::backward(gpu, &batch.tokens, &dres, 1.0, ps.grad(self.embed))?;
+        }
         Ok(())
     }
 
@@ -349,6 +356,7 @@ impl Model for Tiny {
             "max_position_embeddings" => c.max_positions,
             "tie_word_embeddings" => false,
             "fused_add_rmsnorm" => c.fused_add_rmsnorm,
+            "deterministic_embedding" => c.deterministic_embedding,
             "compute_dtype" => self.cd().name(),
             "params" => self.ps.numel(),
         }

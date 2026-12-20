@@ -38,71 +38,92 @@ def _quantity(run_dir: Path, w0: dict, q: str) -> dict:
 def compare(
     w0_dir: str | Path,
     ref: str | Path,
-    tol: str | Path,
+    tols: list[str | Path],
     cand: str | Path,
     ref_scalars: dict,
-    tol_scalars: dict,
+    tol_scalars: list[dict],
     cand_scalars: dict,
 ) -> dict:
-    """Runs every check; dirs hold w_final/, grad1/, adam_m/, adam_v/ tensor dirs."""
+    """
+    Runs every check. Directories hold w_final/, grad1/, adam_m/, adam_v/ tensor dirs.
+
+    `tols[0]` is the HF BF16 run that sets the tolerance (strict verdict, `ok`).
+    The calibrated verdict (`ok_calibrated`) uses, per tensor and per scalar, the
+    largest deviation over all HF BF16 runs in `tols` (reruns, other attention
+    backends), as the acceptance method's calibration step prescribes.
+    """
     w0 = tensors.load(w0_dir)
-    tensors_report = {}
-    all_ok = True
+    report: dict = {}
+    ok = ok_cal = True
     worst = {}
     for q in QUANTITIES:
         R = _quantity(Path(ref), w0, q)
-        B = _quantity(Path(tol), w0, q)
+        Bs = [_quantity(Path(t), w0, q) for t in tols]
         X = _quantity(Path(cand), w0, q)
         rows = []
         for name in R:
-            eb = _rel(B[name], R[name])
+            eb = [_rel(B[name], R[name]) for B in Bs]
             ex = _rel(X[name], R[name])
-            bound = max(1.25 * eb, 1e-5)
-            ok = ex <= bound
-            all_ok &= ok
+            bound = max(1.25 * eb[0], 1e-5)
+            bound_cal = max(1.25 * max(eb), 1e-5)
             rows.append(
                 {
                     "tensor": name,
-                    "e_bf16": eb,
+                    "e_bf16": eb[0],
+                    "e_bf16_max": max(eb),
                     "e_cand": ex,
                     "bound": bound,
-                    "ok": ok,
+                    "bound_cal": bound_cal,
+                    "ok": ex <= bound,
+                    "ok_cal": ex <= bound_cal,
                     "ratio": ex / bound,
                 }
             )
         rows.sort(key=lambda r: -r["ratio"])
+        q_ok = all(r["ok"] for r in rows)
+        q_cal = all(r["ok_cal"] for r in rows)
+        ok &= q_ok
+        ok_cal &= q_cal
         worst[q] = rows[0]
-        tensors_report[q] = {
-            "ok": all(r["ok"] for r in rows),
+        report[q] = {
+            "ok": q_ok,
+            "ok_calibrated": q_cal,
             "failed": [r for r in rows if not r["ok"]],
+            "failed_calibrated": [r for r in rows if not r["ok_cal"]],
             "worst": rows[:5],
             "n": len(rows),
         }
     scalars = {}
     for key in ("loss", "grad_norm"):
         r = np.asarray(ref_scalars[key], dtype=np.float64)
-        b = np.asarray(tol_scalars[key], dtype=np.float64)
         x = np.asarray(cand_scalars[key], dtype=np.float64)
-        n = min(len(r), len(b), len(x))
-        if n == 0 or len(x) != len(r):
-            scalars[key] = {
-                "ok": False,
-                "reason": f"lengths ref={len(r)} bf16={len(b)} cand={len(x)}",
-            }
-            all_ok = False
+        bs = [np.asarray(t[key], dtype=np.float64) for t in tol_scalars]
+        if len(x) != len(r) or any(len(b) != len(r) for b in bs) or len(r) == 0:
+            lens = [len(r), len(x), *map(len, bs)]
+            scalars[key] = {"ok": False, "ok_calibrated": False, "reason": f"lengths {lens}"}
+            ok = ok_cal = False
             continue
-        dev_b = np.abs(b[:n] - r[:n])
-        dev_x = np.abs(x[:n] - r[:n])
-        bound = 3.0 * float(dev_b.max())
+        dev_x = np.abs(x - r)
+        devs = [float(np.abs(b - r).max()) for b in bs]
+        bound, bound_cal = 3.0 * devs[0], 3.0 * max(devs)
         bad = [int(i) + 1 for i in np.nonzero(dev_x > bound)[0]]
-        ok = not bad
-        all_ok &= ok
+        s_ok, s_cal = not bad, bool((dev_x <= bound_cal).all())
+        ok &= s_ok
+        ok_cal &= s_cal
         scalars[key] = {
-            "ok": ok,
+            "ok": s_ok,
+            "ok_calibrated": s_cal,
             "bound": bound,
-            "max_dev_bf16": float(dev_b.max()),
+            "bound_cal": bound_cal,
+            "max_dev_bf16": devs[0],
             "max_dev_cand": float(dev_x.max()),
             "worst_step": int(dev_x.argmax()) + 1,
             "failed_steps": bad[:20],
         }
-    return {"ok": bool(all_ok), "tensors": tensors_report, "scalars": scalars, "worst": worst}
+    return {
+        "ok": bool(ok),
+        "ok_calibrated": bool(ok_cal),
+        "tensors": report,
+        "scalars": scalars,
+        "worst": worst,
+    }

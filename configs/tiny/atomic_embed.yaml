@@ -1,0 +1,5 @@
+# Same as base with the atomic (non-reproducible) embedding backward: a second valid
+# BF16 implementation, used by the parity task to measure Rust's own noise floor.
+extends: base.yaml
+model_config:
+  deterministic_embedding: false

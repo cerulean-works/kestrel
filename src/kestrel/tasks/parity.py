@@ -133,6 +133,7 @@ def run(args: dict) -> dict:
     for name, prec, attn in (
         ("hf_fp32", "fp32", "sdpa"),
         ("hf_bf16", "bf16", "sdpa"),
+        ("hf_bf16_rerun", "bf16", "sdpa"),
         ("hf_bf16_eager", "bf16", "eager"),
     ):
         log(f"HF {name}")
@@ -194,40 +195,46 @@ def run(args: dict) -> dict:
         controls["skip-update:25"] = rust("ctl_skip", args["config"], ["--fault", "skip-update:25"])
         controls["drop-row:10"] = rust("ctl_drop", args["config"], ["--fault", "drop-row:10"])
 
-    # 4. Compare.
-    ref_dir, tol_dir = work / "hf_fp32", work / "hf_bf16"
-    ref_sc, tol_sc = hf["hf_fp32"], hf["hf_bf16"]
+    # 4. Compare. Strict: the tolerance comes from hf_bf16 alone. Calibrated: the
+    # largest deviation over the HF BF16 runs (rerun, eager attention).
+    ref_dir = work / "hf_fp32"
+    tol_names = ["hf_bf16", "hf_bf16_rerun", "hf_bf16_eager"]
+    tol_dirs = [work / n for n in tol_names]
+    ref_sc, tol_sc = hf["hf_fp32"], [hf[n] for n in tol_names]
     out["rust_scalars"] = {}
     results = {}
     for name, d in {**cands, **{f"control:{k}": v for k, v in controls.items()}}.items():
         sc = _rust_scalars(d)
         out["rust_scalars"][name] = sc
-        results[name] = parity.compare(init, ref_dir, tol_dir, d / "dump", ref_sc, tol_sc, sc)
+        results[name] = parity.compare(init, ref_dir, tol_dirs, d / "dump", ref_sc, tol_sc, sc)
         results[name]["run"] = json.loads((d / "run.json").read_text())
         results[name]["run"].pop("config", None)
         results[name]["run"].pop("profile", None)
-    # Calibration: the eager-attention HF BF16 rerun scored against the same bounds.
-    results["calibration:hf_bf16_eager"] = parity.compare(
-        init, ref_dir, tol_dir, work / "hf_bf16_eager", ref_sc, tol_sc, hf["hf_bf16_eager"]
-    )
-    # Fused vs unfused kernels in the training path: step-1 gradients must agree
-    # bitwise (the embedding gradient uses atomics, so only its sum order differs).
+    # HF BF16 variants scored against the strict bound: how noisy the bound itself is.
+    for n in ("hf_bf16_rerun", "hf_bf16_eager"):
+        results[f"calibration:{n}"] = parity.compare(
+            init, ref_dir, tol_dirs[:1], work / n, ref_sc, tol_sc[:1], hf[n]
+        )
+    # Fused vs unfused kernels in the training path: gradients must agree bitwise
+    # (with the sorted embedding backward the whole run is reproducible).
     out["fusion_grad1"] = {}
+    out["fusion_w_final"] = {}
     for name, d in cands.items():
         if name == "rust_bf16":
             continue
-        out["fusion_grad1"][name] = _bitwise(
-            cands["rust_bf16"] / "dump" / "grad1", d / "dump" / "grad1"
-        )
+        base = cands["rust_bf16"] / "dump"
+        out["fusion_grad1"][name] = _bitwise(base / "grad1", d / "dump" / "grad1")
+        out["fusion_w_final"][name] = _bitwise(base / "w_final", d / "dump" / "w_final")
     out["results"] = results
-    cand_ok = all(results[n]["ok"] for n in cands)
-    controls_caught = all(not results[f"control:{k}"]["ok"] for k in controls)
+    controls_caught = all(not results[f"control:{k}"]["ok_calibrated"] for k in controls)
     out["verdict"] = {
-        "candidates_pass": cand_ok,
+        "candidates_pass_strict": all(results[n]["ok"] for n in cands),
+        "candidates_pass_calibrated": all(results[n]["ok_calibrated"] for n in cands),
         "controls_caught": controls_caught,
-        "calibration_pass": results["calibration:hf_bf16_eager"]["ok"],
+        "hf_bf16_rerun_pass_strict": results["calibration:hf_bf16_rerun"]["ok"],
+        "hf_bf16_eager_pass_strict": results["calibration:hf_bf16_eager"]["ok"],
     }
-    out["ok"] = cand_ok and (controls_caught or not controls)
+    out["ok"] = out["verdict"]["candidates_pass_calibrated"] and (controls_caught or not controls)
     return out
 
 
@@ -244,6 +251,7 @@ def summary(result: dict) -> dict:
     for name, x in r.get("results", {}).items():
         rows[name] = {
             "ok": x["ok"],
+            "ok_calibrated": x.get("ok_calibrated"),
             "tensors": {
                 q: {
                     "ok": v["ok"],
@@ -278,6 +286,10 @@ def summary(result: dict) -> dict:
         "fusion_grad1": {
             k: {kk: v[kk] for kk in ("ok", "identical", "total")}
             for k, v in r.get("fusion_grad1", {}).items()
+        },
+        "fusion_w_final": {
+            k: {kk: v[kk] for kk in ("ok", "identical", "total")}
+            for k, v in r.get("fusion_w_final", {}).items()
         },
     }
 
