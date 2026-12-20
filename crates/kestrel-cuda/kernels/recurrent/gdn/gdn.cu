@@ -300,9 +300,8 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
     extern __shared__ float4 smem4[];
     float* Ss = reinterpret_cast<float*>(smem4);      // [128][BV]
     float* Mb[2] = {Ss + GDN_D * GDN_BV, Ss + GDN_D * GDN_BV + GDN_C * GDN_LDM};
-    float* Ps = Mb[1] + GDN_C * GDN_LDM;               // [64][LDP]
-    float* Vs = Ps + GDN_C * GDN_LDP;                   // [64][BV]
-    float* Us = Vs + GDN_C * GDN_BV;                    // [64][BV]
+    float* Vs = Mb[1] + GDN_C * GDN_LDM;               // [64][BV]
+    float* Ps = Vs + GDN_C * GDN_BV;                    // [64][LDP], only with O
     __shared__ float qs[GDN_C], ks[GDN_C], a_s;
     const int vt = blockIdx.x, h = blockIdx.y, b = blockIdx.z, bh = b * Hv + h;
     const int tid = threadIdx.x, tx = tid & 15, ty = tid >> 4;
@@ -318,7 +317,6 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
             float* dst = Mb[t & 1];
             if (kind == 0) {
                 cp_rows<GDN_D>(dst, GDN_LDM, W + cidx * GDN_C * GDN_D, GDN_D, GDN_C);
-                cp_rows<GDN_BV>(Us, GDN_BV, U + cidx * GDN_C * GDN_D + c0, GDN_D, GDN_C);
             } else if (kind == 1 && O) {
                 cp_rows<GDN_D>(dst, GDN_LDM, Qh + hm, GDN_D, GDN_C);
                 cp_rows<GDN_C>(Ps, GDN_LDP, P + cidx * GDN_C * GDN_C, GDN_C, GDN_C);
@@ -352,7 +350,7 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
 #pragma unroll
             for (int r = 0; r < 4; ++r) {
                 const int i = ty * 4 + r;
-                const float2 u = *reinterpret_cast<const float2*>(Us + i * GDN_BV + j0);
+                const float2 u = *reinterpret_cast<const float2*>(U + cidx * GDN_C * GDN_D + i * GDN_D + c0 + j0);
                 const float2 v = make_float2(u.x - acc[r][0], u.y - acc[r][1]);
                 *reinterpret_cast<float2*>(Vs + i * GDN_BV + j0) = v;
                 if (Vn_out) *reinterpret_cast<float2*>(Vn_out + cidx * GDN_C * GDN_D + i * GDN_D + c0 + j0) = v;
@@ -409,12 +407,12 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
 SCAN_FWD(gdn_scan_fwd_f32, float)
 SCAN_FWD(gdn_scan_fwd_bf16, bf16_t)
 
-// Reverse scan: carries dS (gradient of the state after the chunk). Phases per chunk (last chunk first):
-//   K: dstates[n] = dS', da = <dS', S_n>, dVn = P^T dO + ks (K dS')
+// Reverse scan: carries dS (gradient of the state after the chunk). dVn holds P^T dO on entry (a batched
+// GEMM) and dVn on exit. Phases per chunk (last chunk first):
+//   K: dstates[n] = dS', da = <dS', S_n>, dVn += ks (K dS')
 //   Q: dS1 = Q^T (qs dO)
 //   W: dS = a dS' + dS1 - W^T dVn
 extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __restrict__ dOh,
-                                                               const float* __restrict__ P,
                                                                const float* __restrict__ Qh,
                                                                const float* __restrict__ Kh,
                                                                const float* __restrict__ W,
@@ -426,10 +424,8 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
     extern __shared__ float4 smem4[];
     float* Ss = reinterpret_cast<float*>(smem4);      // dS [128][BV]
     float* Mb[2] = {Ss + GDN_D * GDN_BV, Ss + GDN_D * GDN_BV + GDN_C * GDN_LDM};
-    float* Ps = Mb[1] + GDN_C * GDN_LDM;               // [64][LDP]
-    float* Vs = Ps + GDN_C * GDN_LDP;                   // dVn [64][BV]
+    float* Vs = Mb[1] + GDN_C * GDN_LDM;               // dVn [64][BV]
     float* Ds = Vs + GDN_C * GDN_BV;                    // dO [64][BV]
-    float* St = Ds + GDN_C * GDN_BV;                    // S_n tile [128][BV]
     __shared__ float qs[GDN_C], ks[GDN_C], a_s, red[32];
     const int vt = blockIdx.x, h = blockIdx.y, b = blockIdx.z, bh = b * Hv + h;
     const int tid = threadIdx.x, tx = tid & 15, ty = tid >> 4;
@@ -444,11 +440,9 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
             float* dst = Mb[t & 1];
             if (kind == 0) {
                 cp_rows<GDN_D>(dst, GDN_LDM, Kh + hm, GDN_D, GDN_C);
-                cp_rows<GDN_C>(Ps, GDN_LDP, P + cidx * GDN_C * GDN_C, GDN_C, GDN_C);
-                cp_rows<GDN_BV>(Ds, GDN_BV, dOh + hm + c0, GDN_D, GDN_C);
-                cp_rows<GDN_BV>(St, GDN_BV, states + cidx * GDN_D * GDN_D + c0, GDN_D, GDN_D);
             } else if (kind == 1) {
                 cp_rows<GDN_D>(dst, GDN_LDM, Qh + hm, GDN_D, GDN_C);
+                cp_rows<GDN_BV>(Ds, GDN_BV, dOh + hm + c0, GDN_D, GDN_C);
             } else {
                 cp_rows<GDN_D>(dst, GDN_LDM, W + cidx * GDN_C * GDN_D, GDN_D, GDN_C);
             }
@@ -472,24 +466,25 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
         __syncthreads();
         if (kind == 0) {
             float da = 0.0f;
-            for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x) da = fmaf(Ss[e], St[e], da);
+            for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x)
+                da = fmaf(Ss[e], states[cidx * GDN_D * GDN_D + (e >> 5) * GDN_D + c0 + (e & 31)], da);
             da = block_sum(da, red);
             if (tid == 0) da_part[cidx * GDN_NVT + vt] = da;
             // dVn = P^T dO + ks (K dS')
-            float acc[4][2], acc2[4][2];
-            zero(acc);
+            float acc2[4][2];
             zero(acc2);
-            mm_acc<4>(acc, Ps, GDN_LDP, Ds, GDN_C, ty * 4, j0);
             mm_acc_n<4>(acc2, Mc, GDN_LDM, Ss, GDN_D, ty * 4, j0);
 #pragma unroll
             for (int r = 0; r < 4; ++r) {
                 const int i = ty * 4 + r;
-                const float2 v = make_float2(fmaf(ks[i], acc2[r][0], acc[r][0]), fmaf(ks[i], acc2[r][1], acc[r][1]));
+                float2* g = reinterpret_cast<float2*>(dVn + cidx * GDN_C * GDN_D + i * GDN_D + c0 + j0);
+                const float2 p = *g;
+                const float2 v = make_float2(fmaf(ks[i], acc2[r][0], p.x), fmaf(ks[i], acc2[r][1], p.y));
                 *reinterpret_cast<float2*>(Vs + i * GDN_BV + j0) = v;
-                *reinterpret_cast<float2*>(dVn + cidx * GDN_C * GDN_D + i * GDN_D + c0 + j0) = v;
+                *g = v;
             }
         } else if (kind == 1) {
-            // dS1 = Q^T (qs dO): scale dO rows in place (P^T dO above is done).
+            // dS1 = Q^T (qs dO): scale dO rows in place.
             for (int e = tid; e < GDN_C * GDN_BV; e += blockDim.x) Ds[e] *= qs[e >> 5];
             __syncthreads();
             zero(s1);
