@@ -60,8 +60,12 @@ $L run overhead
 
 ## 已知限制與已處理項目（00.5 或模型組接手）
 
-- **attention**：`attention/naive` 只支援 MHA，會實體化 S×S 分數。tiny 每步約 3.2 ms 花在
-  softmax，是目前最大的成本。flash attention 與 GQA 待做，或從模型組 cherry-pick。
+- **attention（交由 00.5 負責）**：attention 是共用元件，flash attention 與 GQA 由 00.5 共用元件組
+  實作，00 不做。現有的 `attention/naive` 只支援 MHA，會實體化 S×S 分數；tiny 每步約 3.2 ms
+  花在 softmax，是目前最大的成本。新實作請放在 `crates/kestrel-cuda/kernels/attention/<op>/`，
+  介面沿用 `attention/naive` 的 `forward`/`backward`（含 `doc_start` 文件遮罩），check 對 naive
+  或 CPU 參考比對。完成後用 `run parity`（含 `--set data.eos=0 --set data.doc_masking=true`）與
+  `run train --repeat 3` 驗證數值與整步時間。
 - **文件遮罩**：`data.eos` + `doc_masking` 時，Rust 重置位置、注意力不跨文件；HF 端給同規則的
   `position_ids`，不傳 attention mask，由 transformers 偵測 packed sequence 並逐文件遮罩。
   synthetic 資料可用 `data.eos`、`data.mean_doc` 產生文件（`configs/tiny/docs.yaml`）。
