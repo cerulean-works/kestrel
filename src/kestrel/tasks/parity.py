@@ -165,6 +165,7 @@ def run(args: dict) -> dict:
             attn=attn,
             eos=cfg.get("data", {}).get("eos"),
             doc_masking=bool(cfg.get("data", {}).get("doc_masking", False)),
+            label_boundary=str(cfg.get("data", {}).get("label_boundary", "row")),
         )
     out["hf"] = {
         k: {

@@ -11,6 +11,7 @@ use std::fs;
 use std::path::Path;
 
 use kestrel_cuda::ops::embedding::lookup::TokenGroups;
+use kestrel_cuda::ops::loss::mtp_labels::{self, Boundary};
 use kestrel_cuda::{DType, Gpu, Tensor};
 
 use crate::config::{DataConfig, TrainConfig};
@@ -68,7 +69,7 @@ impl HostBatch {
                 }
             }
         }
-        let n_targets = targets.iter().filter(|&&t| t >= 0).count();
+        let n_targets = count_targets(&targets);
         HostBatch {
             index,
             b,
@@ -80,6 +81,20 @@ impl HostBatch {
             doc_lengths,
             n_targets,
         }
+    }
+}
+
+fn count_targets(targets: &[i32]) -> usize {
+    targets.iter().filter(|&&t| t >= 0).count()
+}
+
+impl HostBatch {
+    /// Re-derives the targets under `policy` (`loss/mtp_labels`, depth 0). `Row` is what
+    /// [`HostBatch::from_rows`] builds; `Document` drops the target of each document's last
+    /// token (with `eos`, the end-of-document token's target).
+    pub fn apply_label_boundary(&mut self, policy: Boundary) {
+        self.targets = mtp_labels::host_labels(&self.tokens, &self.doc_start, self.s, 0, policy);
+        self.n_targets = count_targets(&self.targets);
     }
 }
 
@@ -159,6 +174,7 @@ pub struct TokenRows {
     next: u64,
     eos: Option<i32>,
     doc_masking: bool,
+    label_boundary: Boundary,
     desc: Value,
 }
 
@@ -189,6 +205,7 @@ impl TokenRows {
             next: 0,
             eos: data.eos,
             doc_masking: data.doc_masking,
+            label_boundary: data.label_boundary,
             desc,
         })
     }
@@ -203,14 +220,11 @@ impl BatchSource for TokenRows {
             let row = (i as usize * self.b + r) % self.rows;
             toks.extend_from_slice(&self.tokens[row * self.seq..row * self.seq + self.s]);
         }
-        Ok(HostBatch::from_rows(
-            i,
-            self.b,
-            self.s,
-            toks,
-            self.eos,
-            self.doc_masking,
-        ))
+        let mut hb = HostBatch::from_rows(i, self.b, self.s, toks, self.eos, self.doc_masking);
+        if self.label_boundary != Boundary::Row {
+            hb.apply_label_boundary(self.label_boundary);
+        }
+        Ok(hb)
     }
     fn describe(&self) -> Value {
         self.desc.clone()
@@ -383,6 +397,38 @@ mod tests {
         let nb = HostBatch::from_rows(0, 2, 3, vec![1, 0, 2, 3, 4, 5], Some(0), false);
         assert_eq!(nb.doc_lengths, vec![3, 3]);
         assert_eq!(nb.doc_start, vec![0; 6]);
+    }
+
+    #[test]
+    fn label_boundaries() {
+        // Rows [5 6 0 | 7 8 0] with eos 0: the row policy is from_rows' targets.
+        let mut b = HostBatch::from_rows(0, 1, 6, vec![5, 6, 0, 7, 8, 0], Some(0), true);
+        let row = b.targets.clone();
+        b.apply_label_boundary(Boundary::Row);
+        assert_eq!(b.targets, row);
+        b.apply_label_boundary(Boundary::Document);
+        assert_eq!(b.targets, vec![6, 0, -1, 8, 0, -1]);
+        assert_eq!(b.n_targets, 4);
+        // The YAML packed layout, as the trainer would see it with eos-terminated documents.
+        use kestrel_cuda::registry::packed::{DocLayout, YAML_DOC_LENGTHS};
+        let l = DocLayout::single_row(&YAML_DOC_LENGTHS);
+        let eos = 0;
+        let toks: Vec<i32> = (0..l.s)
+            .map(|t| {
+                if l.is_doc_end(t) {
+                    eos
+                } else {
+                    1 + (t as i32 * 7919) % 1000
+                }
+            })
+            .collect();
+        let mut hb = HostBatch::from_rows(0, 1, l.s, toks, Some(eos), true);
+        assert_eq!(hb.doc_start, l.doc_start);
+        assert_eq!(hb.doc_lengths, l.lengths);
+        assert_eq!(hb.n_targets, l.s - 1);
+        hb.apply_label_boundary(Boundary::Document);
+        assert_eq!(hb.n_targets, l.s - YAML_DOC_LENGTHS.len());
+        assert!((0..l.s).all(|t| (hb.targets[t] < 0) == l.is_doc_end(t)));
     }
 
     #[test]

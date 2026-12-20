@@ -52,6 +52,7 @@ def run_hf(
     seed: int = 0,
     eos: int | None = None,
     doc_masking: bool = False,
+    label_boundary: str = "row",
 ) -> dict:
     import numpy as np
     import torch
@@ -70,6 +71,10 @@ def run_hf(
     w0 = tensors.load(init_dir)
     sd = {k: torch.from_numpy(np.array(v)) for k, v in w0.items()}
     missing, unexpected = model.load_state_dict(sd, strict=False)
+    # A tied head (`tie_word_embeddings`) is the embedding tensor: Rust has one parameter.
+    tied = getattr(model, "_tied_weights_keys", None) or {}
+    if getattr(model.config, "tie_word_embeddings", False) and isinstance(tied, dict):
+        missing = [k for k in missing if k not in tied]
     if missing or unexpected:
         raise RuntimeError(f"weight names differ: missing={missing} unexpected={unexpected}")
     model = model.to("cuda", dtype=torch.float32)
@@ -86,6 +91,11 @@ def run_hf(
             ids = torch.from_numpy(rows[i])
             labels = ids.clone()
             labels[0] = -100
+            if label_boundary == "document" and eos is not None:
+                # No target crosses a document: the token after each eos is not predicted
+                # (HF shifts labels by one inside the loss).
+                ends = (ids[:-1] == eos).nonzero().flatten()
+                labels[ends + 1] = -100
             item = {"input_ids": ids, "labels": labels}
             if doc_masking and eos is not None:
                 item["position_ids"] = torch.from_numpy(doc_positions(rows[i], eos))

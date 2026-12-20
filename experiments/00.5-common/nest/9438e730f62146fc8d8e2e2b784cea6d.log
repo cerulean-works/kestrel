@@ -1,0 +1,5 @@
+[kestrel 05:09:43] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:09:59] built in 15.1s
+[kestrel 05:09:59] $ kestrel op compile --target sm_90 loss/linear_cross_entropy loss/cross_entropy -> exit 0 (0.9s)
+[kestrel 05:10:25] $ kestrel op check loss/linear_cross_entropy loss/cross_entropy -> exit 1 (25.6s)
+[kestrel 05:11:26] $ kestrel op bench loss/linear_cross_entropy --dtype bf16 --iters 20 -> exit 0 (61.5s)
