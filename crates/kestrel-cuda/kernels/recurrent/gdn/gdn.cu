@@ -140,7 +140,7 @@ extern "C" __global__ void __launch_bounds__(256) gdn_tri_fwd(const float* __res
                                                               int NC, int Sp, int delta) {
     __shared__ float gc[GDN_C], bt[GDN_C];
     __shared__ int cd[GDN_C];
-    __shared__ float A[GDN_C][GDN_C + 1], Tm[GDN_C][GDN_C + 1];
+    __shared__ __align__(16) float A[GDN_C][GDN_C];
     const int cidx = blockIdx.x, n = cidx % NC, bh = cidx / NC, b = bh / Hv;
     const int tid = threadIdx.x;
     if (tid < GDN_C) {
@@ -156,26 +156,40 @@ extern "C" __global__ void __launch_bounds__(256) gdn_tri_fwd(const float* __res
         const float E = vis ? expf(gc[i] - gc[j]) : 0.0f;
         P[m0 + e] = vis ? P[m0 + e] * E : 0.0f;
         A[i][j] = (delta && vis && j < i) ? bt[i] * KK[m0 + e] * E : 0.0f;
-        Tm[i][j] = i == j ? 1.0f : 0.0f;
     }
     __syncthreads();
-    // Forward substitution, row by row: T[i][j] = -sum_{j <= m < i} A[i][m] T[m][j].
+    if (tid >= GDN_C) return;
+    // Forward substitution, one column per thread with the column in registers:
+    // T[i][j] = [i = j] - sum_{m < i} A[i][m] T[m][j] (T[m][j] = 0 for m < j, so rows above j stay 0).
+    // A[i][m] is the same address for every thread (broadcast).
+    const int j = tid;
+    float t[GDN_C];
+#pragma unroll
+    for (int i = 0; i < GDN_C; ++i) t[i] = i == j ? 1.0f : 0.0f;
     if (delta) {
+#pragma unroll
         for (int i = 1; i < GDN_C; ++i) {
-            if (tid < i) {
-                float s = 0.0f;
-                for (int m = tid; m < i; ++m) s = fmaf(A[i][m], Tm[m][tid], s);
-                Tm[i][tid] = -s;
+            float s0 = 0.0f, s1 = 0.0f;
+#pragma unroll
+            for (int m = 0; m < (i & ~3); m += 4) {
+                const float4 a = *reinterpret_cast<const float4*>(&A[i][m]);
+                s0 = fmaf(a.x, t[m], s0);
+                s1 = fmaf(a.y, t[m + 1], s1);
+                s0 = fmaf(a.z, t[m + 2], s0);
+                s1 = fmaf(a.w, t[m + 3], s1);
             }
-            __syncthreads();
+#pragma unroll
+            for (int m = i & ~3; m < i; ++m) s0 = fmaf(A[i][m], t[m], s0);
+            if (i != j) t[i] = -(s0 + s1);
         }
     }
-    for (int e = tid; e < GDN_C * GDN_C; e += blockDim.x) {
-        const int i = e >> 6, j = e & 63;
-        const float t = Tm[i][j];
-        if (Tout) Tout[m0 + e] = t;
-        Tb[m0 + e] = t * bt[j];
-        Tw[m0 + e] = delta && gdn_carry(cd[j]) ? t * bt[j] * expf(gc[j]) : 0.0f;
+    const float bj = bt[j], wj = delta && gdn_carry(cd[j]) ? bt[j] * expf(gc[j]) : 0.0f;
+#pragma unroll
+    for (int i = 0; i < GDN_C; ++i) {
+        const i64 o = m0 + i * GDN_C + j;
+        if (Tout) Tout[o] = t[i];
+        Tb[o] = t[i] * bj;
+        Tw[o] = t[i] * wj;
     }
 }
 
@@ -498,6 +512,39 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
     cp_async_wait0();
 }
 
+// 64x64x64 product on shared memory with 4x4 register tiles: thread (ty = tid/16, tx = tid%16) owns rows
+// ty*4.. and columns tx + 16c. a(i, m) and b(m, j) read the operands (padded [64][65] layouts keep both
+// row and column reads conflict-free).
+template <typename FA, typename FB>
+__device__ __forceinline__ void mm64(float (&acc)[4][4], FA a, FB b) {
+    const int ty = threadIdx.x >> 4, tx = threadIdx.x & 15;
+#pragma unroll
+    for (int r = 0; r < 4; ++r)
+#pragma unroll
+        for (int c = 0; c < 4; ++c) acc[r][c] = 0.0f;
+#pragma unroll 4
+    for (int m = 0; m < GDN_C; ++m) {
+        float av[4], bv[4];
+#pragma unroll
+        for (int r = 0; r < 4; ++r) av[r] = a(ty * 4 + r, m);
+#pragma unroll
+        for (int c = 0; c < 4; ++c) bv[c] = b(m, tx + 16 * c);
+#pragma unroll
+        for (int r = 0; r < 4; ++r)
+#pragma unroll
+            for (int c = 0; c < 4; ++c) acc[r][c] = fmaf(av[r], bv[c], acc[r][c]);
+    }
+}
+
+template <typename F>
+__device__ __forceinline__ void store64(const float (&acc)[4][4], F f) {
+    const int ty = threadIdx.x >> 4, tx = threadIdx.x & 15;
+#pragma unroll
+    for (int r = 0; r < 4; ++r)
+#pragma unroll
+        for (int c = 0; c < 4; ++c) f(ty * 4 + r, tx + 16 * c, acc[r][c]);
+}
+
 // ------------------------------------------------------------------------------------------------
 // Chunk-local backward through T, A and P. grid B*Hv*NC, block 256, dynamic smem 4 x 64x65 floats.
 //   inputs  dTb = dVn V^T,  dTwn = (dVn S^T) K^T = -dTw,  dP = dO Vn^T
@@ -547,19 +594,17 @@ extern "C" __global__ void __launch_bounds__(256) gdn_tri_bwd(
         }
         __syncthreads();
         // X = dT T^T
-        for (int e = tid; e < GDN_C * GDN_C; e += blockDim.x) {
-            const int i = e >> 6, jj = e & 63;
-            float s = 0.0f;
-            for (int m = 0; m < GDN_C; ++m) s = fmaf(DT[i][m], Tm[jj][m], s);
-            X[i][jj] = s;
+        {
+            float acc[4][4];
+            mm64(acc, [&](int i, int m) { return DT[i][m]; }, [&](int m, int jj) { return Tm[jj][m]; });
+            store64(acc, [&](int i, int jj, float v) { X[i][jj] = v; });
         }
         __syncthreads();
         // dL = -T^T X  (into DT)
-        for (int e = tid; e < GDN_C * GDN_C; e += blockDim.x) {
-            const int i = e >> 6, jj = e & 63;
-            float s = 0.0f;
-            for (int m = 0; m < GDN_C; ++m) s = fmaf(Tm[m][i], X[m][jj], s);
-            DT[i][jj] = -s;
+        {
+            float acc[4][4];
+            mm64(acc, [&](int i, int m) { return Tm[m][i]; }, [&](int m, int jj) { return X[m][jj]; });
+            store64(acc, [&](int i, int jj, float v) { DT[i][jj] = -v; });
         }
         __syncthreads();
         // dA = dL on the strictly lower same-segment entries; A_ij = beta_i KK_ij E_ij.
