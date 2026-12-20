@@ -6,7 +6,7 @@
 
 | 項目 | 位置 |
 | --- | --- |
-| 框架 commit | 本檔所在 commit（`git log -1 -- docs/handoff-00.5.md`） |
+| 框架 commit | 本檔所在 commit（`git log -1 -- docs/handoff-00.5.md`）；驗收量測在 5f3a44d 與 d2b7265 |
 | 插入指南 | `docs/plugin.md` |
 | 最小模型範例 | `crates/kestrel-models/src/tiny/mod.rs`、`configs/tiny/*.yaml`、`src/kestrel/reference/tiny.py` |
 | 抽出再融合範例 | `norm/rmsnorm` + `elementwise/residual_add` → `norm/add_rmsnorm`（`configs/tiny/unfused.yaml` 切換） |
@@ -25,19 +25,22 @@
   前一輪的 Rust 也不過。原因在 `model.norm.weight` 的 m/v 取樣變異大（HF 0.00065–0.00237，
   Rust 0.00092–0.00256）；Rust 平均是 HF 的 1.27–1.34 倍，與 HF 樣本重疊。
 
-**速度**（commit 5f3a44d：`runs/385bea9136b34cb7bbe3eed6570adf89/`，交錯 3 次）
+**速度**（commit 5f3a44d：`runs/385bea9136b34cb7bbe3eed6570adf89/`，交錯 3 次；d2b7265 重測
+`runs/b7bc757b0dff4cb7ab540c6e0a4e79b0/`：融合 5.464 vs 未融合 5.538 ms）
 - tiny 整步 5.47 ms，1.50M tokens/s，MFU 6.7%，峰值 reserved 1.43 GiB；tiny 不要求 75%。
 - 對照：HF Trainer BF16 12.9 ms（Rust 快 2.4 倍），FP32 19.5 ms。
 - 融合 add+RMSNorm 對未融合：5.470 vs 5.512 ms（−0.8%），launch 數 74 vs 82，loss 相同。
 
 **框架抽象成本**（`kestrel overhead`：直接 `cuLaunchKernel` 對框架 op 呼叫，先跑 A/A 定等價界限，
-再跑 ABBA 交錯，取 95% t 信賴區間）
+再跑 ABBA 交錯，取 95% t 信賴區間；另把 driver 的 launch 換成 stub，單獨量 host 路徑）
 - 兩條路徑 launch 同一個 function，框架呼叫 0 次配置、0 次同步。
-- 2M、16M 元素：無可偵測損失。
-- 4096 元素（launch-bound）：框架每次 launch 多約 20–30 ns（約 1%）。結果落在界限邊緣，
-  重測之間會翻：42496451 為 0.019–0.024 µs 對界限 0.024，判定無可偵測損失；f427ee0e 為
-  0.030–0.033 µs 對界限 0.023，判定偵測到損失。host 端分項：function 查詢 11 ns、參數 3 ns、
-  profiler 3 ns、檢查 3.5 ns。整步影響約 74 × 30 ns ≈ 2 µs / 5.4 ms（0.04%）。
+- host 路徑（d2b7265，`nest/1735e04a626d49dd890ee52fe5487936.json`）：直接 2.4 ns，框架 11.8 ns，
+  差 9.4 ns/launch（95% CI 9.4–9.4）。原本是 34 ns：慢路徑（CString、format!）和主路徑寫在同一個
+  函式，導致無法 inline，shape 檢查又重算 numel。這是 4096 元素 launch 時間（2.07 µs）的 0.45%，
+  低於 1% 的界限下限。
+- GPU 計時 A/B：2M、16M 元素無可偵測損失。4096 元素時 CI 為 −0.023 到 −0.021 µs（判定「框架較快」），
+  不是損失，但也代表 launch-bound 尺寸下 GPU 計時有約 ±20 ns 的系統偏差，解析不了 9 ns 的差，
+  所以以 host 路徑的量測為準。整步影響約 74 × 9.4 ns ≈ 0.7 µs / 5.46 ms（0.013%）。
 
 ## 重跑
 
