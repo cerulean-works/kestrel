@@ -210,7 +210,6 @@ __device__ __forceinline__ void nx_bwd(const TY* __restrict__ dy, i64 dy_rs, i64
     const bool full = w_full && heads > 1;
     const i64 count = full ? (i64)rows : (i64)rows * heads;
     const int hfix = full ? blockIdx.y : 0;
-    const float* wg0 = w ? w + (full ? (i64)hfix * G : 0) : nullptr;
     float acc[NX_MAXV][4];
 #pragma unroll
     for (int c = 0; c < NX_MAXV; ++c)

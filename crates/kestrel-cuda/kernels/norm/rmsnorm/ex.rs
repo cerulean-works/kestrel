@@ -795,17 +795,18 @@ pub fn check_hf_golden(gpu: &Gpu, filter: impl Fn(&super::golden::Case) -> bool)
             y.len()
         ));
         r.compare("y vs HF BF16", &y, &c.y, 1e-6, 8e-3);
-        r.compare("dx vs HF FP32 autograd", &gpu.to_vec_f32(&gdx)?, &c.dx, 2e-5, 1e-4);
+        let pick = super::golden::pick;
+        r.compare("dx vs HF FP32 autograd", &pick(&gpu.to_vec_f32(&gdx)?, &c.dx_idx()), &c.dx, 2e-5, 1e-4);
         if let (Some(gdw), Some(want)) = (gdw.as_ref(), c.dw.as_ref()) {
             let terms = if full { g.rows } else { g.count() };
             let (a, rt) = dw_tol(terms);
-            let got = gpu.to_vec_f32(gdw)?;
+            let got = pick(&gpu.to_vec_f32(gdw)?, &c.dw_idx());
             if spec.cast == Cast::BeforeWeight {
                 // The kernel's dw uses bf16(x̂) like HF BF16; HF FP32 autograd has no rounding, so
                 // compare with the CPU reference and allow the BF16 x̂ error against HF FP32
                 // (|Σ dy·(bf16(x̂)-x̂)| <= terms · 2^-9 · max|dy·x̂|).
                 let (_, cpu) = cpu_backward_general(&dy, &x, w.as_deref(), full, g, &spec, false, true);
-                r.compare("dw vs CPU (bf16 x̂)", &got, &cpu.unwrap(), a, rt);
+                r.compare("dw vs CPU (bf16 x̂)", &got, &pick(&cpu.unwrap(), &c.dw_idx()), a, rt);
                 r.compare("dw vs HF FP32 autograd", &got, want, terms as f64 * 2f64.powi(-9) * 4.0, 0.0);
             } else {
                 r.compare("dw vs HF FP32 autograd", &got, want, a, rt);
@@ -995,10 +996,12 @@ mod tests {
                 assert!(diff(&y3) > y.len() / 2, "{}: offset not identifiable", c.get("name"));
             }
             let (dx, dw) = cpu_backward_general(&dy, &x, w.as_deref(), full, g, &spec, false, false);
+            let dx = super::super::golden::pick(&dx, &c.dx_idx());
             for (i, (a, b)) in dx.iter().zip(&c.dx).enumerate() {
                 assert!((a - b).abs() <= 2e-5 + 1e-4 * b.abs(), "{} dx[{i}] {a} vs HF {b}", c.get("name"));
             }
             if let (Some(dw), Some(want)) = (dw, c.dw.as_ref()) {
+                let dw = super::super::golden::pick(&dw, &c.dw_idx());
                 for (i, (a, b)) in dw.iter().zip(want).enumerate() {
                     assert!((a - b).abs() <= 1e-4 + 1e-4 * b.abs(), "{} dw[{i}] {a} vs HF {b}", c.get("name"));
                 }

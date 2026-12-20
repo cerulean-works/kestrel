@@ -2,6 +2,13 @@
 //!
 //! In `g` (gate projection), `u` (up projection): `[T, F]` T. Out `h` `[T, F]` T.
 //! Saved for backward: `g` and `u` (the inputs). Backward writes `dg`, `du` `[T, F]` T.
+//!
+//! 00.5 (C005): [`rows`] adds the fused gate_up layout `[T, 2F]` (one GEMM; gate = first
+//! half, as Huginn and Llama 4 experts chunk it) and row-strided views, vectorized, bit-identical
+//! to this kernel: [`fused_forward`], [`fused_backward`], [`forward_rows`], [`backward_rows`].
+
+mod rows;
+pub use rows::*;
 
 use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor};
 use crate::ops::elementwise::residual_add::grid_for;
@@ -15,8 +22,8 @@ pub const MODULE: KernelModule = KernelModule {
 
 pub const ENTRY: OpEntry = OpEntry {
     name: super::DIR,
-    summary: "h = silu(g)*u; g,u T [T,F] -> h T [T,F]; saves g,u",
-    modules: &[&MODULE],
+    summary: "h = silu(g)*u; g,u T [T,F] -> h T [T,F]; saves g,u; fused_*: gate_up [T,2F] halves -> h [T,F], dgu [T,2F]",
+    modules: &[&MODULE, &MODULE_ROWS],
     check: Some(check),
     bench: Some(bench),
 };
@@ -94,10 +101,17 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         r.compare("du", &gpu.to_vec_f32(&du)?, &wdu, atol, rtol);
         out.push(r);
     }
+    out.extend(check_rows(gpu)?);
     Ok(out)
 }
 
+/// Default: the 00.5 native sweep ([`bench_rows`]); `LEGACY=1` times only this kernel on
+/// `T*F` elements.
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
+    if args.get("LEGACY", 0) == 1 { bench_legacy(gpu, args) } else { bench_rows(gpu, args) }
+}
+
+fn bench_legacy(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let n = args.get("T", 8192) * args.get("F", 6144);
     let dt = args.dtype;
     let g = gpu.upload(&rand_vec(n, 1, 2.0), &[n], dt)?;

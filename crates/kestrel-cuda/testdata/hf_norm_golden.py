@@ -6,12 +6,14 @@ prove that the Kestrel formulas, parameter semantics and BF16 cast order match H
 
 - `y`: the module run in BF16 (BF16 input, BF16 weights; DeepSeek keeps FP32 weights), so the
   cast order of each model shows up in the last bit.
-- `dx`, `dw`: autograd of `sum(y * dy)` with the module and input in FP32 (formula check).
+- `dx`, `dw`: autograd of `sum(y * dy)` with the module and input in FP32 (formula check),
+  sampled at 512 evenly spaced indices.
 
 Inputs are regenerated on the Rust side from the seeds in the header (`rand_vec` below is the
 same SplitMix64 as `kestrel_cuda::registry::rand_vec`), so the file holds outputs only.
 
-Rerun (CPU, ~10 s):  /home/nathan/kestrel/.venv/bin/python crates/kestrel-cuda/testdata/hf_norm_golden.py
+Rerun (CPU, a few seconds; needs torch + transformers, e.g. the repo's .venv):
+    python crates/kestrel-cuda/testdata/hf_norm_golden.py
 """
 
 from __future__ import annotations
@@ -34,10 +36,11 @@ from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5RMSNorm
 from transformers.models.qwen4.modeling_qwen4 import Qwen4TextRMSNorm
 
 OUT = pathlib.Path(__file__).with_name("hf_norm_golden.bin")
+SAMPLES = 512
 
 
 class HuginnRMSNorm(nn.Module):
-    """Verbatim from tomg-group-umd/huginn-0125 raven_modeling_minimal.py (RMSNorm, `RMSNorm_llama`)."""
+    """Verbatim from huginn-0125 raven_modeling_minimal.py (`RMSNorm`, `RMSNorm_llama`)."""
 
     def __init__(self, dim: int, eps: float = 1e-6):
         super().__init__()
@@ -74,20 +77,74 @@ def bf16(a: np.ndarray) -> torch.Tensor:
 # (case, model preset, module factory, rows, heads, group, weight: none|full|grouped-full, seed)
 # `heads` > 1 with a [group] weight is the per-head QK-norm layout [rows, heads, group].
 NORM_CASES = [
-    ("gemma4_d1536", "gemma4", lambda: Gemma4RMSNorm(1536, eps=1e-6), 4, 1, 1536, "w", 11),
-    ("gemma4_q_h8_d256", "gemma4", lambda: Gemma4RMSNorm(256, eps=1e-6), 4, 8, 256, "w", 12),
-    ("gemma4_q_h8_d512", "gemma4", lambda: Gemma4RMSNorm(512, eps=1e-6), 2, 8, 512, "w", 13),
-    ("gemma4_v_h1_d256", "gemma4", lambda: Gemma4RMSNorm(256, eps=1e-6, with_scale=False), 8, 1, 256, "none", 14),
-    ("qwen35_d2048", "qwen35", lambda: Qwen3_5RMSNorm(2048, eps=1e-6), 4, 1, 2048, "w", 21),
-    ("qwen35_q_h8_d256", "qwen35", lambda: Qwen3_5RMSNorm(256, eps=1e-6), 4, 8, 256, "w", 22),
-    ("qwen4_d2048", "qwen4", lambda: Qwen4TextRMSNorm(2048, eps=1e-6), 4, 1, 2048, "w", 31),
-    ("qwen4_hc_r4_d2048", "qwen4", lambda: Qwen4TextRMSNorm(8192, group_size=2048, eps=1e-6), 2, 4, 2048, "wfull", 32),
-    ("deepseek_v4_d5120", "deepseek_v4", lambda: DeepseekV4RMSNorm(5120, eps=1e-6).to(torch.float32), 2, 1, 5120, "w", 41),
-    ("deepseek_v4_qa_d1280", "deepseek_v4", lambda: DeepseekV4RMSNorm(1280, eps=1e-6).to(torch.float32), 4, 1, 1280, "w", 42),
-    ("deepseek_v4_qb_h64_d512", "deepseek_v4_unweighted", lambda: DeepseekV4UnweightedRMSNorm(eps=1e-6), 1, 64, 512, "none", 43),
-    ("llama4_d5120", "llama4", lambda: Llama4TextRMSNorm(5120, eps=1e-5), 2, 1, 5120, "w", 51),
-    ("huginn_d5280", "huginn", lambda: HuginnRMSNorm(5280, eps=1e-6), 2, 1, 5280, "w", 61),
-    ("nemotron_h_d4096", "nemotron_h", lambda: NemotronHRMSNorm(4096, eps=1e-5), 2, 1, 4096, "w", 71),
+    ("gemma4_d1536", "gemma4", lambda: Gemma4RMSNorm(1536, eps=1e-6), 2, 1, 1536, "w", 11),
+    ("gemma4_q_h8_d256", "gemma4", lambda: Gemma4RMSNorm(256, eps=1e-6), 2, 8, 256, "w", 12),
+    ("gemma4_q_h8_d512", "gemma4", lambda: Gemma4RMSNorm(512, eps=1e-6), 1, 8, 512, "w", 13),
+    (
+        "gemma4_v_h1_d256",
+        "gemma4",
+        lambda: Gemma4RMSNorm(256, eps=1e-6, with_scale=False),
+        4,
+        1,
+        256,
+        "none",
+        14,
+    ),
+    ("qwen35_d2048", "qwen35", lambda: Qwen3_5RMSNorm(2048, eps=1e-6), 2, 1, 2048, "w", 21),
+    ("qwen35_q_h8_d256", "qwen35", lambda: Qwen3_5RMSNorm(256, eps=1e-6), 2, 8, 256, "w", 22),
+    ("qwen4_d2048", "qwen4", lambda: Qwen4TextRMSNorm(2048, eps=1e-6), 2, 1, 2048, "w", 31),
+    (
+        "qwen4_hc_r4_d2048",
+        "qwen4",
+        lambda: Qwen4TextRMSNorm(8192, group_size=2048, eps=1e-6),
+        1,
+        4,
+        2048,
+        "wfull",
+        32,
+    ),
+    (
+        "deepseek_v4_d5120",
+        "deepseek_v4",
+        lambda: DeepseekV4RMSNorm(5120, eps=1e-6).to(torch.float32),
+        1,
+        1,
+        5120,
+        "w",
+        41,
+    ),
+    (
+        "deepseek_v4_qa_d1280",
+        "deepseek_v4",
+        lambda: DeepseekV4RMSNorm(1280, eps=1e-6).to(torch.float32),
+        2,
+        1,
+        1280,
+        "w",
+        42,
+    ),
+    (
+        "deepseek_v4_qb_h8_d512",
+        "deepseek_v4_unweighted",
+        lambda: DeepseekV4UnweightedRMSNorm(eps=1e-6),
+        1,
+        8,
+        512,
+        "none",
+        43,
+    ),
+    ("llama4_d5120", "llama4", lambda: Llama4TextRMSNorm(5120, eps=1e-5), 1, 1, 5120, "w", 51),
+    ("huginn_d5280", "huginn", lambda: HuginnRMSNorm(5280, eps=1e-6), 1, 1, 5280, "w", 61),
+    (
+        "nemotron_h_d4096",
+        "nemotron_h",
+        lambda: NemotronHRMSNorm(4096, eps=1e-5),
+        1,
+        1,
+        4096,
+        "w",
+        71,
+    ),
 ]
 ZERO_CENTERED = {"qwen35", "qwen4"}
 
@@ -148,9 +205,9 @@ def norm_case(name, model, make, rows, heads, group, wkind, seed):
 # SwiGLU layouts: Huginn GatedMLP (fc -> chunk(2) halves, gate first), Llama 4 experts
 # (gate_up_proj bmm -> chunk(2) halves), Qwen3.5 / Llama 4 dense MLP (separate gate_proj, up_proj).
 SWIGLU_CASES = [
-    ("huginn_fused_f17920", "halves", 2, 17920, 81),
-    ("llama4_expert_fused_f8192", "halves", 2, 8192, 82),
-    ("qwen35_separate_f6144", "separate", 2, 6144, 83),
+    ("huginn_fused_f17920", "halves", 1, 17920, 81),
+    ("llama4_expert_fused_f8192", "halves", 1, 8192, 82),
+    ("qwen35_separate_f6144", "separate", 1, 6144, 83),
 ]
 
 
@@ -177,8 +234,19 @@ def main():
     cases = [norm_case(*c) for c in NORM_CASES] + [swiglu_case(*c) for c in SWIGLU_CASES]
     header, blob = [], bytearray()
     for meta, out in cases:
+        # Gradients are sampled at SAMPLES evenly spaced indices k * len // SAMPLES (keeps the
+        # file small; Nest ships at most 3 MB of sources). y is stored whole (BF16 bit check).
+        lens = {k: v.numel() for k, v in out.items()}
+        out = {
+            k: (
+                v
+                if k == "y" or v.numel() <= SAMPLES
+                else v[(torch.arange(SAMPLES) * v.numel()) // SAMPLES]
+            )
+            for k, v in out.items()
+        }
         fields = " ".join(f"{k}={v}" for k, v in meta.items())
-        sizes = " ".join(f"n_{k}={v.numel()}" for k, v in out.items())
+        sizes = " ".join(f"n_{k}={v.numel()} len_{k}={lens[k]}" for k, v in out.items())
         header.append(f"case {fields} {sizes}")
         for k, v in out.items():
             if k == "y":

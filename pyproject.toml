@@ -67,3 +67,5 @@ testpaths = ["tests"]
 # Sent with every remote call: Python sources, the Cargo workspace and kernels. The
 # Rust build output and local experiment artifacts stay home.
 exclude = ["target", "experiments/*/artifacts"]
+# HF golden outputs read by the norm/activation checks (include_bytes!; Nest drops *.bin by default).
+include = ["crates/kestrel-cuda/testdata/*.bin"]

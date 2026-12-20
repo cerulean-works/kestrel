@@ -13,10 +13,15 @@ pub struct Case {
     meta: Vec<(String, String)>,
     /// Module output in BF16 (as f32 values).
     pub y: Vec<f32>,
-    /// FP32 autograd gradient of the input.
+    /// FP32 autograd gradient of the input at the indices [`Case::dx_idx`].
     pub dx: Vec<f32>,
-    /// FP32 autograd gradient of the weight, when the module has one.
+    /// FP32 autograd gradient of the weight at [`Case::dw_idx`], when the module has one.
     pub dw: Option<Vec<f32>>,
+}
+
+/// Indices `k * len / n` of `n` samples of a tensor of `len` elements.
+fn sample_idx(n: usize, len: usize) -> Vec<usize> {
+    (0..n).map(|k| k * len / n).collect()
 }
 
 impl Case {
@@ -29,6 +34,15 @@ impl Case {
     }
     pub fn num(&self, key: &str) -> usize {
         self.get(key).parse().unwrap()
+    }
+
+    /// Indices of the full `dx` that [`Case::dx`] holds.
+    pub fn dx_idx(&self) -> Vec<usize> {
+        sample_idx(self.num("n_dx"), self.num("len_dx"))
+    }
+    /// Indices of the full `dw` that [`Case::dw`] holds.
+    pub fn dw_idx(&self) -> Vec<usize> {
+        sample_idx(self.num("n_dw"), self.num("len_dw"))
     }
 
     /// Norm inputs as the generator made them: `(x, dy, w)`, BF16-representable.
@@ -57,6 +71,11 @@ impl Case {
         let q = |v: Vec<f32>| v.into_iter().map(round_bf16).collect::<Vec<_>>();
         (q(rand_vec(rows * 2 * f, seed, 4.0)), q(rand_vec(rows * f, seed + 1, 1.0)))
     }
+}
+
+/// `v[idx]`.
+pub fn pick(v: &[f32], idx: &[usize]) -> Vec<f32> {
+    idx.iter().map(|&i| v[i]).collect()
 }
 
 /// All cases of the given kind (`norm` or `swiglu`).
