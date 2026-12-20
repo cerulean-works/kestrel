@@ -921,10 +921,17 @@ fn isolation_case(gpu: &Gpu) -> Result<CheckReport> {
             isolation::Output::per_token("out", gpu.to_vec_f32(&out)?),
             isolation::Output::per_token("dx", gpu.to_vec_f32(&dx)?),
             isolation::Output::per_token("dmix", dmv.clone()),
-            isolation::Output::summed("sum_t dmix", dmv.chunks(r * r).fold(vec![0f32; r * r], |mut a, c| {
-                a.iter_mut().zip(c).for_each(|(a, b)| *a += b);
-                a
-            })),
+            isolation::Output::summed(
+                "sum_t dmix",
+                dmv.chunks(r * r)
+                    .fold(vec![0f64; r * r], |mut a, c| {
+                        a.iter_mut().zip(c).for_each(|(a, b)| *a += *b as f64);
+                        a
+                    })
+                    .into_iter()
+                    .map(|v| v as f32)
+                    .collect(),
+            ),
         ])
     })?;
     Ok(rep)
