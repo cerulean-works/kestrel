@@ -26,6 +26,8 @@
   HF BF16（+ 重跑校準）、Rust BF16 各 50 次有效更新，加兩個負對照。
 - **另測**：packed 不等長文件（C154）、window S ∈ {511, 512, 513}（op 層已過，模型層補一次）。
 - **正式配置（MFU，`configs/gemma/e2b.yaml`）**：完整 35 層，單卡 H200，BF16，4 × 2048 起步。
+  估算：每 token 前向 4.78 GFLOP（矩陣 2.28B 參數，attention 4.6%），75% MFU 時 4×2048 一步 158 ms；
+  AdamW 走過 4.63B 參數（PLE 表 2.35B）約 140 GB ≈ 30 ms，所以正式配置需要梯度累積來攤提 optimizer。
 
 ## 3. 分工（worktree `/home/nathan/kestrel-wt/03-<pkg>`，分支 `03-gemma/<pkg>`）
 
@@ -34,6 +36,7 @@
 | `model` | `crates/kestrel-models/src/gemma/`、`src/kestrel/reference/gemma.py`、`configs/gemma/*.yaml`、FLOPs、parity | C002 C003 C004 C006 C009 C039 C131 C140 C148 C150 C151 C154、C012 |
 | `ple` | `activation/geglu`、`embedding/ple`（介面見 §4） | C010、C011 |
 | `attn` | `attention/flash_mqa`：MQA（1 KV 頭 × 8 Q 頭）D=256 W=512 與 D=512 全因果的特化前／反向 | C007、C008、C151 |
+| `engine` | `train.grad_accum`（對 HF `gradient_accumulation_steps`）、4.63B 參數下 optimizer 的量測與加速 | 整步列 |
 | `perf`（整合後） | 依整步 profile：GEMM 形狀、融合（qkv、gate+up）、CUDA graph、optimizer、norm/殘差融合 | 整步列 |
 
 GPU 規則：Nest 每人同時最多 2 個 Run，且多組共用。每個 Run 盡量合併多個 op／config；先本機
