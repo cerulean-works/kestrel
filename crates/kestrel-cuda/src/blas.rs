@@ -9,7 +9,7 @@ use std::ptr;
 
 use crate::CudaError;
 use crate::dl::{Library, dyn_api};
-use crate::driver::CuStream;
+use crate::driver::{CuStream, DevicePtr};
 use crate::gpu::{DType, Gpu, Result, Tensor};
 
 type Handle = *mut c_void;
@@ -35,9 +35,45 @@ dyn_api! {
     }
 }
 
+// `cublasGemmGroupedBatchedEx` (cuBLAS >= 12.5): optional, resolved separately so older
+// libraries still load.
+dyn_api! {
+    pub struct GroupedApi {
+        gemm_grouped_ex = ["cublasGemmGroupedBatchedEx"]: fn(Handle, *const c_int, *const c_int, *const c_int, *const c_int, *const c_int, *const c_void, *const *const c_void, c_int, *const c_int, *const *const c_void, c_int, *const c_int, *const c_void, *const *mut c_void, c_int, *const c_int, c_int, *const c_int, c_int) -> c_int;
+    }
+}
+
+/// One row-major problem of [`Blas::gemm_grouped`]: `C[m,n] = op(A)[m,k] · op(B)[k,n]`
+/// with raw device pointers and leading dimensions (elements).
+#[derive(Clone, Copy, Debug)]
+pub struct GroupedProblem {
+    pub m: usize,
+    pub n: usize,
+    pub k: usize,
+    pub a: DevicePtr,
+    pub lda: usize,
+    pub b: DevicePtr,
+    pub ldb: usize,
+    pub c: DevicePtr,
+    pub ldc: usize,
+}
+
+/// How [`Blas::gemm_grouped`] ran the problems.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GroupedPath {
+    /// One `cublasGemmGroupedBatchedEx` call.
+    Grouped,
+    /// One `cublasGemmEx` per problem (requested, or the grouped call is unavailable or
+    /// rejected the type combination).
+    Loop,
+}
+
 /// A cuBLAS handle bound to the runtime's stream.
 pub struct Blas {
     api: BlasApi,
+    grouped: Option<GroupedApi>,
+    /// Type combinations `(ab, c)` the grouped call rejected; they use the loop.
+    grouped_rejected: std::cell::RefCell<Vec<(DType, DType)>>,
     handle: Handle,
     version: i32,
     _workspace: Tensor,
@@ -86,6 +122,7 @@ impl Blas {
             &["libcublas.so.13", "libcublas.so.12", "libcublas.so"],
         ))?;
         let api = BlasApi::load(&lib)?;
+        let grouped = GroupedApi::load(&lib).ok();
         // The library stays loaded: `Library` never calls dlclose.
         let workspace = gpu.empty(&[WORKSPACE_BYTES], DType::BF16)?;
         let mut handle: Handle = ptr::null_mut();
@@ -116,6 +153,8 @@ impl Blas {
         }
         Ok(Blas {
             api,
+            grouped,
+            grouped_rejected: Default::default(),
             handle,
             version,
             _workspace: workspace,
@@ -230,6 +269,159 @@ impl Blas {
                     CUBLAS_GEMM_DEFAULT,
                 )
             }
+        };
+        status(&self.api, r, label)?;
+        gpu.profile_end(prof, label);
+        Ok(())
+    }
+}
+
+impl Blas {
+    /// Whether `cublasGemmGroupedBatchedEx` was found in the loaded library.
+    pub fn has_grouped(&self) -> bool {
+        self.grouped.is_some()
+    }
+
+    /// Grouped GEMM: every problem shares the transpose flags, dtypes, `alpha` and `beta`
+    /// but has its own shape and pointers (row-major, like [`Blas::gemm`]). Runs as one
+    /// `cublasGemmGroupedBatchedEx` call (one group per problem) unless `force_loop`, the
+    /// symbol is missing, or cuBLAS rejects the type combination, in which case it loops
+    /// over `cublasGemmEx`. `ptrs` is device scratch for the pointer arrays (I32, at least
+    /// `6 * problems.len()` elements). Problems with `m == 0` or `n == 0` are skipped by
+    /// the caller; `k == 0` must also be filtered (cuBLAS would only scale C).
+    #[allow(clippy::too_many_arguments)]
+    pub fn gemm_grouped(
+        &self,
+        gpu: &Gpu,
+        label: &'static str,
+        trans_a: bool,
+        trans_b: bool,
+        ab: DType,
+        c_type: DType,
+        alpha: f32,
+        beta: f32,
+        problems: &[GroupedProblem],
+        ptrs: &Tensor,
+        force_loop: bool,
+    ) -> Result<GroupedPath> {
+        if problems.is_empty() {
+            return Ok(GroupedPath::Grouped);
+        }
+        let rejected = self.grouped_rejected.borrow().contains(&(ab, c_type));
+        if let (false, false, Some(g)) = (force_loop, rejected, self.grouped.as_ref()) {
+            let n = problems.len();
+            assert!(ptrs.dtype() == DType::I32 && ptrs.numel() >= 6 * n, "{label}: pointer scratch too small");
+            // Column-major view of the row-major problem: swap A and B (see gemm_batched).
+            let mut host = Vec::with_capacity(6 * n);
+            for list in [
+                problems.iter().map(|p| p.b).collect::<Vec<_>>(),
+                problems.iter().map(|p| p.a).collect(),
+                problems.iter().map(|p| p.c).collect(),
+            ] {
+                for p in list {
+                    host.push(p as u32 as i32);
+                    host.push((p >> 32) as u32 as i32);
+                }
+            }
+            let dev = ptrs.narrow0(0, 6 * n);
+            gpu.write_i32(&dev, &host)?;
+            let ta = vec![trans_b as c_int; n];
+            let tb = vec![trans_a as c_int; n];
+            let m: Vec<c_int> = problems.iter().map(|p| p.n as c_int).collect();
+            let nn: Vec<c_int> = problems.iter().map(|p| p.m as c_int).collect();
+            let k: Vec<c_int> = problems.iter().map(|p| p.k as c_int).collect();
+            let lda: Vec<c_int> = problems.iter().map(|p| p.ldb as c_int).collect();
+            let ldb: Vec<c_int> = problems.iter().map(|p| p.lda as c_int).collect();
+            let ldc: Vec<c_int> = problems.iter().map(|p| p.ldc as c_int).collect();
+            let alphas = vec![alpha; n];
+            let betas = vec![beta; n];
+            let sizes = vec![1 as c_int; n];
+            let base = dev.ptr();
+            gpu.count_gemm();
+            let prof = gpu.profile_begin();
+            // SAFETY: host arrays have `n` entries; the device pointer arrays were written
+            // above (stream-ordered before this call); each problem's pointers and leading
+            // dimensions are sized by the caller.
+            let r = unsafe {
+                (g.gemm_grouped_ex)(
+                    self.handle,
+                    ta.as_ptr(),
+                    tb.as_ptr(),
+                    m.as_ptr(),
+                    nn.as_ptr(),
+                    k.as_ptr(),
+                    alphas.as_ptr().cast(),
+                    base as *const *const c_void,
+                    data_type(ab),
+                    lda.as_ptr(),
+                    (base + 8 * n as u64) as *const *const c_void,
+                    data_type(ab),
+                    ldb.as_ptr(),
+                    betas.as_ptr().cast(),
+                    (base + 16 * n as u64) as *const *mut c_void,
+                    data_type(c_type),
+                    ldc.as_ptr(),
+                    n as c_int,
+                    sizes.as_ptr(),
+                    CUBLAS_COMPUTE_32F,
+                )
+            };
+            if r == 0 {
+                gpu.profile_end(prof, label);
+                return Ok(GroupedPath::Grouped);
+            }
+            // CUBLAS_STATUS_NOT_SUPPORTED (15) or INVALID_VALUE (7) for this type combination:
+            // remember and fall through to the loop.
+            if r != 15 && r != 7 {
+                status(&self.api, r, label)?;
+            }
+            self.grouped_rejected.borrow_mut().push((ab, c_type));
+        }
+        for p in problems {
+            self.gemm_raw(gpu, label, trans_a, trans_b, ab, c_type, alpha, beta, p)?;
+        }
+        Ok(GroupedPath::Loop)
+    }
+
+    /// One row-major GEMM on raw pointers (see [`GroupedProblem`]).
+    #[allow(clippy::too_many_arguments)]
+    pub fn gemm_raw(
+        &self,
+        gpu: &Gpu,
+        label: &'static str,
+        trans_a: bool,
+        trans_b: bool,
+        ab: DType,
+        c_type: DType,
+        alpha: f32,
+        beta: f32,
+        p: &GroupedProblem,
+    ) -> Result<()> {
+        gpu.count_gemm();
+        let prof = gpu.profile_begin();
+        // SAFETY: the caller sizes the pointers for the shape and leading dimensions.
+        let r = unsafe {
+            (self.api.gemm_ex)(
+                self.handle,
+                trans_b as c_int,
+                trans_a as c_int,
+                p.n as c_int,
+                p.m as c_int,
+                p.k as c_int,
+                (&alpha as *const f32).cast(),
+                p.b as *const c_void,
+                data_type(ab),
+                p.ldb as c_int,
+                p.a as *const c_void,
+                data_type(ab),
+                p.lda as c_int,
+                (&beta as *const f32).cast(),
+                p.c as *mut c_void,
+                data_type(c_type),
+                p.ldc as c_int,
+                CUBLAS_COMPUTE_32F,
+                CUBLAS_GEMM_DEFAULT,
+            )
         };
         status(&self.api, r, label)?;
         gpu.profile_end(prof, label);
