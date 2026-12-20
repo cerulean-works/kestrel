@@ -1,0 +1,11 @@
+[kestrel 05:55:48] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:56:05] built in 16.9s
+[kestrel 05:56:14] $ kestrel op compile --target sm_90 norm/rmsnorm norm/qk_norm activation/swiglu norm/add_rmsnorm elementwise/residual_add -> exit 0 (9.2s)
+[kestrel 05:56:15] $ kestrel op check norm/rmsnorm norm/qk_norm activation/swiglu norm/add_rmsnorm elementwise/residual_add -> exit 0 (1.6s)
+[kestrel 05:56:17] $ kestrel op bench norm/rmsnorm --dtype bf16 --iters 30 -> exit 0 (2.0s)
+[kestrel 05:56:18] $ kestrel op bench norm/rmsnorm --dtype bf16 --iters 30 --dims T=8192,D=5280,CAST=1 -> exit 0 (0.7s)
+[kestrel 05:56:18] $ kestrel op bench norm/rmsnorm --dtype bf16 --iters 30 --dims T=8192,D=2048,ADD=1 -> exit 0 (0.4s)
+[kestrel 05:56:19] $ kestrel op bench norm/rmsnorm --dtype bf16 --iters 30 --dims T=8192,D=1536,X=16 -> exit 0 (0.4s)
+[kestrel 05:56:20] $ kestrel op bench norm/rmsnorm --dtype bf16 --iters 30 --dims T=8192,D=5120,X=16 -> exit 0 (0.7s)
+[kestrel 05:56:20] $ kestrel op bench norm/qk_norm --dtype bf16 --iters 30 -> exit 0 (0.8s)
+[kestrel 05:56:30] $ kestrel op bench activation/swiglu --dtype bf16 --iters 30 -> exit 0 (9.9s)
