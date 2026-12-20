@@ -959,8 +959,8 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
 // ------------------------------------------------------------------ bench
 
 /// Times read / write forward and backward at `T` (default 8192), `R` (4), and `D`
-/// (default: 2048 Qwen4, 5120 DeepSeek and 4096 to separate width effects), state dtype
-/// = `--dtype`. Bytes count every tensor read or written once.
+/// (default: 2048 Qwen4, 5120 DeepSeek and 4096 to separate width effects), state F32
+/// and BF16 (`BF16=0` or `BF16=1` for one). Bytes count every tensor read or written once.
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let t = args.get("T", 8192);
     let r = args.get("R", 4);
@@ -968,9 +968,13 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         0 => vec![2048, 4096, 5120],
         d => vec![d],
     };
-    let xs = args.dtype;
+    let states = match args.get("BF16", 2) {
+        0 => vec![DType::F32],
+        1 => vec![DType::BF16],
+        _ => vec![DType::F32, DType::BF16],
+    };
     let mut out = Vec::new();
-    for d in widths {
+    for (d, xs) in widths.iter().flat_map(|&d| states.iter().map(move |&s| (d, s))) {
         let n = t * r * d;
         let x = gpu.upload(&rand_vec(n, 1, 1.0), &[t, r, d], xs)?;
         let o = gpu.empty(&[t, r, d], xs)?;
