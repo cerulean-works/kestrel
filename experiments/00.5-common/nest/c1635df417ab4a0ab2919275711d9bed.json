@@ -1,0 +1,32 @@
+{
+  "execution_id": "c1635df417ab4a0ab2919275711d9bed",
+  "task": "parity",
+  "args": {
+    "config": "configs/tiny/tied_doclabels.yaml",
+    "set": [],
+    "steps": null,
+    "no_controls": false,
+    "candidates": "configs/tiny/tied_doclabels_materialized.yaml,configs/tiny/tied_doclabels_chunked.yaml,configs/tiny/tied_doclabels_fused.yaml",
+    "hf_reruns": 3,
+    "samples": 0,
+    "sample_config": ""
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-parity-33427b9a20d1-480e436b8b",
+  "commit": "33427b9a20d14badaa95288f5b19bf2b684a1c7c",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 16,
+    "time": "1:30:00",
+    "memory": "128G"
+  },
+  "submitted_at": "2026-12-21T05:22:47+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/vocab-loss",
+    "digest": "sha256:a2602f245424f967bd057dcfa403b88b841e8f397a69df8e2918c72a0216fe2d",
+    "bytes": 4047157,
+    "archive_bytes": 631503
+  }
+}
