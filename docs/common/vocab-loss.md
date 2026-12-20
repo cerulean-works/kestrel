@@ -137,7 +137,21 @@ labels::heads_forward_backward(gpu, &hl, ps.w(head), &[
 | --- | --- | --- | --- |
 | `06d13bf733a345c0825a1a8ff3b30cd6` | cb75fee | `run ops loss/linear_cross_entropy loss/mtp_labels loss/cross_entropy` + 兩個 bench | **27/27 check 通過** |
 | `9438e730f62146fc8d8e2e2b784cea6d` | 056ec36 | 第一輪 | 19/20；tied huginn 的 loss 差 1.6e-4 > 1e-4：測試資料讓自身 token 的 logit ≈ 110（不實際），已改成 ≈ 8 |
-| PARITY_PLACEHOLDER | | | |
+| `c1635df417ab4a0ab2919275711d9bed` | 33427b9 | `run parity` tiny：綁定輸出頭 + packed 文件（eos 0、平均 512）+ `label_boundary: document`；候選 materialized／chunked／fused（`head_loss`，chunk 2048） | 4 個 Rust 候選 **strict 與校準都通過**；負對照 `skip-update:25`、`drop-row:10` 都抓出 |
+
+`run parity`（50 次有效更新，HF FP32／BF16 ×4／eager 對 Rust BF16）細節：
+
+- 綁定後 38 個張量（沒有 `lm_head.weight`），HF `LlamaForCausalLM(tie_word_embeddings=True)` 的
+  `named_parameters()` 也是 38 個；ΔW、step-1 梯度、AdamW m／v 都在容差內（最差比值 0.83–0.997），
+  `model.embed_tokens.weight` 的梯度含 head 與 embedding 兩部分 → C006 經 `ParamStore`／AdamW 端到端驗證。
+- 標籤：Rust `data.label_boundary: document` 與 HF 在 EOS 後設 −100 的 loss 每步差 ≤ 6.0e-4（界限 1.4e-3）。
+- `loss/linear_cross_entropy` 進訓練：materialized 與原本的 GEMM + `loss/cross_entropy` 路徑 step-1 梯度與
+  50 步後權重 38/38 逐位元相同；chunked、fused 不逐位元（dW 分段累加、CE 演算法不同），但都通過 HF 對照
+  （loss 差 5.5e-4／6.0e-4，grad norm 差 6.9e-3／1.29e-2，界限 2.5e-2）。
+- 步時（tiny，V=8192，不是本 op 的目標尺寸）：原路徑 5.30 ms、materialized 5.28、chunked 5.37、fused 5.33；
+  HF BF16 13.6 ms。
+- HF 自己的第 3 次 BF16 重跑不過 strict（`input_layernorm` 的 v），與 00 交接記錄的 strict 雜訊相同；
+  判定用校準容差。
 
 `loss/linear_cross_entropy` check（每個案例三個變體都比）：
 
