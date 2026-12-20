@@ -122,15 +122,37 @@ fn threads(d: usize) -> u32 {
     (d.div_ceil(32) * 32).clamp(32, 256) as u32
 }
 
+thread_local! {
+    static FORCE_SCALAR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Use the scalar kernels even where the 16-byte BF16 ones apply (benchmark baseline).
+pub fn set_force_scalar(on: bool) {
+    FORCE_SCALAR.with(|c| c.set(on));
+}
+
+/// Whether the 16-byte BF16 kernels apply: BF16, `D % 8 == 0`, 16-byte aligned tensors.
+fn vec8(d: usize, ts: &[Option<&Tensor>]) -> bool {
+    !FORCE_SCALAR.with(|c| c.get())
+        && d.is_multiple_of(8)
+        && ts.iter().flatten().all(|t| t.dtype() == DType::BF16 && t.ptr().is_multiple_of(16))
+}
+
+fn launch_threads(d: usize, v8: bool) -> u32 {
+    if v8 { threads(d / 8) } else { threads(d) }
+}
+
 /// `xp[r] = x[token(r)]`, times `w[slot(r)]` when `w` is given (input weighting).
 pub fn gather(gpu: &Gpu, rt: &Routing, x: &Tensor, w: Option<&Tensor>, xp: &Tensor) -> Result<()> {
     let d = x.dim(-1);
     assert!(x.rows() == rt.t && xp.numel() == rt.rows() * d && x.dtype() == xp.dtype());
-    let f = gpu.function(&MODULE, if x.dtype() == DType::F32 { "moe_gather_f32" } else { "moe_gather_bf16" })?;
-        gpu.launch(
+    let v8 = vec8(d, &[Some(x), Some(xp)]);
+    let name = if v8 { "moe_gather_v8" } else if x.dtype() == DType::F32 { "moe_gather_f32" } else { "moe_gather_bf16" };
+    let f = gpu.function(&MODULE, name)?;
+    gpu.launch(
         &f,
         (rt.rows() as u32, 1, 1),
-        (threads(d), 1, 1),
+        (launch_threads(d, v8), 1, 1),
         0,
         &Args::new().ptr(x).ptr(&rt.slot_of_row).ptr_opt(w).ptr(xp).i32(rt.rows() as i32).i32(rt.k as i32).i32(d as i32),
     )
@@ -146,11 +168,13 @@ pub fn gather_backward(gpu: &Gpu, rt: &Routing, dxp: &Tensor, w: Option<(&Tensor
         Some((w, x, dw)) => (Some(w), Some(x), Some(dw)),
         None => (None, None, None),
     };
-    let f = gpu.function(&MODULE, if dxp.dtype() == DType::F32 { "moe_gather_bwd_f32" } else { "moe_gather_bwd_bf16" })?;
+    let v8 = vec8(d, &[Some(dxp), x]) && dx.ptr().is_multiple_of(16);
+    let name = if v8 { "moe_gather_bwd_v8" } else if dxp.dtype() == DType::F32 { "moe_gather_bwd_f32" } else { "moe_gather_bwd_bf16" };
+    let f = gpu.function(&MODULE, name)?;
     gpu.launch(
         &f,
         (rt.t as u32, 1, 1),
-        (threads(d), 1, 1),
+        (launch_threads(d, v8), 1, 1),
         0,
         &Args::new()
             .ptr(dxp)
@@ -181,11 +205,13 @@ pub fn combine(gpu: &Gpu, rt: &Routing, yp: &Tensor, w: Option<&Tensor>, shared:
         }
         None => (None, None),
     };
-    let f = gpu.function(&MODULE, if y.dtype() == DType::F32 { "moe_combine_f32" } else { "moe_combine_bf16" })?;
+    let v8 = vec8(d, &[Some(yp), s, Some(y)]);
+    let name = if v8 { "moe_combine_v8" } else if y.dtype() == DType::F32 { "moe_combine_f32" } else { "moe_combine_bf16" };
+    let f = gpu.function(&MODULE, name)?;
     gpu.launch(
         &f,
         (rt.t as u32, 1, 1),
-        (threads(d), 1, 1),
+        (launch_threads(d, v8), 1, 1),
         0,
         &Args::new().ptr(yp).ptr(&rt.row_of_slot).ptr_opt(w).ptr_opt(s).ptr_opt(gate).ptr(y).i32(rt.t as i32).i32(rt.k as i32).i32(d as i32),
     )
@@ -200,11 +226,13 @@ pub fn combine_backward(gpu: &Gpu, rt: &Routing, dy: &Tensor, yp: &Tensor, w: Op
         Some((w, dw)) => (Some(w), Some(dw)),
         None => (None, None),
     };
-    let f = gpu.function(&MODULE, if dy.dtype() == DType::F32 { "moe_combine_bwd_f32" } else { "moe_combine_bwd_bf16" })?;
+    let v8 = vec8(d, &[Some(dy), Some(yp), Some(dyp)]);
+    let name = if v8 { "moe_combine_bwd_v8" } else if dy.dtype() == DType::F32 { "moe_combine_bwd_f32" } else { "moe_combine_bwd_bf16" };
+    let f = gpu.function(&MODULE, name)?;
     gpu.launch(
         &f,
         (rt.rows() as u32, 1, 1),
-        (threads(d), 1, 1),
+        (launch_threads(d, v8), 1, 1),
         0,
         &Args::new().ptr(dy).ptr(yp).ptr(&rt.slot_of_row).ptr_opt(wt).ptr(dyp).ptr_opt(dw).i32(rt.rows() as i32).i32(rt.k as i32).i32(d as i32),
     )
@@ -353,6 +381,19 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
                 }
                 rep.compare(label, &gpu.to_vec_f32(&y)?, &want, tol.0, tol.1);
             }
+            if dt == DType::BF16 {
+                // 16-byte kernels (used above) against the scalar ones: bitwise equal.
+                let (yv, xv) = (gpu.empty(&[t, d], dt)?, gpu.empty(&[r, d], dt)?);
+                combine(gpu, &rt, &gyp, Some(&gw), Some((&gs, Some(&gg))), &yv)?;
+                gather(gpu, &rt, &gx, Some(&gw), &xv)?;
+                set_force_scalar(true);
+                let (ys, xs) = (gpu.empty(&[t, d], dt)?, gpu.empty(&[r, d], dt)?);
+                combine(gpu, &rt, &gyp, Some(&gw), Some((&gs, Some(&gg))), &ys)?;
+                gather(gpu, &rt, &gx, Some(&gw), &xs)?;
+                set_force_scalar(false);
+                rep.compare("combine 16B == scalar (bitwise)", &gpu.to_vec_f32(&yv)?, &gpu.to_vec_f32(&ys)?, 0.0, 0.0);
+                rep.compare("gather(x*w) 16B == scalar (bitwise)", &gpu.to_vec_f32(&xv)?, &gpu.to_vec_f32(&xs)?, 0.0, 0.0);
+            }
             // combine backward
             let dyp = gpu.empty(&[r, d], dt)?;
             let dw = gpu.zeros(&[t, k], DType::F32)?;
@@ -423,11 +464,12 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     Ok(out)
 }
 
-/// Dims: `T`, `K`, `E`, `D`, `SKEW=1`. Times routing build (incl. host copy), gather,
+/// Dims: `T`, `K`, `E`, `D`, `SKEW=1`, `SCALAR=1` (scalar kernels instead of 16-byte BF16). Times routing build (incl. host copy), gather,
 /// combine and their backward passes.
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let (t, k, e, d) = (args.get("T", 8192), args.get("K", 8), args.get("E", 256), args.get("D", 2048));
     let skew = args.get("SKEW", 0) == 1;
+    set_force_scalar(args.get("SCALAR", 0) == 1);
     let dt = args.dtype;
     let idx = synthetic_idx(t, k, e, 3, skew);
     let gi = gpu.upload_i32(&idx, &[t, k])?;
@@ -449,7 +491,8 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let cb = time_iters(gpu, args.warmup, args.iters, || combine_backward(gpu, &rt, &y, &xp, Some((&w, &dw)), &dyp))?;
     let gb = time_iters(gpu, args.warmup, args.iters, || gather_backward(gpu, &rt, &xp, None, &dx, false))?;
     let es = dt.size() as f64;
-    let shape = format!("T={t} k={k} E={e} D={d} {dt} {}", if skew { "skew" } else { "balanced" });
+    let shape = format!("T={t} k={k} E={e} D={d} {dt} {} {}", if skew { "skew" } else { "balanced" }, if args.get("SCALAR", 0) == 1 { "scalar" } else { "16B" });
+    set_force_scalar(false);
     let mk = |name: &str, s: Vec<f64>, bytes: f64| BenchReport { name: name.into(), shape: shape.clone(), samples_ms: s, flops: 0.0, bytes };
     Ok(vec![
         mk("routing build (3 launches + D2H offsets)", build, 4.0 * 3.0 * r as f64),

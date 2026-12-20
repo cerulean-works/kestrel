@@ -252,3 +252,151 @@ extern "C" __global__ void moe_shared_bwd_bf16(const bf16_t* dy, const bf16_t* s
                                                bf16_t* dgate, int Tn, int D) {
     shared_bwd_impl<bf16_t>(dy, s, gate, ds, dgate, Tn, D);
 }
+
+// ----- BF16 variants with 16-byte accesses (D % 8 == 0, 16-byte aligned rows) -----------
+// Same math and per-element summation order as the scalar kernels (gather, combine, dyp and dx
+// are bitwise equal); the dot products for dw are reduced in a different, still fixed, order.
+
+__device__ __forceinline__ void unpack8(const uint4 v, float* f) {
+    const unsigned w[4] = {v.x, v.y, v.z, v.w};
+#pragma unroll
+    for (int i = 0; i < 4; ++i) {
+        f[2 * i] = __uint_as_float(w[i] << 16);
+        f[2 * i + 1] = __uint_as_float(w[i] & 0xffff0000u);
+    }
+}
+
+__device__ __forceinline__ uint4 pack8(const float* f) {
+    unsigned w[4];
+#pragma unroll
+    for (int i = 0; i < 4; ++i) w[i] = (unsigned)from_f32<bf16_t>(f[2 * i]) | ((unsigned)from_f32<bf16_t>(f[2 * i + 1]) << 16);
+    return make_uint4(w[0], w[1], w[2], w[3]);
+}
+
+extern "C" __global__ void moe_gather_v8(const bf16_t* __restrict__ x, const int* __restrict__ slot_of_row,
+                                         const float* __restrict__ w, bf16_t* __restrict__ xp, int R, int K, int D) {
+    const int r = blockIdx.x;
+    if (r >= R) return;
+    const int s = slot_of_row[r];
+    const uint4* src = (const uint4*)(x + (i64)(s / K) * D);
+    uint4* dst = (uint4*)(xp + (i64)r * D);
+    const int n = D / 8;
+    if (w) {
+        const float c = w[s];
+        for (int i = threadIdx.x; i < n; i += blockDim.x) {
+            float f[8];
+            unpack8(src[i], f);
+#pragma unroll
+            for (int q = 0; q < 8; ++q) f[q] *= c;
+            dst[i] = pack8(f);
+        }
+    } else {
+        for (int i = threadIdx.x; i < n; i += blockDim.x) dst[i] = src[i];
+    }
+}
+
+extern "C" __global__ void moe_combine_v8(const bf16_t* __restrict__ yp, const int* __restrict__ row_of_slot,
+                                          const float* __restrict__ w, const bf16_t* __restrict__ s,
+                                          const float* __restrict__ gate, bf16_t* __restrict__ y, int Tn, int K, int D) {
+    const int t = blockIdx.x;
+    if (t >= Tn) return;
+    const float g = gate ? 1.0f / (1.0f + __expf(-gate[t])) : 1.0f;
+    const int n = D / 8;
+    for (int i = threadIdx.x; i < n; i += blockDim.x) {
+        float a[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        for (int j = 0; j < K; ++j) {
+            const int r = row_of_slot[(i64)t * K + j];
+            float v[8];
+            unpack8(((const uint4*)(yp + (i64)r * D))[i], v);
+            const float c = w ? w[(i64)t * K + j] : 1.0f;
+#pragma unroll
+            for (int q = 0; q < 8; ++q) a[q] += w ? c * v[q] : v[q];
+        }
+        if (s) {
+            float v[8];
+            unpack8(((const uint4*)(s + (i64)t * D))[i], v);
+#pragma unroll
+            for (int q = 0; q < 8; ++q) a[q] += g * v[q];
+        }
+        ((uint4*)(y + (i64)t * D))[i] = pack8(a);
+    }
+}
+
+extern "C" __global__ void moe_combine_bwd_v8(const bf16_t* __restrict__ dy, const bf16_t* __restrict__ yp,
+                                              const int* __restrict__ slot_of_row, const float* __restrict__ w,
+                                              bf16_t* __restrict__ dyp, float* __restrict__ dw, int R, int K, int D) {
+    __shared__ float scratch[32];
+    const int r = blockIdx.x;
+    if (r >= R) return;
+    const int s = slot_of_row[r];
+    const uint4* src = (const uint4*)(dy + (i64)(s / K) * D);
+    uint4* dst = (uint4*)(dyp + (i64)r * D);
+    const int n = D / 8;
+    if (!w) {
+        for (int i = threadIdx.x; i < n; i += blockDim.x) dst[i] = src[i];
+        return;
+    }
+    const float c = w[s];
+    float p = 0.0f;
+    const uint4* yr = (const uint4*)(yp + (i64)r * D);
+    for (int i = threadIdx.x; i < n; i += blockDim.x) {
+        float g[8], v[8], o[8];
+        unpack8(src[i], g);
+        unpack8(yr[i], v);
+#pragma unroll
+        for (int q = 0; q < 8; ++q) {
+            o[q] = g[q] * c;
+            p += g[q] * v[q];
+        }
+        dst[i] = pack8(o);
+    }
+    p = block_sum(p, scratch);
+    if (threadIdx.x == 0) dw[s] = p;
+}
+
+extern "C" __global__ void moe_gather_bwd_v8(const bf16_t* __restrict__ dxp, const int* __restrict__ row_of_slot,
+                                             const float* __restrict__ w, const bf16_t* __restrict__ x,
+                                             float* __restrict__ dw, float* __restrict__ dx, int Tn, int K, int D,
+                                             int acc) {
+    __shared__ float scratch[32];
+    const int t = blockIdx.x;
+    if (t >= Tn) return;
+    float4* out = (float4*)(dx + (i64)t * D);
+    const int n = D / 8;
+    for (int i = threadIdx.x; i < n; i += blockDim.x) {
+        float a[8];
+        if (acc) {
+            const float4 lo = out[2 * i], hi = out[2 * i + 1];
+            a[0] = lo.x; a[1] = lo.y; a[2] = lo.z; a[3] = lo.w;
+            a[4] = hi.x; a[5] = hi.y; a[6] = hi.z; a[7] = hi.w;
+        } else {
+#pragma unroll
+            for (int q = 0; q < 8; ++q) a[q] = 0.0f;
+        }
+        for (int j = 0; j < K; ++j) {
+            const int r = row_of_slot[(i64)t * K + j];
+            float v[8];
+            unpack8(((const uint4*)(dxp + (i64)r * D))[i], v);
+            const float c = w ? w[(i64)t * K + j] : 1.0f;
+#pragma unroll
+            for (int q = 0; q < 8; ++q) a[q] += w ? c * v[q] : v[q];
+        }
+        out[2 * i] = make_float4(a[0], a[1], a[2], a[3]);
+        out[2 * i + 1] = make_float4(a[4], a[5], a[6], a[7]);
+    }
+    if (dw) {
+        for (int j = 0; j < K; ++j) {
+            const int r = row_of_slot[(i64)t * K + j];
+            float p = 0.0f;
+            for (int i = threadIdx.x; i < n; i += blockDim.x) {
+                float v[8], xv[8];
+                unpack8(((const uint4*)(dxp + (i64)r * D))[i], v);
+                unpack8(((const uint4*)(x + (i64)t * D))[i], xv);
+#pragma unroll
+                for (int q = 0; q < 8; ++q) p += v[q] * xv[q];
+            }
+            p = block_sum(p, scratch);
+            if (threadIdx.x == 0) dw[(i64)t * K + j] = p;
+        }
+    }
+}

@@ -1,0 +1,62 @@
+{
+  "execution_id": "3e1996c728fb4843b4b92bfdaacc8ac7",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "moe/router",
+      "moe/dispatch",
+      "moe/grouped_gemm",
+      "moe/expert_act",
+      "moe/layer"
+    ],
+    "bench": [
+      "moe/layer:H=0",
+      "moe/layer:H=1",
+      "moe/layer:H=2",
+      "moe/layer:H=3",
+      "moe/grouped_gemm:E=256,M=256,N=1024,K=2048",
+      "moe/grouped_gemm:E=256,M=256,N=1024,K=2048,LOOP=1"
+    ],
+    "dtype": "bf16",
+    "iters": 20,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-f2119d6b8fcf-0914f05ecc",
+  "commit": "f2119d6b8fcf0bfb80caa1c810025ca40983ab80",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "1:00:00"
+  },
+  "submitted_at": "2026-12-21T05:26:05+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/experts",
+    "digest": "sha256:206979954487321456115871ac3eefc29fa9b5e0132192c5f13efffab8fee276",
+    "bytes": 3908127,
+    "archive_bytes": 623143
+  },
+  "status": {
+    "execution_id": "3e1996c728fb4843b4b92bfdaacc8ac7",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076572,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "current",
+    "terminal": true,
+    "exit_code": null,
+    "exit_signal": null,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T05:28:53+08:00"
+}
