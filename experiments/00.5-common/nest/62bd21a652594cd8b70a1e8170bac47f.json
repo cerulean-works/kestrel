@@ -1,0 +1,4884 @@
+{
+  "execution_id": "62bd21a652594cd8b70a1e8170bac47f",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "residual/streams",
+      "embedding/ngram"
+    ],
+    "bench": [
+      "residual/streams",
+      "embedding/ngram"
+    ],
+    "dtype": "bf16",
+    "iters": 30,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-d25327b8d76f-e96e924a94-r1",
+  "commit": "d25327b8d76f21ff910247d533b76cfe640e1ba1",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "1:00:00"
+  },
+  "submitted_at": "2026-12-21T05:36:37+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/streams-docs",
+    "digest": "sha256:7142c9bda1a26015e784e6397caece5d6cc03f9f12abdf7c3d9f45c2d1735802",
+    "bytes": 4762989,
+    "archive_bytes": 1001531
+  },
+  "status": {
+    "execution_id": "62bd21a652594cd8b70a1e8170bac47f",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076599,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T05:38:49+08:00",
+  "finished_at": "2026-12-21T05:39:29+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "residual/streams",
+        "embedding/ngram"
+      ],
+      "bench": [
+        "residual/streams",
+        "embedding/ngram"
+      ],
+      "dtype": "bf16",
+      "iters": 30,
+      "no_check": false,
+      "experiment": "00.5-common"
+    },
+    "commit": "d25327b8d76f21ff910247d533b76cfe640e1ba1",
+    "node": {
+      "hostname": "25a-hgpn018",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:18:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 17.64220777002629,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "residual/streams",
+          "embedding/ngram"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "residual/streams/streams.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 1165352,
+            "ms": 2900.837481
+          },
+          {
+            "module": "embedding/ngram/ngram.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 353176,
+            "ms": 820.053855
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 3.737478931900114
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "residual/streams",
+          "embedding/ngram"
+        ],
+        "exit_code": 1,
+        "lines": [
+          {
+            "op": "residual/streams",
+            "case": "qwen4 T=64 (ref on 64 tokens) R=4 D=2048 state=f32 coef=bf16 branch=bf16 mix=false",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.1917435529951078e-07,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0021486591093831512,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0019391179084777832,
+                "max_rel": 0.003889500888748875,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 1.2516975402832031e-06,
+                "max_rel": 3.456193631918923e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0020974619961897354,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.0019456148147583008,
+                "max_rel": 0.0038891432675263187,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.00048826634883880615,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 0.000244140625,
+                "max_rel": 1.4793969563774658e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.0008095411363179742,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.003182253363740967,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 1.1231668718867955e-05,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.782954
+          },
+          {
+            "op": "residual/streams",
+            "case": "qwen4 T=64 (ref on 64 tokens) R=4 D=2048 state=bf16 coef=bf16 branch=bf16 mix=false",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0010239225542213535,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0019503235816955566,
+                "max_rel": 0.003890932300247881,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 1.430511474609375e-06,
+                "max_rel": 3.83399384876541e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 9.403356998448447e-06,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.001949310302734375,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.00048828125,
+                "max_rel": 0.0038892624745721937,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 0.007812023162841797,
+                "max_rel": 0.003890335339259043,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 0.000244140625,
+                "max_rel": 1.9132349847644315e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.0016846910493994892,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.05005328461524183,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 5.126919693514605e-06,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.824105
+          },
+          {
+            "op": "residual/streams",
+            "case": "deepseek T=32 (ref on 32 tokens) R=4 D=5120 state=f32 coef=f32 branch=bf16 mix=true",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.1909159787340516e-07,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.0019530057907104492,
+                "max_rel": 0.0038875935785061995,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0019117583197284702,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0019503235816955566,
+                "max_rel": 0.0038900969246860135,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 2.1663246280781666e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0024928530921135405,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.001952528953552246,
+                "max_rel": 0.0038903408827779804,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.0052050788272990966,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 0.00048828125,
+                "max_rel": 1.224828473489537e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.0084720962029672,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.009425786338383925,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 6.103515625e-05,
+                "max_rel": 1.4111603461337517e-06,
+                "atol": 0.001
+              },
+              {
+                "what": "write dmix",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 6.793730467356232e-05,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.0034725719244560397,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.846888
+          },
+          {
+            "op": "residual/streams",
+            "case": "deepseek T=32 (ref on 32 tokens) R=4 D=5120 state=bf16 coef=f32 branch=bf16 mix=true",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0005133203869800994,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0019407272338867188,
+                "max_rel": 0.003886674078789608,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 1.053587077684253e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0016666831033836625,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.0019518136978149414,
+                "max_rel": 0.003890104315593381,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 0.0078105926513671875,
+                "max_rel": 0.007383674204447407,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 0.00048828125,
+                "max_rel": 1.1455946558467543e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.00609603438636566,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.0018158143412944797,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 1.9048205293135337e-06,
+                "atol": 0.001
+              },
+              {
+                "what": "write dmix",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 3.413461458937487e-05,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.0034725719244560397,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.867293
+          },
+          {
+            "op": "residual/streams",
+            "case": "deepseek T=8192 (ref on 136 tokens) R=4 D=5120 state=f32 coef=f32 branch=bf16 mix=true",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.1920126095861892e-07,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0038909313761870535,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.003763282379528642,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0019524693489074707,
+                "max_rel": 0.0048554471396355416,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 2.86102294921875e-06,
+                "max_rel": 3.4058552714317855e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.004479965386904338,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.0019527673721313477,
+                "max_rel": 0.005878796419233883,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.015858384501367867,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 0.00048828125,
+                "max_rel": 1.6363893723055828e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.008981879367659077,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.004287640747763286,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 0.00011896858708870354,
+                "atol": 0.001
+              },
+              {
+                "what": "write dmix",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 8.903188592254907e-05,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.014987544934035415,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.887078
+          },
+          {
+            "op": "residual/streams",
+            "case": "qwen4 T=8192 (ref on 136 tokens) R=4 D=2048 state=f32 coef=bf16 branch=bf16 mix=false",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.1917182730333818e-07,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.0019530057907104492,
+                "max_rel": 0.0038892624745721937,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0008590683162181289,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0019440054893493652,
+                "max_rel": 0.003884663239334632,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 1.430511474609375e-06,
+                "max_rel": 1.8035098925796716e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.0022247770318256904,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.0019503235816955566,
+                "max_rel": 0.003888785646558557,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.00048828125,
+                "max_rel": 0.0038906957333441944,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 0.000244140625,
+                "max_rel": 1.724925299953729e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.0018186933328717002,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.002446728672133918,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 5.980243223445669e-06,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.905632
+          },
+          {
+            "op": "residual/streams",
+            "case": "odd T=7 (ref on 7 tokens) R=3 D=100 state=f32 coef=f32 branch=f32 mix=true",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.0018237829208374023,
+                "max_rel": 0.003634058065786847,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 3.7964947402120708e-06,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0009443461894989014,
+                "max_rel": 0.0036907046267638287,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.396200894406293e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 1.0024909576643421e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.00096932053565979,
+                "max_rel": 0.0037703725644015105,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.00014007831060666053,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 1.1088233621098868e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 3.0954158647307655e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.0109885413079232e-05,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 8.42460362400724e-06,
+                "atol": 0.001
+              },
+              {
+                "what": "write dmix",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 4.457634736370636e-06,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 9.209204059607685e-06,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.922894
+          },
+          {
+            "op": "residual/streams",
+            "case": "odd T=5 (ref on 5 tokens) R=2 D=1028 state=bf16 coef=bf16 branch=f32 mix=true",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.0009765625,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 1.4042982448612437e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.0009765326976776123,
+                "max_rel": 0.003855135148892488,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 7.152557373046875e-07,
+                "max_rel": 2.9426031138155332e-06,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.0009765625,
+                "max_rel": 0.0038607691138470893,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.0004881173372268677,
+                "max_rel": 0.0038837789797631925,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 0.0038985013961791992,
+                "max_rel": 0.0038526069964426057,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 1.0960166480544774e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 0.00012061095182200743,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.00017080914315903672,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 2.515999192271074e-06,
+                "atol": 0.001
+              },
+              {
+                "what": "write dmix",
+                "max_abs": 2.86102294921875e-06,
+                "max_rel": 9.693779327317632e-07,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 3.1610029123305076e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.941796000001
+          },
+          {
+            "op": "residual/streams",
+            "case": "odd T=3 (ref on 3 tokens) R=1 D=12 state=f32 coef=bf16 branch=f32 mix=false",
+            "passed": true,
+            "errors": [
+              {
+                "what": "read[one] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] h bf16",
+                "max_abs": 0.00044408440589904785,
+                "max_rel": 0.0028438955836625392,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[one] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] h bf16",
+                "max_abs": 0.00027811527252197266,
+                "max_rel": 0.0022102140554252836,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[per-stream] dA",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 7.861876268218916e-08,
+                "atol": 0.0001
+              },
+              {
+                "what": "read[elementwise] h f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] h bf16",
+                "max_abs": 0.0003332197666168213,
+                "max_rel": 0.0026482734721059585,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dx(+=)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "read[elementwise] dA",
+                "max_abs": 0.0004390329122543335,
+                "max_rel": 0.0034083318406087724,
+                "atol": 1e-05
+              },
+              {
+                "what": "write out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write stats (of stored out)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0001
+              },
+              {
+                "what": "write bf16 copy",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write in place = out of place",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dx(+=, with dss)",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 4.203824622826549e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dbranch(+=)",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 8.82941473606363e-07,
+                "atol": 0.0001
+              },
+              {
+                "what": "write dgate",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 8.548656903416591e-08,
+                "atol": 0.001
+              },
+              {
+                "what": "write dx aliasing g",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-05
+              },
+              {
+                "what": "write bwd run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "write dgate run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13770.960302000001
+          },
+          {
+            "op": "residual/streams",
+            "case": "expand T=9 R=4 D=2048 e=f32 state=f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "x",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "de = sum_r dx",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.1883504578595479e-07,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 13770.974967
+          },
+          {
+            "op": "residual/streams",
+            "case": "expand T=9 R=4 D=2048 e=bf16 state=f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "x",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "de = sum_r dx",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.1883504578595479e-07,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 13770.979999
+          },
+          {
+            "op": "residual/streams",
+            "case": "expand T=9 R=4 D=2048 e=f32 state=bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "x",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "de = sum_r dx",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.1883504578595479e-07,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 13770.983283
+          },
+          {
+            "op": "residual/streams",
+            "case": "expand T=9 R=4 D=2048 e=bf16 state=bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "x",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "de = sum_r dx",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.1883504578595479e-07,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 13770.986366000001
+          },
+          {
+            "op": "residual/streams",
+            "case": "HF Qwen4 gated residual (attn, mlp, mixer) T=5 R=4 D=64 F32 state",
+            "passed": true,
+            "errors": [
+              {
+                "what": "sublayer 0 input h",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 6.377308778498687e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "state x1",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.00012787138735288758,
+                "atol": 1e-06
+              },
+              {
+                "what": "hc_norm of x1 from write stats",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.00012795195715097248,
+                "atol": 1e-05
+              },
+              {
+                "what": "sublayer 1 input h",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 3.6302997443795463e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "state x2",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 4.269524267630608e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "final mixer out",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 6.788850760513496e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dxn2",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 1.4805008415907034e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "da2",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.1873096074837549e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "db1",
+                "max_abs": 4.470348358154297e-07,
+                "max_rel": 5.048566650223298e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dxn1",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 3.953487428482193e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "da1",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 3.927048161318651e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "db0",
+                "max_abs": 5.960464477539062e-07,
+                "max_rel": 3.570788753269558e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dxn0",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.635838817787896e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "da0",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.6300669256198566e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx0",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 13770.993184
+          },
+          {
+            "op": "residual/streams",
+            "case": "HF DeepSeek-V4 mHC (attn, ffn, head; Sinkhorn 20) T=5 R=4 D=64 F32 state",
+            "passed": false,
+            "errors": [
+              {
+                "what": "collapsed h0",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 6.770136077227694e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "state x1",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 2.5032028726167177e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "ffn_hc mixes from write stats",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 1.9033164876032031e-06,
+                "atol": 1e-05
+              },
+              {
+                "what": "collapsed h1",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 2.074214768141919e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "state x2",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 1.895836323053477e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "HyperHead out",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 3.080019977779581e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dpre_head",
+                "max_abs": 2.86102294921875e-06,
+                "max_rel": 1.4385236409741549e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dpost1",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 4.0299300216084845e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dcomb1",
+                "max_abs": 2.86102294921875e-06,
+                "max_rel": 8.098871738168282e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dpre1",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 2.5205986589855e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dpost0",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 8.643811851876183e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dcomb0",
+                "max_abs": 3.337860107421875e-06,
+                "max_rel": 5.5864539664222195e-06,
+                "atol": 1e-06
+              },
+              {
+                "what": "dpre0",
+                "max_abs": 8.106231689453125e-06,
+                "max_rel": 1.640235993137788e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx0",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 0.00021825343290273304,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 13771.00924
+          },
+          {
+            "op": "residual/streams",
+            "case": "isolation: read + write fwd/bwd, YAML packed docs (T=8192, R=4, D=64)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "isolated = packed: h",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "isolated = packed: out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "isolated = packed: dx",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "isolated = packed: dmix",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "sum of docs = packed: sum_t dmix",
+                "max_abs": 0.0001220703125,
+                "max_rel": 3.1012605771399417e-07,
+                "atol": 0.001
+              },
+              {
+                "what": "replace doc, others unchanged: h (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "replace doc, others unchanged: out (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "replace doc, others unchanged: dx (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "replace doc, others unchanged: dmix (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 13771.021312
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "HF Qwen4MoeTextNGramEmbedding ids: vocab 248320, N=3, 8 heads, base 2e7, eos docs [1, 2, 3, 4, 5, 63, 64, 65, 9, 64]",
+            "passed": true,
+            "errors": [
+              {
+                "what": "layer 0 host ids - HF",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "layer 0 device ids - HF",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "layer 1 host ids - HF",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "layer 1 device ids - HF",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "hash parameters (multipliers, primes, offsets) equal HF buffers",
+            "ms": 24458.793622
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "contexts + hash vs host, YAML packed docs, N=4, H=8, token map (Engram-style)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "ctx",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "ids",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.813444
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "qwen4 corpus T=2048 L=16 W=128 V=321238 table=bf16 grad=bf16 Concat: unique 0.936, hottest 13 updates, 0 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.825252
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "qwen4 uniform T=2048 L=16 W=128 V=321238 table=bf16 grad=bf16 Concat: unique 0.951, hottest 4 updates, 0 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.835279
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "qwen4 hot T=2048 L=16 W=128 V=321238 table=bf16 grad=bf16 Concat: unique 0.584, hottest 9769 updates, 17 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 5.449904691206249e-06,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 8.072784222550515e-06,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 8.072784222550515e-06,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.843168000003
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "qwen4 hot T=2048 L=16 W=128 V=321238 table=f32 grad=f32 Sum: unique 0.584, hottest 9769 updates, 17 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 1.430511474609375e-06,
+                "max_rel": 0.0017605633802816902,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.01561737060546875,
+                "max_rel": 0.0038905774498502145,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 9.1552734375e-05,
+                "max_rel": 0.0003705075954057058,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 9.1552734375e-05,
+                "max_rel": 0.00047013274336283185,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 0.00116729736328125,
+                "max_rel": 0.0004424778761061947,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.851641999998
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "deepseek corpus T=2048 L=24 W=256 V=242682 table=bf16 grad=bf16 Concat: unique 0.896, hottest 13 updates, 0 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.859745
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "deepseek uniform T=2048 L=24 W=256 V=242682 table=bf16 grad=bf16 Concat: unique 0.907, hottest 4 updates, 0 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.868983
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "deepseek hot T=2048 L=24 W=256 V=242682 table=bf16 grad=bf16 Concat: unique 0.567, hottest 14715 updates, 17 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 2.288818359375e-05,
+                "max_rel": 6.706848139073203e-06,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 1.9073486328125e-05,
+                "max_rel": 6.549260261053514e-06,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 6.549260261053514e-06,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.874989
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "deepseek hot T=2048 L=24 W=256 V=242682 table=f32 grad=f32 Sum: unique 0.567, hottest 14715 updates, 17 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 2.384185791015625e-06,
+                "max_rel": 0.00516795865633075,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.03122711181640625,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 0.000152587890625,
+                "max_rel": 0.0017852071245993428,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 0.000152587890625,
+                "max_rel": 0.0006951417316752916,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 0.002349853515625,
+                "max_rel": 0.0009654746273267938,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.894658999998
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "qwen4 corpus T=8192 L=16 W=128 V=321238 table=bf16 grad=f32 Concat: unique 0.803, hottest 27 updates, 0 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 7.65286599831637e-05,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 2.5528438680690288e-05,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 2.5528438680690288e-05,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.901629
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "deepseek hot T=8192 L=24 W=256 V=242682 table=bf16 grad=bf16 Concat: unique 0.473, hottest 59606 updates, 17 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 9.1552734375e-05,
+                "max_rel": 1.4607212481013808e-05,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 7.62939453125e-05,
+                "max_rel": 2.7664813124187345e-05,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 7.62939453125e-05,
+                "max_rel": 7.590375403987743e-05,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.908086
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "odd uniform T=37 L=9 W=12 V=1067 table=f32 grad=bf16 Sum: unique 0.870, hottest 4 updates, 0 hot ids",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out f32",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 3.0461030746450607e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "out bf16",
+                "max_abs": 0.006638050079345703,
+                "max_rel": 0.0034175736779544935,
+                "atol": 1e-06
+              },
+              {
+                "what": "dtable dense (+=, chunked hot rows)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "rows sparse",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.002
+              },
+              {
+                "what": "unchunked dense",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.01
+              },
+              {
+                "what": "unchunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "chunked run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.914677
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "isolation: hash + gather + bwd, YAML packed docs T=8192, N=3 H=8 W=16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "isolated = packed: ids",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "isolated = packed: rows",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "sum of docs = packed: dtable",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 0.000625,
+                "atol": 0.0001
+              },
+              {
+                "what": "replace doc, others unchanged: ids (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "replace doc, others unchanged: rows (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.921443000003
+          },
+          {
+            "op": "embedding/ngram",
+            "case": "isolation: hash + gather + bwd, YAML packed docs T=8192, N=4 H=6 W=8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "isolated = packed: ids",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "isolated = packed: rows",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "sum of docs = packed: dtable",
+                "max_abs": 1.430511474609375e-06,
+                "max_rel": 0.0006349206349206349,
+                "atol": 0.0001
+              },
+              {
+                "what": "replace doc, others unchanged: ids (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "replace doc, others unchanged: rows (20 docs)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 24458.927944
+          }
+        ],
+        "stderr_tail": "kestrel op check: 1 failing case(s)\n",
+        "seconds": 38.53696713410318
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "residual/streams",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "30"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "residual/streams",
+              "bench": "read per-stream (deepseek pre)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.0779050663113594,
+                "median": 0.07809599861502647,
+                "min": 0.07635200023651123,
+                "max": 0.0793600007891655,
+                "stdev": 0.0007658700889152563,
+                "p10": 0.0767488032579422,
+                "p90": 0.07860160246491432
+              },
+              "tflops": null,
+              "gbps": 3866.90603046971,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read elementwise bf16 (qwen4 mix)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.10634986683726311,
+                "median": 0.10628799721598625,
+                "min": 0.10585600137710571,
+                "max": 0.10710400342941284,
+                "stdev": 0.00032511049641810897,
+                "p10": 0.10603520274162292,
+                "p90": 0.10682240128517151
+              },
+              "tflops": null,
+              "gbps": 4104.015763074254,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd per-stream (dx=, dpre)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.1724192013343175,
+                "median": 0.1727840006351471,
+                "min": 0.17084799706935883,
+                "max": 0.17324799299240112,
+                "stdev": 0.0007141776832386422,
+                "p10": 0.17138879448175431,
+                "p90": 0.1730592057108879
+              },
+              "tflops": null,
+              "gbps": 3495.5769850205716,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd elementwise (dx=, da bf16)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.2292778675754865,
+                "median": 0.22895999997854233,
+                "min": 0.22838400304317474,
+                "max": 0.23177599906921387,
+                "stdev": 0.0008941416145971868,
+                "p10": 0.22844480276107787,
+                "p90": 0.23029759526252747
+              },
+              "tflops": null,
+              "gbps": 3810.3390639489908,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix (deepseek post/comb)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.1613525331020355,
+                "median": 0.16145600378513336,
+                "min": 0.15987199544906616,
+                "max": 0.1626559942960739,
+                "stdev": 0.0008360194577960283,
+                "p10": 0.16034560650587082,
+                "p90": 0.1623103991150856
+              },
+              "tflops": null,
+              "gbps": 3533.007944127773,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix + stats + bf16 copy",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.20175253401199977,
+                "median": 0.2017280012369156,
+                "min": 0.20000000298023224,
+                "max": 0.2025279998779297,
+                "stdev": 0.0005632726565309017,
+                "p10": 0.20141440629959106,
+                "p90": 0.2022847980260849
+              },
+              "tflops": null,
+              "gbps": 3493.0355115770244,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject (qwen4 / engram)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.14981439958016077,
+                "median": 0.14972800016403198,
+                "min": 0.14819200336933136,
+                "max": 0.15164799988269806,
+                "stdev": 0.0009514346140634872,
+                "p10": 0.14875199347734452,
+                "p90": 0.15087999403476715
+              },
+              "tflops": null,
+              "gbps": 3809.743958211425,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject in place",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.15050560086965561,
+                "median": 0.15017599612474442,
+                "min": 0.14921599626541138,
+                "max": 0.15212799608707428,
+                "stdev": 0.0009766344368081685,
+                "p10": 0.14947199821472168,
+                "p90": 0.15161600708961487
+              },
+              "tflops": null,
+              "gbps": 3798.3789601513513,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd mix (dx, dcomb, dpost, dy)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.246792533993721,
+                "median": 0.2465759962797165,
+                "min": 0.24585600197315216,
+                "max": 0.24844799935817719,
+                "stdev": 0.000760697993302265,
+                "p10": 0.2459840029478073,
+                "p90": 0.24781440198421478
+              },
+              "tflops": null,
+              "gbps": 3674.200561567499,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd inject (dinj, dy; dx = g)",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.13240319987138113,
+                "median": 0.1323999986052513,
+                "min": 0.13148799538612366,
+                "max": 0.13391999900341034,
+                "stdev": 0.0005628918818185399,
+                "p10": 0.13164160400629044,
+                "p90": 0.13296960592269896
+              },
+              "tflops": null,
+              "gbps": 2787.7549538385015,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "expand",
+              "shape": "T=8192 R=4 D=2048 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.08574933310349782,
+                "median": 0.08574399724602699,
+                "min": 0.0838719978928566,
+                "max": 0.08777599781751633,
+                "stdev": 0.0007781999540879127,
+                "p10": 0.08505600020289421,
+                "p90": 0.08674879744648933
+              },
+              "tflops": null,
+              "gbps": 3521.99451506202,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read per-stream (deepseek pre)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.050603732963403064,
+                "median": 0.05028799921274185,
+                "min": 0.049536000937223434,
+                "max": 0.0522879995405674,
+                "stdev": 0.000820008432850275,
+                "p10": 0.049724798649549484,
+                "p90": 0.051424000039696695
+              },
+              "tflops": null,
+              "gbps": 3336.2265873860874,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read elementwise bf16 (qwen4 mix)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.07587733268737792,
+                "median": 0.07614399865269661,
+                "min": 0.07417599856853485,
+                "max": 0.07747200131416321,
+                "stdev": 0.0008414987124999401,
+                "p10": 0.07454080134630203,
+                "p90": 0.07659200206398964
+              },
+              "tflops": null,
+              "gbps": 3966.0366324786537,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd per-stream (dx=, dpre)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.14768213282028833,
+                "median": 0.14751999825239182,
+                "min": 0.14659200608730316,
+                "max": 0.1488959938287735,
+                "stdev": 0.0007022890003553224,
+                "p10": 0.14693760126829147,
+                "p90": 0.14857920557260512
+              },
+              "tflops": null,
+              "gbps": 3184.39569932942,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd elementwise (dx=, da bf16)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.20555199980735778,
+                "median": 0.20553599298000336,
+                "min": 0.2051839977502823,
+                "max": 0.2059839963912964,
+                "stdev": 0.00022372131684990162,
+                "p10": 0.20530879944562913,
+                "p90": 0.205862395465374
+              },
+              "tflops": null,
+              "gbps": 3591.5729079714974,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix (deepseek post/comb)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.1063818670809269,
+                "median": 0.10631999745965004,
+                "min": 0.10579200088977814,
+                "max": 0.10719999670982361,
+                "stdev": 0.00036395287417426175,
+                "p10": 0.10604160279035568,
+                "p90": 0.10683520138263702
+              },
+              "tflops": null,
+              "gbps": 2840.386523848531,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix + stats + bf16 copy",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.14459626724322636,
+                "median": 0.14449600130319595,
+                "min": 0.143327996134758,
+                "max": 0.1467519998550415,
+                "stdev": 0.000807247924682658,
+                "p10": 0.1436736062169075,
+                "p90": 0.14556799829006195
+              },
+              "tflops": null,
+              "gbps": 3018.821365753268,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject (qwen4 / engram)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.09198933268586794,
+                "median": 0.09188799932599068,
+                "min": 0.09142400324344635,
+                "max": 0.09299200028181076,
+                "stdev": 0.0003746294111098561,
+                "p10": 0.09161599725484848,
+                "p90": 0.09252479672431946
+              },
+              "tflops": null,
+              "gbps": 3286.4997629193313,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject in place",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.09205226649840673,
+                "median": 0.09195199981331825,
+                "min": 0.0915519967675209,
+                "max": 0.09532800316810608,
+                "stdev": 0.0006541608053670477,
+                "p10": 0.09158399701118469,
+                "p90": 0.09225600212812424
+              },
+              "tflops": null,
+              "gbps": 3284.212291337899,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd mix (dx, dcomb, dpost, dy)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.2573717325925827,
+                "median": 0.25734400749206543,
+                "min": 0.255295991897583,
+                "max": 0.25910401344299316,
+                "stdev": 0.0009086318809388434,
+                "p10": 0.25631040036678315,
+                "p90": 0.2586880028247833
+              },
+              "tflops": null,
+              "gbps": 2998.9116261966783,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd inject (dinj, dy; dx = g)",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.13190399954716364,
+                "median": 0.13171199709177017,
+                "min": 0.1308480054140091,
+                "max": 0.13356800377368927,
+                "stdev": 0.0006650013171495782,
+                "p10": 0.13119679987430571,
+                "p90": 0.13269119709730148
+              },
+              "tflops": null,
+              "gbps": 2802.3168743150322,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "expand",
+              "shape": "T=8192 R=4 D=2048 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.050281600033243494,
+                "median": 0.05016000010073185,
+                "min": 0.04899200052022934,
+                "max": 0.05244800075888634,
+                "stdev": 0.000902798052276914,
+                "p10": 0.04930559918284416,
+                "p90": 0.05137600004673004
+              },
+              "tflops": null,
+              "gbps": 3344.740025180984,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read per-stream (deepseek pre)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.14896853268146515,
+                "median": 0.1486559957265854,
+                "min": 0.14777599275112152,
+                "max": 0.1520320028066635,
+                "stdev": 0.000955759485177592,
+                "p10": 0.14790399372577667,
+                "p90": 0.14988800138235092
+              },
+              "tflops": null,
+              "gbps": 4062.93586106588,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read elementwise bf16 (qwen4 mix)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.20619626790285112,
+                "median": 0.20614400506019592,
+                "min": 0.20508800446987152,
+                "max": 0.20723199844360352,
+                "stdev": 0.0005032696853419703,
+                "p10": 0.20572479516267778,
+                "p90": 0.2068448022007942
+              },
+              "tflops": null,
+              "gbps": 4232.06695603516,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd per-stream (dx=, dpre)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.331414399544398,
+                "median": 0.33110399544239044,
+                "min": 0.3303360044956207,
+                "max": 0.3328000009059906,
+                "stdev": 0.0007040586846132116,
+                "p10": 0.3307679951190948,
+                "p90": 0.332489612698555
+              },
+              "tflops": null,
+              "gbps": 3648.2783917664196,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd elementwise (dx=, da bf16)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.45463360150655113,
+                "median": 0.45449599623680115,
+                "min": 0.45337599515914917,
+                "max": 0.45635199546813965,
+                "stdev": 0.0009493158581772488,
+                "p10": 0.4534687906503677,
+                "p90": 0.45590720772743226
+              },
+              "tflops": null,
+              "gbps": 3839.0447406513786,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix (deepseek post/comb)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.2945322672526042,
+                "median": 0.294512003660202,
+                "min": 0.294048011302948,
+                "max": 0.2953279912471771,
+                "stdev": 0.00035352191057321127,
+                "p10": 0.2941119968891144,
+                "p90": 0.29498879611492157
+              },
+              "tflops": null,
+              "gbps": 3873.6984361298723,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix + stats + bf16 copy",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.36988906661669413,
+                "median": 0.37007999420166016,
+                "min": 0.3682880103588104,
+                "max": 0.3710399866104126,
+                "stdev": 0.0009355772563500894,
+                "p10": 0.3684767961502075,
+                "p90": 0.37097920179367067
+              },
+              "tflops": null,
+              "gbps": 3808.05816601928,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject (qwen4 / engram)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.28093439936637876,
+                "median": 0.2810239940881729,
+                "min": 0.27907198667526245,
+                "max": 0.2826560139656067,
+                "stdev": 0.0009220424026012432,
+                "p10": 0.27938240468502046,
+                "p90": 0.2819839954376221
+              },
+              "tflops": null,
+              "gbps": 4059.620217489512,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject in place",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.28527573545773827,
+                "median": 0.28537601232528687,
+                "min": 0.28355199098587036,
+                "max": 0.2863680124282837,
+                "stdev": 0.0007627785247242804,
+                "p10": 0.28400958776474,
+                "p90": 0.28624001145362854
+              },
+              "tflops": null,
+              "gbps": 3997.7105248061193,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd mix (dx, dcomb, dpost, dy)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.43803520103295646,
+                "median": 0.4379200041294098,
+                "min": 0.4368000030517578,
+                "max": 0.44019201397895813,
+                "stdev": 0.0009059003470279694,
+                "p10": 0.4369568109512329,
+                "p90": 0.4392032116651535
+              },
+              "tflops": null,
+              "gbps": 4137.603468474013,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd inject (dinj, dy; dx = g)",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.2117909332116445,
+                "median": 0.21187199652194977,
+                "min": 0.2104959934949875,
+                "max": 0.21328000724315643,
+                "stdev": 0.0004977142096746432,
+                "p10": 0.21128960698843002,
+                "p90": 0.2120992049574852
+              },
+              "tflops": null,
+              "gbps": 3484.167403517734,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "expand",
+              "shape": "T=8192 R=4 D=4096 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.16641386598348618,
+                "median": 0.16624000668525696,
+                "min": 0.16460800170898438,
+                "max": 0.16911999881267548,
+                "stdev": 0.001267124894224825,
+                "p10": 0.16482879668474198,
+                "p90": 0.16792639642953872
+              },
+              "tflops": null,
+              "gbps": 3633.179449658697,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read per-stream (deepseek pre)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.09429546693960826,
+                "median": 0.09419200196862221,
+                "min": 0.09366399794816971,
+                "max": 0.09548799693584442,
+                "stdev": 0.00043300459136385574,
+                "p10": 0.09382079914212227,
+                "p90": 0.09485119953751564
+              },
+              "tflops": null,
+              "gbps": 3562.3440736696357,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read elementwise bf16 (qwen4 mix)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.14493653525908787,
+                "median": 0.1449280008673668,
+                "min": 0.14368000626564026,
+                "max": 0.14745600521564484,
+                "stdev": 0.0009413147752251898,
+                "p10": 0.1437984064221382,
+                "p90": 0.14599999487400056
+              },
+              "tflops": null,
+              "gbps": 4167.447093627835,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd per-stream (dx=, dpre)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.2821322649717331,
+                "median": 0.28225600719451904,
+                "min": 0.28092798590660095,
+                "max": 0.2844479978084564,
+                "stdev": 0.0007548528572159874,
+                "p10": 0.2809920012950897,
+                "p90": 0.28269119262695314
+              },
+              "tflops": null,
+              "gbps": 3328.6239160625523,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd elementwise (dx=, da bf16)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.4049589345852534,
+                "median": 0.4049279987812042,
+                "min": 0.4042240083217621,
+                "max": 0.40563198924064636,
+                "stdev": 0.00031683530231498827,
+                "p10": 0.4046719968318939,
+                "p90": 0.4055103898048401
+              },
+              "tflops": null,
+              "gbps": 3646.067973673868,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix (deepseek post/comb)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.1856746678551038,
+                "median": 0.18588800728321075,
+                "min": 0.18435199558734894,
+                "max": 0.18668800592422485,
+                "stdev": 0.0006393559027274922,
+                "p10": 0.18456320464611053,
+                "p90": 0.18621759563684465
+              },
+              "tflops": null,
+              "gbps": 3249.159452657982,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix + stats + bf16 copy",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.25484373370806374,
+                "median": 0.25462399423122406,
+                "min": 0.2537280023097992,
+                "max": 0.2563199996948242,
+                "stdev": 0.0007361532782018374,
+                "p10": 0.25401281118392943,
+                "p90": 0.255692794919014
+              },
+              "tflops": null,
+              "gbps": 3426.288377236592,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject (qwen4 / engram)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.16796693354845046,
+                "median": 0.16820800304412842,
+                "min": 0.1666560024023056,
+                "max": 0.16998399794101715,
+                "stdev": 0.0008492420325455156,
+                "p10": 0.16687359660863876,
+                "p90": 0.16880319714546205
+              },
+              "tflops": null,
+              "gbps": 3590.6720552502447,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject in place",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.1688117335240046,
+                "median": 0.16916800290346146,
+                "min": 0.16739200055599213,
+                "max": 0.1703680008649826,
+                "stdev": 0.0008107415637523814,
+                "p10": 0.1676767960190773,
+                "p90": 0.16945920139551163
+              },
+              "tflops": null,
+              "gbps": 3570.2955974757892,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd mix (dx, dcomb, dpost, dy)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.44496426979700726,
+                "median": 0.4450720101594925,
+                "min": 0.4429759979248047,
+                "max": 0.4466240108013153,
+                "stdev": 0.0011199475382929508,
+                "p10": 0.44353598952293394,
+                "p90": 0.44634880125522614
+              },
+              "tflops": null,
+              "gbps": 3467.9868353143174,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd inject (dinj, dy; dx = g)",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.2108319992820422,
+                "median": 0.21078400313854218,
+                "min": 0.21040000021457672,
+                "max": 0.21135999262332916,
+                "stdev": 0.00025513740237119393,
+                "p10": 0.21049279421567918,
+                "p90": 0.21112320572137833
+              },
+              "tflops": null,
+              "gbps": 3502.151458404575,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "expand",
+              "shape": "T=8192 R=4 D=4096 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.09434560015797615,
+                "median": 0.09435200318694115,
+                "min": 0.09270399808883667,
+                "max": 0.09561599791049957,
+                "stdev": 0.0006227834987920759,
+                "p10": 0.09368319809436798,
+                "p90": 0.09500480070710182
+              },
+              "tflops": null,
+              "gbps": 3556.3030848977382,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read per-stream (deepseek pre)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.18411093205213547,
+                "median": 0.1841920018196106,
+                "min": 0.1823360025882721,
+                "max": 0.1860799938440323,
+                "stdev": 0.0008139225486662429,
+                "p10": 0.18276480585336685,
+                "p90": 0.1846496045589447
+              },
+              "tflops": null,
+              "gbps": 4098.846380633772,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read elementwise bf16 (qwen4 mix)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.25622933407624565,
+                "median": 0.2563360035419464,
+                "min": 0.2545279860496521,
+                "max": 0.2588160037994385,
+                "stdev": 0.0011331219614881926,
+                "p10": 0.2547136008739471,
+                "p90": 0.25736960768699646
+              },
+              "tflops": null,
+              "gbps": 4254.256229837605,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd per-stream (dx=, dpre)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.41138666768868765,
+                "median": 0.411327987909317,
+                "min": 0.4103679955005646,
+                "max": 0.41280001401901245,
+                "stdev": 0.00046895665429273786,
+                "p10": 0.410928013920784,
+                "p90": 0.4120063990354538
+              },
+              "tflops": null,
+              "gbps": 3670.913442274415,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd elementwise (dx=, da bf16)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.5648159980773926,
+                "median": 0.5650400221347809,
+                "min": 0.5631999969482422,
+                "max": 0.5659840106964111,
+                "stdev": 0.0008128845030179474,
+                "p10": 0.5637376070022583,
+                "p90": 0.5657216012477875
+              },
+              "tflops": null,
+              "gbps": 3859.970965879209,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix (deepseek post/comb)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.360946132739385,
+                "median": 0.3609919995069504,
+                "min": 0.359391987323761,
+                "max": 0.36259201169013977,
+                "stdev": 0.0009262962397338934,
+                "p10": 0.3598496109247208,
+                "p90": 0.3620223939418793
+              },
+              "tflops": null,
+              "gbps": 3950.40156554091,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix + stats + bf16 copy",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.45375680128733314,
+                "median": 0.45369601249694824,
+                "min": 0.4525119960308075,
+                "max": 0.4553599953651428,
+                "stdev": 0.0009414798057420065,
+                "p10": 0.4526367962360382,
+                "p90": 0.4548703908920288
+              },
+              "tflops": null,
+              "gbps": 3882.792952719304,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject (qwen4 / engram)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.3471221327781677,
+                "median": 0.3468799889087677,
+                "min": 0.34563198685646057,
+                "max": 0.34883201122283936,
+                "stdev": 0.0009459467595008494,
+                "p10": 0.34607680439949035,
+                "p90": 0.3483871936798096
+              },
+              "tflops": null,
+              "gbps": 4111.114522593768,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject in place",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.3517813344796499,
+                "median": 0.35156799852848053,
+                "min": 0.35043200850486755,
+                "max": 0.3537600040435791,
+                "stdev": 0.0009802031301361207,
+                "p10": 0.3508096098899841,
+                "p90": 0.35335039496421816
+              },
+              "tflops": null,
+              "gbps": 4056.29456028113,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd mix (dx, dcomb, dpost, dy)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.5406933387120565,
+                "median": 0.5406720042228699,
+                "min": 0.5388799905776978,
+                "max": 0.5422400236129761,
+                "stdev": 0.0009476849014075751,
+                "p10": 0.5394176006317138,
+                "p90": 0.5417376160621643
+              },
+              "tflops": null,
+              "gbps": 4189.090876372393,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd inject (dinj, dy; dx = g)",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.2533472021420797,
+                "median": 0.2535199970006943,
+                "min": 0.25174400210380554,
+                "max": 0.25488001108169556,
+                "stdev": 0.0009069791176561669,
+                "p10": 0.25211840569972993,
+                "p90": 0.2544992059469223
+              },
+              "tflops": null,
+              "gbps": 3639.7400241270634,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "expand",
+              "shape": "T=8192 R=4 D=5120 state=f32",
+              "ms": {
+                "n": 30,
+                "mean": 0.20731520156065622,
+                "median": 0.20721600204706192,
+                "min": 0.2062399983406067,
+                "max": 0.2096640020608902,
+                "stdev": 0.0009215512471238649,
+                "p10": 0.20630079954862596,
+                "p90": 0.20869120210409164
+              },
+              "tflops": null,
+              "gbps": 3643.419005007797,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read per-stream (deepseek pre)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.11600746735930442,
+                "median": 0.11585600301623344,
+                "min": 0.11494400352239609,
+                "max": 0.1178240031003952,
+                "stdev": 0.0006858953931191318,
+                "p10": 0.11529279872775078,
+                "p90": 0.11700799688696861
+              },
+              "tflops": null,
+              "gbps": 3620.2733486432335,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read elementwise bf16 (qwen4 mix)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.17972906778256098,
+                "median": 0.17974400520324707,
+                "min": 0.177824005484581,
+                "max": 0.18134400248527527,
+                "stdev": 0.0009113065988531122,
+                "p10": 0.17849600315093994,
+                "p90": 0.18102080672979354
+              },
+              "tflops": null,
+              "gbps": 4200.277606734678,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd per-stream (dx=, dpre)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.3488245318333308,
+                "median": 0.34889599680900574,
+                "min": 0.3474560081958771,
+                "max": 0.350271999835968,
+                "stdev": 0.0007624481699960706,
+                "p10": 0.34786238968372346,
+                "p90": 0.34967040121555326
+              },
+              "tflops": null,
+              "gbps": 3366.060748019698,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "read bwd elementwise (dx=, da bf16)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.5030314703782399,
+                "median": 0.5029279887676239,
+                "min": 0.5025280117988586,
+                "max": 0.5038400292396545,
+                "stdev": 0.0003440273612334389,
+                "p10": 0.5027424037456513,
+                "p90": 0.5036191761493682
+              },
+              "tflops": null,
+              "gbps": 3669.4990161955448,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix (deepseek post/comb)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.2252149338523547,
+                "median": 0.2250719964504242,
+                "min": 0.2242559939622879,
+                "max": 0.22726400196552277,
+                "stdev": 0.0006618327146866016,
+                "p10": 0.22453760355710983,
+                "p90": 0.22582079768180846
+              },
+              "tflops": null,
+              "gbps": 3354.3698545647176,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write mix + stats + bf16 copy",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.31016320089499155,
+                "median": 0.3099679946899414,
+                "min": 0.30953601002693176,
+                "max": 0.3111039996147156,
+                "stdev": 0.0004578692104359019,
+                "p10": 0.3097151964902878,
+                "p90": 0.3108287900686264
+              },
+              "tflops": null,
+              "gbps": 3518.166580684686,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject (qwen4 / engram)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.20571626623471578,
+                "median": 0.20560000091791153,
+                "min": 0.20496000349521637,
+                "max": 0.20691199600696564,
+                "stdev": 0.00044574455131768387,
+                "p10": 0.20530879944562913,
+                "p90": 0.20622399747371672
+              },
+              "tflops": null,
+              "gbps": 3672.0560147343263,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write inject in place",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.20616853336493174,
+                "median": 0.20608000457286835,
+                "min": 0.20559999346733093,
+                "max": 0.20787200331687927,
+                "stdev": 0.0005031434470017579,
+                "p10": 0.20579199492931366,
+                "p90": 0.20652479380369188
+              },
+              "tflops": null,
+              "gbps": 3663.5030242977627,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd mix (dx, dcomb, dpost, dy)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.5405792017777761,
+                "median": 0.5404800176620483,
+                "min": 0.5390080213546753,
+                "max": 0.5426560044288635,
+                "stdev": 0.0007577882515029361,
+                "p10": 0.5398399829864502,
+                "p90": 0.5415072202682495
+              },
+              "tflops": null,
+              "gbps": 3569.7523996278505,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "write bwd inject (dinj, dy; dx = g)",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.2523104031880697,
+                "median": 0.25230400264263153,
+                "min": 0.25123199820518494,
+                "max": 0.2536320090293884,
+                "stdev": 0.0007752831759940125,
+                "p10": 0.2513247936964035,
+                "p90": 0.25334399938583374
+              },
+              "tflops": null,
+              "gbps": 3657.281970698647,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "residual/streams",
+              "bench": "expand",
+              "shape": "T=8192 R=4 D=5120 state=bf16",
+              "ms": {
+                "n": 30,
+                "mean": 0.11707199960947037,
+                "median": 0.11680000275373459,
+                "min": 0.11584000289440155,
+                "max": 0.12057600170373917,
+                "stdev": 0.0010868555674877593,
+                "p10": 0.11606079712510109,
+                "p90": 0.11831679940223694
+              },
+              "tflops": null,
+              "gbps": 3591.0136139666233,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 7.509881285019219
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "embedding/ngram",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "30"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "embedding/ngram",
+              "bench": "hash (contexts + ids)",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head)",
+              "ms": {
+                "n": 30,
+                "mean": 0.010674133400122325,
+                "median": 0.010623999871313572,
+                "min": 0.010304000228643417,
+                "max": 0.011487999930977821,
+                "stdev": 0.00023404980901001662,
+                "p10": 0.010457599628716707,
+                "p90": 0.010825600381940604
+              },
+              "tflops": null,
+              "gbps": 13.879518240409036,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat corpus",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.012154666675875584,
+                "median": 0.012095999903976917,
+                "min": 0.011807999573647976,
+                "max": 0.01283199992030859,
+                "stdev": 0.000245593116448338,
+                "p10": 0.011932799685746431,
+                "p90": 0.012496000062674284
+              },
+              "tflops": null,
+              "gbps": 1397.8412809379158,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked corpus",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.01718613343934218,
+                "median": 0.01711999997496605,
+                "min": 0.01679999940097332,
+                "max": 0.018112000077962875,
+                "stdev": 0.00027410905610380593,
+                "p10": 0.016950400546193123,
+                "p90": 0.017472000792622566
+              },
+              "tflops": null,
+              "gbps": 2444.7612185281564,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id corpus",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.017298133360842863,
+                "median": 0.017295999452471733,
+                "min": 0.016992000862956047,
+                "max": 0.017632000148296356,
+                "stdev": 0.00016967876881402393,
+                "p10": 0.017110399901866913,
+                "p90": 0.017503999173641205
+              },
+              "tflops": null,
+              "gbps": 2419.8839803974843,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows corpus",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.014433066671093306,
+                "median": 0.014399999752640724,
+                "min": 0.01408000010997057,
+                "max": 0.015072000212967396,
+                "stdev": 0.00023492315709321387,
+                "p10": 0.014208000153303146,
+                "p90": 0.014662399888038635
+              },
+              "tflops": null,
+              "gbps": 1758.0694746440827,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) corpus",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 0.8801730000000001,
+                "median": 0.8801730000000001,
+                "min": 0.8801730000000001,
+                "max": 0.8801730000000001,
+                "stdev": 0.0,
+                "p10": 0.8801730000000001,
+                "p90": 0.8801730000000001
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat uniform",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9987 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.012324266756574312,
+                "median": 0.012144000269472599,
+                "min": 0.011935999616980553,
+                "max": 0.01571200042963028,
+                "stdev": 0.0006768812782995964,
+                "p10": 0.01199680007994175,
+                "p90": 0.012518400233238936
+              },
+              "tflops": null,
+              "gbps": 1392.3161746384176,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked uniform",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9987 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.017387733173867066,
+                "median": 0.017343999817967415,
+                "min": 0.016992000862956047,
+                "max": 0.018079999834299088,
+                "stdev": 0.0002489346899306888,
+                "p10": 0.01711359992623329,
+                "p90": 0.017731200717389584
+              },
+              "tflops": null,
+              "gbps": 2438.475117843746,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id uniform",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9987 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.017367466601232687,
+                "median": 0.017311999574303627,
+                "min": 0.017055999487638474,
+                "max": 0.018079999834299088,
+                "stdev": 0.00023574092002311874,
+                "p10": 0.017148800194263458,
+                "p90": 0.017615999840199948
+              },
+              "tflops": null,
+              "gbps": 2442.9824999981975,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows uniform",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9987 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.014477866670737664,
+                "median": 0.014431999996304512,
+                "min": 0.014208000153303146,
+                "max": 0.014976000413298607,
+                "stdev": 0.0001889753743893136,
+                "p10": 0.014303999952971935,
+                "p90": 0.014751999638974667
+              },
+              "tflops": null,
+              "gbps": 1769.4844793887964,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) uniform",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9987 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 0.629855,
+                "median": 0.629855,
+                "min": 0.629855,
+                "max": 0.629855,
+                "stdev": 0.0,
+                "p10": 0.629855,
+                "p90": 0.629855
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat hot",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5974 hottest 9829 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.012053333409130573,
+                "median": 0.012000000104308128,
+                "min": 0.011776000261306763,
+                "max": 0.012608000077307224,
+                "stdev": 0.00021676332458482543,
+                "p10": 0.011807999573647976,
+                "p90": 0.012323199771344662
+              },
+              "tflops": null,
+              "gbps": 1409.0239877522788,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked hot",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5974 hottest 9829 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.05642666680117448,
+                "median": 0.05660799890756607,
+                "min": 0.05446400120854378,
+                "max": 0.058848001062870026,
+                "stdev": 0.0010012060889717479,
+                "p10": 0.055215999484062195,
+                "p90": 0.05733120031654835
+              },
+              "tflops": null,
+              "gbps": 507.3678729908472,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id hot",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5974 hottest 9829 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 1.2307594815889995,
+                "median": 1.2252159714698792,
+                "min": 1.1981439590454102,
+                "max": 1.2728960514068604,
+                "stdev": 0.022516639080224533,
+                "p10": 1.2071424007415772,
+                "p90": 1.2667551994323731
+              },
+              "tflops": null,
+              "gbps": 23.441646753546326,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows hot",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5974 hottest 9829 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.05400106670955817,
+                "median": 0.05419199913740158,
+                "min": 0.052480001002550125,
+                "max": 0.05536000058054924,
+                "stdev": 0.0008150520692073741,
+                "p10": 0.0527551993727684,
+                "p90": 0.05484159998595715
+              },
+              "tflops": null,
+              "gbps": 345.04503058819193,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) hot",
+              "shape": "qwen4 T=2048 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5974 hottest 9829 hot_ids 17",
+              "ms": {
+                "n": 1,
+                "mean": 0.590241,
+                "median": 0.590241,
+                "min": 0.590241,
+                "max": 0.590241,
+                "stdev": 0.0,
+                "p10": 0.590241,
+                "p90": 0.590241
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "hash (contexts + ids)",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head)",
+              "ms": {
+                "n": 30,
+                "mean": 0.010787199934323628,
+                "median": 0.01071999967098236,
+                "min": 0.010528000071644783,
+                "max": 0.011327999643981457,
+                "stdev": 0.00021248840970926116,
+                "p10": 0.010591999627649784,
+                "p90": 0.011014399956911803
+              },
+              "tflops": null,
+              "gbps": 55.02089721108635,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat corpus",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9701 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.032457600037256874,
+                "median": 0.03232000023126602,
+                "min": 0.03187200054526329,
+                "max": 0.03331200033426285,
+                "stdev": 0.00040548183943676306,
+                "p10": 0.03202880173921585,
+                "p90": 0.03309439867734909
+              },
+              "tflops": null,
+              "gbps": 2092.609886016412,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked corpus",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9701 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.0874016006787618,
+                "median": 0.08748800307512283,
+                "min": 0.08656000345945358,
+                "max": 0.08835200220346451,
+                "stdev": 0.00038428980013053014,
+                "p10": 0.08681279793381691,
+                "p90": 0.08768319711089134
+              },
+              "tflops": null,
+              "gbps": 1889.373561973576,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id corpus",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9701 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.08766506637136141,
+                "median": 0.08745600283145905,
+                "min": 0.08656000345945358,
+                "max": 0.09312000125646591,
+                "stdev": 0.0012355523940425152,
+                "p10": 0.08681279793381691,
+                "p90": 0.08785279840230942
+              },
+              "tflops": null,
+              "gbps": 1890.0648857523634,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows corpus",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9701 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.06410453294714293,
+                "median": 0.06420799717307091,
+                "min": 0.06300800293684006,
+                "max": 0.0650240033864975,
+                "stdev": 0.0005156378722085909,
+                "p10": 0.063468798995018,
+                "p90": 0.06466560065746307
+              },
+              "tflops": null,
+              "gbps": 1560.502186821409,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) corpus",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) corpus: unique 0.9701 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 3.750787,
+                "median": 3.750787,
+                "min": 3.750787,
+                "max": 3.750787,
+                "stdev": 0.0,
+                "p10": 3.750787,
+                "p90": 3.750787
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat uniform",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9960 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.03236159980297089,
+                "median": 0.032287999987602234,
+                "min": 0.03171199932694435,
+                "max": 0.03411199897527695,
+                "stdev": 0.00044674878526548953,
+                "p10": 0.03189760074019432,
+                "p90": 0.032735999673604965
+              },
+              "tflops": null,
+              "gbps": 2094.6838461957814,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked uniform",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9960 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.0893429343899091,
+                "median": 0.08923200145363808,
+                "min": 0.08828800171613693,
+                "max": 0.09379199892282486,
+                "stdev": 0.0009293678438144988,
+                "p10": 0.08874239847064018,
+                "p90": 0.08967039734125137
+              },
+              "tflops": null,
+              "gbps": 1891.6763184752922,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id uniform",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9960 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.08897920027375221,
+                "median": 0.08905600011348724,
+                "min": 0.08793599903583527,
+                "max": 0.08991999924182892,
+                "stdev": 0.00043060677121762887,
+                "p10": 0.08819200098514557,
+                "p90": 0.08932160213589668
+              },
+              "tflops": null,
+              "gbps": 1895.414837685216,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows uniform",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9960 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.06544746632377306,
+                "median": 0.06539199873805046,
+                "min": 0.0642239972949028,
+                "max": 0.07052800059318542,
+                "stdev": 0.001069661011517056,
+                "p10": 0.06466880068182945,
+                "p90": 0.06577280163764954
+              },
+              "tflops": null,
+              "gbps": 1559.2207298699825,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) uniform",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) uniform: unique 0.9960 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 2.7961489999999998,
+                "median": 2.7961489999999998,
+                "min": 2.7961489999999998,
+                "max": 2.7961489999999998,
+                "stdev": 0.0,
+                "p10": 2.7961489999999998,
+                "p90": 2.7961489999999998
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat hot",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5961 hottest 39417 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.030699733334283035,
+                "median": 0.030704000033438206,
+                "min": 0.030239999294281006,
+                "max": 0.03136000037193298,
+                "stdev": 0.00032519759450992994,
+                "p10": 0.030300799757242203,
+                "p90": 0.031139200553297997
+              },
+              "tflops": null,
+              "gbps": 2202.747261801201,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked hot",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5961 hottest 39417 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.20596159994602203,
+                "median": 0.20585599541664124,
+                "min": 0.2003840059041977,
+                "max": 0.21254399418830872,
+                "stdev": 0.0029550391630821233,
+                "p10": 0.202915196120739,
+                "p90": 0.20888320356607437
+              },
+              "tflops": null,
+              "gbps": 557.2638473211377,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id hot",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5961 hottest 39417 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 9.709338728586832,
+                "median": 9.712111949920654,
+                "min": 9.589887619018555,
+                "max": 9.848064422607422,
+                "stdev": 0.07243666758366107,
+                "p10": 9.620268726348877,
+                "p90": 9.809085083007812
+              },
+              "tflops": null,
+              "gbps": 11.811653798012202,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows hot",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5961 hottest 39417 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.1904917339483897,
+                "median": 0.1902559995651245,
+                "min": 0.1844799965620041,
+                "max": 0.1974720060825348,
+                "stdev": 0.0034681738925081166,
+                "p10": 0.18566400557756424,
+                "p90": 0.19459839761257172
+              },
+              "tflops": null,
+              "gbps": 392.6812303988702,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) hot",
+              "shape": "qwen4 T=8192 L=16 W=128 V=16001906 (reduced: 1000003/head) hot: unique 0.5961 hottest 39417 hot_ids 17",
+              "ms": {
+                "n": 1,
+                "mean": 2.546907,
+                "median": 2.546907,
+                "min": 2.546907,
+                "max": 2.546907,
+                "stdev": 0.0,
+                "p10": 2.546907,
+                "p90": 2.546907
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "hash (contexts + ids)",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head)",
+              "ms": {
+                "n": 30,
+                "mean": 0.014076799992471934,
+                "median": 0.014016000088304281,
+                "min": 0.013728000223636627,
+                "max": 0.015072000212967396,
+                "stdev": 0.0002929656374517949,
+                "p10": 0.013824000023305416,
+                "p90": 0.014495999552309513
+              },
+              "tflops": null,
+              "gbps": 15.19634693622271,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat corpus",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.02504960000514984,
+                "median": 0.024927999824285507,
+                "min": 0.024480000138282776,
+                "max": 0.02598400041460991,
+                "stdev": 0.00043017979174589377,
+                "p10": 0.024636799469590187,
+                "p90": 0.025731200352311134
+              },
+              "tflops": null,
+              "gbps": 2026.9679218616673,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked corpus",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.050589866439501446,
+                "median": 0.05040000006556511,
+                "min": 0.04975999891757965,
+                "max": 0.05145600065588951,
+                "stdev": 0.0005541241415519067,
+                "p10": 0.049984000623226166,
+                "p90": 0.05125119909644127
+              },
+              "tflops": null,
+              "gbps": 2479.5936475679596,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id corpus",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.0503264003743728,
+                "median": 0.05016000010073185,
+                "min": 0.049536000937223434,
+                "max": 0.0514880008995533,
+                "stdev": 0.0005291040023719919,
+                "p10": 0.04974079914391041,
+                "p90": 0.05098560079932213
+              },
+              "tflops": null,
+              "gbps": 2491.457730243837,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows corpus",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.03276053331792354,
+                "median": 0.032607998698949814,
+                "min": 0.03222399950027466,
+                "max": 0.03379200026392937,
+                "stdev": 0.00046438459051502715,
+                "p10": 0.03231680020689964,
+                "p90": 0.03353919833898544
+              },
+              "tflops": null,
+              "gbps": 2311.1129479536903,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) corpus",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9857 hottest 7 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 1.0478919999999998,
+                "median": 1.0478919999999998,
+                "min": 1.0478919999999998,
+                "max": 1.0478919999999998,
+                "stdev": 0.0,
+                "p10": 1.0478919999999998,
+                "p90": 1.0478919999999998
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat uniform",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9984 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.02500053352365891,
+                "median": 0.024848000146448612,
+                "min": 0.024512000381946564,
+                "max": 0.026367999613285065,
+                "stdev": 0.0003929920304576792,
+                "p10": 0.024668799713253975,
+                "p90": 0.02550400048494339
+              },
+              "tflops": null,
+              "gbps": 2033.4938708225066,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked uniform",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9984 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.05068479975064596,
+                "median": 0.050544001162052155,
+                "min": 0.049855999648571014,
+                "max": 0.05196800082921982,
+                "stdev": 0.000512299977621394,
+                "p10": 0.05016319863498211,
+                "p90": 0.05133119970560074
+              },
+              "tflops": null,
+              "gbps": 2497.9932948955666,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id uniform",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9984 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.05078826658427715,
+                "median": 0.05081599950790405,
+                "min": 0.049984000623226166,
+                "max": 0.05180799961090088,
+                "stdev": 0.0005019516838798435,
+                "p10": 0.05013760179281235,
+                "p90": 0.051340799778699875
+              },
+              "tflops": null,
+              "gbps": 2484.6225051690935,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows uniform",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9984 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.03302400012811025,
+                "median": 0.03286400064826012,
+                "min": 0.03235200047492981,
+                "max": 0.03452799841761589,
+                "stdev": 0.0005021112404152355,
+                "p10": 0.03244800120592117,
+                "p90": 0.033638399094343185
+              },
+              "tflops": null,
+              "gbps": 2312.767724583889,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) uniform",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9984 hottest 2 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 0.9868920000000001,
+                "median": 0.9868920000000001,
+                "min": 0.9868920000000001,
+                "max": 0.9868920000000001,
+                "stdev": 0.0,
+                "p10": 0.9868920000000001,
+                "p90": 0.9868920000000001
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat hot",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5982 hottest 14740 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.02411626682927211,
+                "median": 0.024064000695943832,
+                "min": 0.023552000522613525,
+                "max": 0.025151999667286873,
+                "stdev": 0.00036654425407890755,
+                "p10": 0.023734400048851967,
+                "p90": 0.02454720064997673
+              },
+              "tflops": null,
+              "gbps": 2099.744620125319,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked hot",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5982 hottest 14740 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.10778879970312119,
+                "median": 0.10756799951195717,
+                "min": 0.10559999942779541,
+                "max": 0.10972800105810165,
+                "stdev": 0.001097293986305125,
+                "p10": 0.10670720040798187,
+                "p90": 0.10930559784173965
+              },
+              "tflops": null,
+              "gbps": 797.7744346771168,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id hot",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5982 hottest 14740 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 5.343323707580566,
+                "median": 5.348991870880127,
+                "min": 5.24073600769043,
+                "max": 5.481599807739258,
+                "stdev": 0.058640296429678815,
+                "p10": 5.272867202758789,
+                "p90": 5.403932714462281
+              },
+              "tflops": null,
+              "gbps": 16.043210023775927,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows hot",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5982 hottest 14740 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.09816213324666023,
+                "median": 0.09809600189328194,
+                "min": 0.0966079980134964,
+                "max": 0.10038399696350098,
+                "stdev": 0.0011295185576736548,
+                "p10": 0.09673279896378517,
+                "p90": 0.09986560046672821
+              },
+              "tflops": null,
+              "gbps": 567.8756210737578,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) hot",
+              "shape": "deepseek T=2048 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5982 hottest 14740 hot_ids 17",
+              "ms": {
+                "n": 1,
+                "mean": 0.891751,
+                "median": 0.891751,
+                "min": 0.891751,
+                "max": 0.891751,
+                "stdev": 0.0,
+                "p10": 0.891751,
+                "p90": 0.891751
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "hash (contexts + ids)",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head)",
+              "ms": {
+                "n": 30,
+                "mean": 0.01435946673154831,
+                "median": 0.014336000196635723,
+                "min": 0.014112000353634357,
+                "max": 0.01462399959564209,
+                "stdev": 0.00013959438921638126,
+                "p10": 0.014204800128936768,
+                "p90": 0.014592000283300877
+              },
+              "tflops": null,
+              "gbps": 59.4285706134361,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat corpus",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9698 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.08320213307936987,
+                "median": 0.0830559991300106,
+                "min": 0.08246400207281113,
+                "max": 0.08463999629020691,
+                "stdev": 0.0004963776637380005,
+                "p10": 0.08270719721913337,
+                "p90": 0.08386239781975746
+              },
+              "tflops": null,
+              "gbps": 2433.454851149585,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked corpus",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9698 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.17628053228060406,
+                "median": 0.1764639988541603,
+                "min": 0.17504000663757324,
+                "max": 0.17740799486637115,
+                "stdev": 0.0006035231240136669,
+                "p10": 0.1754239946603775,
+                "p90": 0.1769439995288849
+              },
+              "tflops": null,
+              "gbps": 2796.4421253302335,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id corpus",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9698 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.1761994664867719,
+                "median": 0.17632000148296356,
+                "min": 0.17510400712490082,
+                "max": 0.17705599963665009,
+                "stdev": 0.0005298059519156696,
+                "p10": 0.17556800246238707,
+                "p90": 0.176809598505497
+              },
+              "tflops": null,
+              "gbps": 2798.7259292739986,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows corpus",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9698 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.11057706649104754,
+                "median": 0.11055999994277954,
+                "min": 0.11001600325107574,
+                "max": 0.111455999314785,
+                "stdev": 0.0003109039580249553,
+                "p10": 0.11028799787163734,
+                "p90": 0.11086400225758553
+              },
+              "tflops": null,
+              "gbps": 2697.3881345364125,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) corpus",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) corpus: unique 0.9698 hottest 23 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 6.075521,
+                "median": 6.075521,
+                "min": 6.075521,
+                "max": 6.075521,
+                "stdev": 0.0,
+                "p10": 6.075521,
+                "p90": 6.075521
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat uniform",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9943 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.08328960066040357,
+                "median": 0.08329600095748901,
+                "min": 0.08236800134181976,
+                "max": 0.08419200032949448,
+                "stdev": 0.0003874243434190087,
+                "p10": 0.08271679654717445,
+                "p90": 0.08362240269780159
+              },
+              "tflops": null,
+              "gbps": 2426.443306721898,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked uniform",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9943 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.18008426626523336,
+                "median": 0.1802240014076233,
+                "min": 0.1786240041255951,
+                "max": 0.18083199858665466,
+                "stdev": 0.0005894209338925097,
+                "p10": 0.1790912002325058,
+                "p90": 0.18067520409822463
+              },
+              "tflops": null,
+              "gbps": 2793.006947290585,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id uniform",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9943 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.17977493306001027,
+                "median": 0.17988800257444382,
+                "min": 0.1786240041255951,
+                "max": 0.1804800033569336,
+                "stdev": 0.000480144144686372,
+                "p10": 0.17899840623140334,
+                "p90": 0.18025599420070648
+              },
+              "tflops": null,
+              "gbps": 2798.2237881133265,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows uniform",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9943 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 30,
+                "mean": 0.11255253280202547,
+                "median": 0.11249599978327751,
+                "min": 0.11203200370073318,
+                "max": 0.11356800049543381,
+                "stdev": 0.0003943380840376237,
+                "p10": 0.11218879744410515,
+                "p90": 0.11304639652371407
+              },
+              "tflops": null,
+              "gbps": 2695.1202583566806,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) uniform",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) uniform: unique 0.9943 hottest 3 hot_ids 0",
+              "ms": {
+                "n": 1,
+                "mean": 4.419351,
+                "median": 4.419351,
+                "min": 4.419351,
+                "max": 4.419351,
+                "stdev": 0.0,
+                "p10": 4.419351,
+                "p90": 4.419351
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "gather concat hot",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5963 hottest 59116 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.07784959897398949,
+                "median": 0.07788799703121185,
+                "min": 0.07715199887752533,
+                "max": 0.0785600021481514,
+                "stdev": 0.00038787930148157196,
+                "p10": 0.07731200009584427,
+                "p90": 0.07826559990644455
+              },
+              "tflops": null,
+              "gbps": 2594.918751332221,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense chunked hot",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5963 hottest 59116 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.3334709326426188,
+                "median": 0.3336160033941269,
+                "min": 0.32688000798225403,
+                "max": 0.3410240113735199,
+                "stdev": 0.0040881852242898725,
+                "p10": 0.32774080634117125,
+                "p90": 0.33871678709983827
+              },
+              "tflops": null,
+              "gbps": 1026.6457379605117,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd dense one-warp-per-id hot",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5963 hottest 59116 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 22.181639417012533,
+                "median": 22.204848289489746,
+                "min": 21.89321517944336,
+                "max": 22.60406494140625,
+                "stdev": 0.23101888802655748,
+                "p10": 21.903426933288575,
+                "p90": 22.54399299621582
+              },
+              "tflops": null,
+              "gbps": 15.42480468835802,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "bwd sparse rows hot",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5963 hottest 59116 hot_ids 17",
+              "ms": {
+                "n": 30,
+                "mean": 0.29335039953390757,
+                "median": 0.2919679880142212,
+                "min": 0.28595200181007385,
+                "max": 0.3016960024833679,
+                "stdev": 0.0042831753716666985,
+                "p10": 0.2883168041706085,
+                "p90": 0.2985952079296112
+              },
+              "tflops": null,
+              "gbps": 761.8868407901111,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "embedding/ngram",
+              "bench": "host grouping (sort) hot",
+              "shape": "deepseek T=8192 L=24 W=256 V=24003916 (reduced: 1000003/head) hot: unique 0.5963 hottest 59116 hot_ids 17",
+              "ms": {
+                "n": 1,
+                "mean": 3.892725,
+                "median": 3.892725,
+                "min": 3.892725,
+                "max": 3.892725,
+                "stdev": 0.0,
+                "p10": 3.892725,
+                "p90": 3.892725
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 2.1381797150243074
+        }
+      ],
+      "ok": false,
+      "failed_cases": [
+        {
+          "op": "residual/streams",
+          "case": "HF DeepSeek-V4 mHC (attn, ffn, head; Sinkhorn 20) T=5 R=4 D=64 F32 state",
+          "passed": false,
+          "errors": [
+            {
+              "what": "collapsed h0",
+              "max_abs": 2.384185791015625e-07,
+              "max_rel": 6.770136077227694e-06,
+              "atol": 1e-06
+            },
+            {
+              "what": "state x1",
+              "max_abs": 4.76837158203125e-07,
+              "max_rel": 2.5032028726167177e-05,
+              "atol": 1e-06
+            },
+            {
+              "what": "ffn_hc mixes from write stats",
+              "max_abs": 9.5367431640625e-07,
+              "max_rel": 1.9033164876032031e-06,
+              "atol": 1e-05
+            },
+            {
+              "what": "collapsed h1",
+              "max_abs": 9.5367431640625e-07,
+              "max_rel": 2.074214768141919e-05,
+              "atol": 1e-06
+            },
+            {
+              "what": "state x2",
+              "max_abs": 4.76837158203125e-07,
+              "max_rel": 1.895836323053477e-05,
+              "atol": 1e-06
+            },
+            {
+              "what": "HyperHead out",
+              "max_abs": 9.5367431640625e-07,
+              "max_rel": 3.080019977779581e-06,
+              "atol": 1e-06
+            },
+            {
+              "what": "dpre_head",
+              "max_abs": 2.86102294921875e-06,
+              "max_rel": 1.4385236409741549e-06,
+              "atol": 1e-06
+            },
+            {
+              "what": "dpost1",
+              "max_abs": 9.5367431640625e-07,
+              "max_rel": 4.0299300216084845e-07,
+              "atol": 1e-06
+            },
+            {
+              "what": "dcomb1",
+              "max_abs": 2.86102294921875e-06,
+              "max_rel": 8.098871738168282e-06,
+              "atol": 1e-06
+            },
+            {
+              "what": "dpre1",
+              "max_abs": 5.7220458984375e-06,
+              "max_rel": 2.5205986589855e-06,
+              "atol": 1e-06
+            },
+            {
+              "what": "dpost0",
+              "max_abs": 1.9073486328125e-06,
+              "max_rel": 8.643811851876183e-07,
+              "atol": 1e-06
+            },
+            {
+              "what": "dcomb0",
+              "max_abs": 3.337860107421875e-06,
+              "max_rel": 5.5864539664222195e-06,
+              "atol": 1e-06
+            },
+            {
+              "what": "dpre0",
+              "max_abs": 8.106231689453125e-06,
+              "max_rel": 1.640235993137788e-05,
+              "atol": 1e-06
+            },
+            {
+              "what": "dx0",
+              "max_abs": 1.9073486328125e-06,
+              "max_rel": 0.00021825343290273304,
+              "atol": 1e-06
+            }
+          ],
+          "note": "",
+          "ms": 13771.00924
+        }
+      ]
+    },
+    "ok": false
+  }
+}

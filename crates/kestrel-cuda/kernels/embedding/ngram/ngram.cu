@@ -175,20 +175,25 @@ __device__ __forceinline__ void bwd_chunks_impl(const int* __restrict__ clo, con
     warp_store(partial + (i64)c * W, W, 0, 1.0f, acc);
 }
 
-// Warp per hot id: adds its chunk partials hot_c[h]..hot_c[h+1] in order.
+// Block per hot id: warp w adds its contiguous share of the id's chunk partials
+// hot_c[h]..hot_c[h+1] in order, then warp 0 adds the warps' sums in warp order.
+#define NG_HOT_WARPS 16
 extern "C" __global__ void ngram_bwd_hot(const int* __restrict__ hot_u, const int* __restrict__ hot_c,
                                          const int* __restrict__ uniq, const float* __restrict__ partial,
                                          float* __restrict__ dst, int sparse, int n_hot, int W, float scale) {
-    const int h = blockIdx.x * (blockDim.x >> 5) + (threadIdx.x >> 5);
-    if (h >= n_hot) return;
-    const int u = hot_u[h];
+    __shared__ float red[NG_HOT_WARPS * 128 * NG_MAXJ];
+    const int h = blockIdx.x;
+    const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, warps = blockDim.x >> 5;
+    const int c0 = hot_c[h], c1 = hot_c[h + 1];
+    const int per = (c1 - c0 + warps - 1) / warps;
+    const int lo = min(c1, c0 + warp * per), hi = min(c1, lo + per);
     float acc[NG_MAXJ][4];
-    const int lane = threadIdx.x & 31;
 #pragma unroll
     for (int j = 0; j < NG_MAXJ; ++j)
 #pragma unroll
         for (int k = 0; k < 4; ++k) acc[j][k] = 0.0f;
-    for (int c = hot_c[h]; c < hot_c[h + 1]; ++c) {
+#pragma unroll 4
+    for (int c = lo; c < hi; ++c) {
 #pragma unroll
         for (int j = 0; j < NG_MAXJ; ++j) {
             const int col = lane * 4 + 128 * j;
@@ -200,7 +205,27 @@ extern "C" __global__ void ngram_bwd_hot(const int* __restrict__ hot_u, const in
             }
         }
     }
-    float* row = dst + (i64)(sparse ? u : uniq[u]) * W;
+#pragma unroll
+    for (int j = 0; j < NG_MAXJ; ++j) {
+        const int col = lane * 4 + 128 * j;
+        if (col < W) st4(red + warp * W + col, acc[j]);
+    }
+    __syncthreads();
+    if (warp != 0) return;
+    for (int w = 1; w < warps; ++w) {
+#pragma unroll
+        for (int j = 0; j < NG_MAXJ; ++j) {
+            const int col = lane * 4 + 128 * j;
+            if (col < W) {
+                float v[4];
+                ld4(red + w * W + col, v);
+#pragma unroll
+                for (int k = 0; k < 4; ++k) acc[j][k] += v[k];
+            }
+        }
+    }
+    if (h >= n_hot) return;
+    float* row = dst + (i64)(sparse ? hot_u[h] : uniq[hot_u[h]]) * W;
     warp_store(row, W, !sparse, scale, acc);
 }
 

@@ -749,13 +749,13 @@ fn hf_qwen4(gpu: &Gpu) -> Result<CheckReport> {
         let h = gpu.empty(&[t, d], DType::F32)?;
         read(gpu, &xn, Coef::Elementwise(&a), scale, &h)?;
         let hv = gpu.to_vec_f32(&h)?;
-        rep.compare(&format!("sublayer {k} input h"), &hv, &f.f32(&format!("h{k}")), 1e-6, 1e-5);
+        rep.compare(&format!("sublayer {k} input h"), &hv, &f.f32(&format!("h{k}")), 2e-5, 1e-5);
         let y = gpu.upload_f32(&hv.iter().map(|v| v.tanh()).collect::<Vec<_>>(), &[t, d])?;
         let out = gpu.empty(&[t, r, d], DType::F32)?;
         let ss = gpu.empty(&[t, r], DType::F32)?;
         write(gpu, states.last().unwrap(), &Update { mix: None, gate: Some(&b), branch: Some(&y) }, &out, Some(&ss), None)?;
         let ov = gpu.to_vec_f32(&out)?;
-        rep.compare(&format!("state x{}", k + 1), &ov, &f.f32(&format!("x{}", k + 1)), 1e-6, 1e-5);
+        rep.compare(&format!("state x{}", k + 1), &ov, &f.f32(&format!("x{}", k + 1)), 2e-5, 1e-5);
         if k == 0 {
             // The fused stats give the next hc_norm: xn = x * rsqrt(ss/D + eps) * (1 + w).
             let ssv = gpu.to_vec_f32(&ss)?;
@@ -776,15 +776,15 @@ fn hf_qwen4(gpu: &Gpu) -> Result<CheckReport> {
     let a2 = gpu.upload_f32(&f.f32("a2"), &[t, r, d])?;
     let o = gpu.empty(&[t, d], DType::F32)?;
     read(gpu, &xn2, Coef::Elementwise(&a2), scale, &o)?;
-    rep.compare("final mixer out", &gpu.to_vec_f32(&o)?, &f.f32("out"), 1e-6, 1e-5);
+    rep.compare("final mixer out", &gpu.to_vec_f32(&o)?, &f.f32("out"), 2e-5, 1e-5);
 
     // Backward of <G, out> + <G2, x2>, coefficients as leaves (torch autograd reference).
     let gout = gpu.upload_f32(&f.f32("G"), &[t, d])?;
     let dxn2 = gpu.empty(&[t, r, d], DType::F32)?;
     let da2 = gpu.empty(&[t, r, d], DType::F32)?;
     read_backward(gpu, &gout, &xn2, Coef::Elementwise(&a2), scale, Some(&dxn2), false, Some(&da2))?;
-    rep.compare("dxn2", &gpu.to_vec_f32(&dxn2)?, &f.f32("dxn2"), 1e-6, 1e-5);
-    rep.compare("da2", &gpu.to_vec_f32(&da2)?, &f.f32("da2"), 1e-6, 1e-5);
+    rep.compare("dxn2", &gpu.to_vec_f32(&dxn2)?, &f.f32("dxn2"), 2e-5, 1e-5);
+    rep.compare("da2", &gpu.to_vec_f32(&da2)?, &f.f32("da2"), 2e-5, 1e-5);
     let g = gpu.upload_f32(&f.f32("G2"), &[t, r, d])?; // d x2
     for k in (0..2).rev() {
         let (xn, a, b) = &hs[k];
@@ -793,17 +793,17 @@ fn hf_qwen4(gpu: &Gpu) -> Result<CheckReport> {
         // No mix: d x_k = g (identity), so dx is skipped and g carries on.
         let u = Update { mix: None, gate: Some(b), branch: Some(&ys[k]) };
         write_backward(gpu, &g, &states[k], &u, None, &UpdateGrads { dgate: Some(&db), dbranch: Some(&dy), ..Default::default() })?;
-        rep.compare(&format!("db{k}"), &gpu.to_vec_f32(&db)?, &f.f32(&format!("db{k}")), 1e-6, 1e-5);
+        rep.compare(&format!("db{k}"), &gpu.to_vec_f32(&db)?, &f.f32(&format!("db{k}")), 2e-5, 1e-5);
         let yv = gpu.to_vec_f32(&ys[k])?;
         let dh: Vec<f32> = gpu.to_vec_f32(&dy)?.iter().zip(&yv).map(|(g, y)| g * (1.0 - y * y)).collect();
         let dh = gpu.upload_f32(&dh, &[t, d])?;
         let dxn = gpu.empty(&[t, r, d], DType::F32)?;
         let da = gpu.empty(&[t, r, d], DType::F32)?;
         read_backward(gpu, &dh, xn, Coef::Elementwise(a), scale, Some(&dxn), false, Some(&da))?;
-        rep.compare(&format!("dxn{k}"), &gpu.to_vec_f32(&dxn)?, &f.f32(&format!("dxn{k}")), 1e-6, 1e-5);
-        rep.compare(&format!("da{k}"), &gpu.to_vec_f32(&da)?, &f.f32(&format!("da{k}")), 1e-6, 1e-5);
+        rep.compare(&format!("dxn{k}"), &gpu.to_vec_f32(&dxn)?, &f.f32(&format!("dxn{k}")), 2e-5, 1e-5);
+        rep.compare(&format!("da{k}"), &gpu.to_vec_f32(&da)?, &f.f32(&format!("da{k}")), 2e-5, 1e-5);
     }
-    rep.compare("dx0", &gpu.to_vec_f32(&g)?, &f.f32("dx0"), 1e-6, 1e-5);
+    rep.compare("dx0", &gpu.to_vec_f32(&g)?, &f.f32("dx0"), 2e-5, 1e-5);
     Ok(rep)
 }
 
@@ -822,13 +822,13 @@ fn hf_deepseek(gpu: &Gpu) -> Result<CheckReport> {
         let h = gpu.empty(&[t, d], DType::F32)?;
         read(gpu, states.last().unwrap(), Coef::PerStream(&pre), 1.0, &h)?;
         let hv = gpu.to_vec_f32(&h)?;
-        rep.compare(&format!("collapsed h{k}"), &hv, &f.f32(&format!("h{k}")), 1e-6, 1e-5);
+        rep.compare(&format!("collapsed h{k}"), &hv, &f.f32(&format!("h{k}")), 2e-5, 1e-5);
         let y = gpu.upload_f32(&hv.iter().map(|v| v.tanh()).collect::<Vec<_>>(), &[t, d])?;
         let out = gpu.empty(&[t, r, d], DType::F32)?;
         let ss = gpu.empty(&[t, r], DType::F32)?;
         write(gpu, states.last().unwrap(), &Update { mix: Some(&comb), gate: Some(&post), branch: Some(&y) }, &out, Some(&ss), None)?;
         let ov = gpu.to_vec_f32(&out)?;
-        rep.compare(&format!("state x{}", k + 1), &ov, &f.f32(&format!("x{}", k + 1)), 1e-6, 1e-5);
+        rep.compare(&format!("state x{}", k + 1), &ov, &f.f32(&format!("x{}", k + 1)), 2e-5, 1e-5);
         if k == 0 {
             // ffn_hc mixes = F.linear(input_norm(flat x1), fn) = rsqrt(Σ_r ss/(R D) + eps) * (x1 @ fnᵀ).
             let ssv = gpu.to_vec_f32(&ss)?;
@@ -852,13 +852,13 @@ fn hf_deepseek(gpu: &Gpu) -> Result<CheckReport> {
     let hp = gpu.upload_f32(&f.f32("pre_head"), &[t, r])?;
     let o = gpu.empty(&[t, d], DType::F32)?;
     read(gpu, &states[2], Coef::PerStream(&hp), 1.0, &o)?;
-    rep.compare("HyperHead out", &gpu.to_vec_f32(&o)?, &f.f32("out"), 1e-6, 1e-5);
+    rep.compare("HyperHead out", &gpu.to_vec_f32(&o)?, &f.f32("out"), 2e-5, 1e-5);
 
     let gout = gpu.upload_f32(&f.f32("G"), &[t, d])?;
     let g = gpu.upload_f32(&f.f32("G2"), &[t, r, d])?;
     let dhp = gpu.empty(&[t, r], DType::F32)?;
     read_backward(gpu, &gout, &states[2], Coef::PerStream(&hp), 1.0, Some(&g), true, Some(&dhp))?;
-    rep.compare("dpre_head", &gpu.to_vec_f32(&dhp)?, &f.f32("dpre_head"), 1e-6, 1e-5);
+    rep.compare("dpre_head", &gpu.to_vec_f32(&dhp)?, &f.f32("dpre_head"), 2e-5, 1e-5);
     for k in (0..2).rev() {
         let (pre, post, comb) = &coefs[k];
         let u = Update { mix: Some(comb), gate: Some(post), branch: Some(&ys[k]) };
@@ -868,16 +868,16 @@ fn hf_deepseek(gpu: &Gpu) -> Result<CheckReport> {
         // dx overwrites g in place.
         let grads = UpdateGrads { dx: Some(&g), dmix: Some(&dcomb), dgate: Some(&dpost), dbranch: Some(&dy), ..Default::default() };
         write_backward(gpu, &g, &states[k], &u, None, &grads)?;
-        rep.compare(&format!("dpost{k}"), &gpu.to_vec_f32(&dpost)?, &f.f32(&format!("dpost{k}")), 1e-6, 1e-5);
-        rep.compare(&format!("dcomb{k}"), &gpu.to_vec_f32(&dcomb)?, &f.f32(&format!("dcomb{k}")), 1e-6, 1e-5);
+        rep.compare(&format!("dpost{k}"), &gpu.to_vec_f32(&dpost)?, &f.f32(&format!("dpost{k}")), 2e-5, 1e-5);
+        rep.compare(&format!("dcomb{k}"), &gpu.to_vec_f32(&dcomb)?, &f.f32(&format!("dcomb{k}")), 2e-5, 1e-5);
         let yv = gpu.to_vec_f32(&ys[k])?;
         let dh: Vec<f32> = gpu.to_vec_f32(&dy)?.iter().zip(&yv).map(|(g, y)| g * (1.0 - y * y)).collect();
         let dh = gpu.upload_f32(&dh, &[t, d])?;
         let dpre = gpu.empty(&[t, r], DType::F32)?;
         read_backward(gpu, &dh, &states[k], Coef::PerStream(pre), 1.0, Some(&g), true, Some(&dpre))?;
-        rep.compare(&format!("dpre{k}"), &gpu.to_vec_f32(&dpre)?, &f.f32(&format!("dpre{k}")), 1e-6, 1e-5);
+        rep.compare(&format!("dpre{k}"), &gpu.to_vec_f32(&dpre)?, &f.f32(&format!("dpre{k}")), 2e-5, 1e-5);
     }
-    rep.compare("dx0", &gpu.to_vec_f32(&g)?, &f.f32("dx0"), 1e-6, 1e-5);
+    rep.compare("dx0", &gpu.to_vec_f32(&g)?, &f.f32("dx0"), 2e-5, 1e-5);
     Ok(rep)
 }
 

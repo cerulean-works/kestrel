@@ -290,6 +290,8 @@ pub struct IdGroups {
 impl IdGroups {
     /// Groups `ids` (flat, any shape) whose valid range is `0..rows`.
     pub fn new(ids: &[i32], rows: usize, chunk: usize) -> IdGroups {
+        // Sorting (id, p) keys: pdqsort measured as fast as an 11-bit LSD radix sort here
+        // (~3-6 ms for 196k ids on one core; the batch loader can overlap it).
         let mut keys: Vec<u64> = ids
             .iter()
             .enumerate()
@@ -376,6 +378,8 @@ pub enum GradTarget<'a> {
 }
 
 const WARPS: usize = 8;
+/// Warps of the hot-id combine block (`NG_HOT_WARPS`).
+const HOT_WARPS: usize = 16;
 
 /// Deterministic `dtable[id] += scale · Σ dout rows of id`: the gradient of [`gather`].
 /// `dout` is `[T, L·W]` (concat) or `[T, W]` (sum), F32 or BF16.
@@ -446,8 +450,8 @@ pub fn backward(gpu: &Gpu, groups: &DeviceGroups, dout: &Tensor, lookups: usize,
     let f = gpu.function(&MODULE, "ngram_bwd_hot")?;
     gpu.launch(
         &f,
-        (blocks(groups.n_hot), 1, 1),
-        (threads, 1, 1),
+        (groups.n_hot as u32, 1, 1),
+        ((32 * HOT_WARPS) as u32, 1, 1),
         0,
         &Args::new()
             .ptr(&groups.hot)
@@ -862,6 +866,20 @@ mod tests {
     }
 
     #[test]
+    fn grouping_matches_definition() {
+        for (n, rows) in [(5000usize, 3usize), (20000, 70_000), (30000, 24_003_916), (0, 10), (7, 1)] {
+            let ids: Vec<i32> = rand_vec(n, n as u64 + 1, 1.0).iter().map(|&x| (((x + 1.0) * 0.5 * rows as f32) as i32).min(rows as i32 - 1) - (n % 3 == 0) as i32).collect();
+            let g = IdGroups::new(&ids, rows, 8);
+            let mut want: Vec<i32> = (0..n as i32).filter(|&p| (0..rows as i32).contains(&ids[p as usize])).collect();
+            want.sort_by_key(|&p| (ids[p as usize], p));
+            assert_eq!(g.order, want, "n={n} rows={rows}");
+            let mut u: Vec<i32> = want.iter().map(|&p| ids[p as usize]).collect();
+            u.dedup();
+            assert_eq!(g.uniq, u);
+        }
+    }
+
+    #[test]
     fn groups_sorted_and_chunked() {
         let ids: Vec<i32> = (0..1000).map(|i| if i % 3 == 0 { 5 } else { (i * 7919) % 97 - 1 }).collect();
         let g = IdGroups::new(&ids, 90, 16);
@@ -888,5 +906,27 @@ mod tests {
         assert_eq!(&c[..3], &[10, -9, -9]);
         assert_eq!(&c[3..9], &[11, -9, -9, 12, 11, -9]);
         assert_eq!(&c[21..24], &[17, 16, 15]);
+    }
+}
+
+#[cfg(test)]
+mod timing {
+    /// `cargo test --release -p kestrel-cuda grouping_time -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn grouping_time() {
+        use super::*;
+        let h = reduced(3, 12, 1_000_003, 0);
+        let pos: Vec<i32> = (0..8192).map(|i| i % 512).collect();
+        for pat in ["corpus", "uniform", "hot"] {
+            let ids = id_pattern(pat, &h, 8192, &pos, 11);
+            let t0 = std::time::Instant::now();
+            let g = IdGroups::new(&ids, h.rows() as usize, DEFAULT_CHUNK);
+            let radix = t0.elapsed();
+            let t0 = std::time::Instant::now();
+            let mut k: Vec<u64> = ids.iter().enumerate().map(|(p, &id)| ((id as u64) << 32) | p as u64).collect();
+            k.sort_unstable();
+            println!("{pat}: radix grouping {:?}, sort_unstable alone {:?}, uniq {}", radix, t0.elapsed(), g.uniq.len());
+        }
     }
 }
