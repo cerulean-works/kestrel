@@ -327,6 +327,15 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
         cp_async_commit();
     };
     for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x) Ss[e] = 0.0f;
+    // U rows of this thread for the next W phase, loaded one phase ahead (registers).
+    float2 ureg[4];
+    auto prefetch_u = [&](int n) {
+        const i64 cidx = (i64)bh * NC + n;
+#pragma unroll
+        for (int r = 0; r < 4; ++r)
+            ureg[r] = *reinterpret_cast<const float2*>(U + cidx * GDN_C * GDN_D + (ty * 4 + r) * GDN_D + c0 + j0);
+    };
+    prefetch_u(0);
     issue(0);
     issue(1);
     for (int t = 0; t < total; ++t) {
@@ -350,7 +359,7 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
 #pragma unroll
             for (int r = 0; r < 4; ++r) {
                 const int i = ty * 4 + r;
-                const float2 u = *reinterpret_cast<const float2*>(U + cidx * GDN_C * GDN_D + i * GDN_D + c0 + j0);
+                const float2 u = ureg[r];
                 const float2 v = make_float2(u.x - acc[r][0], u.y - acc[r][1]);
                 *reinterpret_cast<float2*>(Vs + i * GDN_BV + j0) = v;
                 if (Vn_out) *reinterpret_cast<float2*>(Vn_out + cidx * GDN_C * GDN_D + i * GDN_D + c0 + j0) = v;
@@ -389,6 +398,7 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
         }
         __syncthreads();
         issue(t + 2);
+        if (kind == kinds - 1 && n + 1 < NC) prefetch_u(n + 1);
     }
     cp_async_wait0();
     if (fin) {
@@ -450,6 +460,21 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
         cp_async_commit();
     };
     for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x) Ss[e] = 0.0f;
+    // State tile S_n and the P^T dO rows of this thread for the next K phase, loaded one phase ahead.
+    float sreg[GDN_D * GDN_BV / 256];
+    float2 preg[4];
+    auto prefetch = [&](int n) {
+        const i64 cidx = (i64)bh * NC + n;
+#pragma unroll
+        for (int q = 0; q < GDN_D * GDN_BV / 256; ++q) {
+            const int e = tid + 256 * q;
+            sreg[q] = states[cidx * GDN_D * GDN_D + (e >> 5) * GDN_D + c0 + (e & 31)];
+        }
+#pragma unroll
+        for (int r = 0; r < 4; ++r)
+            preg[r] = *reinterpret_cast<const float2*>(dVn + cidx * GDN_C * GDN_D + (ty * 4 + r) * GDN_D + c0 + j0);
+    };
+    prefetch(NC - 1);
     issue(0);
     issue(1);
     float s1[8][2];
@@ -466,8 +491,8 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
         __syncthreads();
         if (kind == 0) {
             float da = 0.0f;
-            for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x)
-                da = fmaf(Ss[e], states[cidx * GDN_D * GDN_D + (e >> 5) * GDN_D + c0 + (e & 31)], da);
+#pragma unroll
+            for (int q = 0; q < GDN_D * GDN_BV / 256; ++q) da = fmaf(Ss[tid + 256 * q], sreg[q], da);
             da = block_sum(da, red);
             if (tid == 0) da_part[cidx * GDN_NVT + vt] = da;
             // dVn = P^T dO + ks (K dS')
@@ -478,7 +503,7 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
             for (int r = 0; r < 4; ++r) {
                 const int i = ty * 4 + r;
                 float2* g = reinterpret_cast<float2*>(dVn + cidx * GDN_C * GDN_D + i * GDN_D + c0 + j0);
-                const float2 p = *g;
+                const float2 p = preg[r];
                 const float2 v = make_float2(fmaf(ks[i], acc2[r][0], p.x), fmaf(ks[i], acc2[r][1], p.y));
                 *reinterpret_cast<float2*>(Vs + i * GDN_BV + j0) = v;
                 *g = v;
@@ -503,6 +528,7 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
         }
         __syncthreads();
         issue(t + 2);
+        if (kind == 2 && n > 0) prefetch(n - 1);
     }
     cp_async_wait0();
 }
