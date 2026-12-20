@@ -43,24 +43,49 @@ __device__ __forceinline__ void st(T* p, const float* f) {
     *reinterpret_cast<Pack<T, V>*>(p) = a;
 }
 
+// N table entries (cos or sin) starting at j0; float4 loads when the row and j0 allow
+// (every host configuration: pairs % 4 == 0).
+template <int N>
+__device__ __forceinline__ void ld_tab(const float* __restrict__ p, float* f) {
+    if (N % 4 == 0 && (reinterpret_cast<unsigned long long>(p) & 15) == 0) {
+#pragma unroll
+        for (int i = 0; i < N; i += 4) {
+            const float4 v = *reinterpret_cast<const float4*>(p + i);
+            f[i] = v.x, f[i + 1] = v.y, f[i + 2] = v.z, f[i + 3] = v.w;
+        }
+    } else {
+#pragma unroll
+        for (int i = 0; i < N; i++) f[i] = p[i];
+    }
+}
+
 struct Strides {
     i64 b, s, h;  // elements between batches, sequence positions, heads
 };
 
-// One item of one head. x, y: element 0 of this (b, s, h) head vector.
+// One tensor's share of a token: H heads of R rotation items then P pass-through chunks.
+// Pass-through chunk c' maps to element chunk c by skipping the rotated chunk ranges
+// [a0, a0 + nr) and, for rotate_half, [a1, a1 + nr) (a1 >= a0 + nr): c = c';
+// c += nr if c >= a0; then c += nr if c >= a1.
+struct Seg {
+    Strides xs, ys;
+    int H, R, P, a0, a1, nr;
+};
+
 template <typename T, int V>
-__device__ __forceinline__ void rope_item(const T* x, T* y, int k, int R, int kind, int off,
-                                          int h2, int pairs, const float* __restrict__ cs,
-                                          const float* __restrict__ sn, float sg) {
-    if (k < R) {
+__device__ __forceinline__ void rope_item(const T* x, T* y, int k, const Seg& g, int kind, int off, int h2,
+                                          const float* __restrict__ cs, const float* __restrict__ sn, float sg) {
+    if (k < g.R) {
         if (kind == 0) {
             const int e = off + k * V, j0 = k * V;
-            float a[V], b[V], ya[V], yb[V];
+            float a[V], b[V], ya[V], yb[V], cv[V], sv[V];
             ld<T, V>(x + e, a);
             ld<T, V>(x + e + h2, b);
+            ld_tab<V>(cs + j0, cv);
+            ld_tab<V>(sn + j0, sv);
 #pragma unroll
             for (int i = 0; i < V; i++) {
-                const float c = cs[j0 + i], s = sg * sn[j0 + i];
+                const float c = cv[i], s = sg * sv[i];
                 ya[i] = __fsub_rn(__fmul_rn(a[i], c), __fmul_rn(b[i], s));
                 yb[i] = __fadd_rn(__fmul_rn(b[i], c), __fmul_rn(a[i], s));
             }
@@ -68,104 +93,107 @@ __device__ __forceinline__ void rope_item(const T* x, T* y, int k, int R, int ki
             st<T, V>(y + e + h2, yb);
         } else {
             const int e = off + k * V, j0 = (k * V) >> 1;
-            float a[V], o[V];
+            float a[V], o[V], cv[V / 2 > 0 ? V / 2 : 1], sv[V / 2 > 0 ? V / 2 : 1];
             ld<T, V>(x + e, a);
+            ld_tab<V / 2>(cs + j0, cv);
+            ld_tab<V / 2>(sn + j0, sv);
 #pragma unroll
             for (int i = 0; i < V / 2; i++) {
-                const float c = cs[j0 + i], s = sg * sn[j0 + i];
+                const float c = cv[i], s = sg * sv[i];
                 o[2 * i] = __fsub_rn(__fmul_rn(a[2 * i], c), __fmul_rn(a[2 * i + 1], s));
                 o[2 * i + 1] = __fadd_rn(__fmul_rn(a[2 * i + 1], c), __fmul_rn(a[2 * i], s));
             }
             st<T, V>(y + e, o);
         }
     } else {
-        const int e = (k - R) * V, q = e - off;
-        const bool rotated = kind == 0 ? ((q >= 0 && q < pairs) || (q >= h2 && q < h2 + pairs))
-                                       : (q >= 0 && q < 2 * pairs);
-        if (!rotated) *reinterpret_cast<Pack<T, V>*>(y + e) = *reinterpret_cast<const Pack<T, V>*>(x + e);
+        int c = k - g.R;
+        if (c >= g.a0) c += g.nr;
+        if (c >= g.a1) c += g.nr;
+        const int e = c * V;
+        *reinterpret_cast<Pack<T, V>*>(y + e) = *reinterpret_cast<const Pack<T, V>*>(x + e);
     }
 }
 
-// Items [0, n) of one tensor of `tokens` = B*S tokens, H heads: R rotation items then
-// P pass-through chunks per head.
+// Item i (< H * (R + P)) of token t = b*S + s of one tensor.
 template <typename T, int V>
-__device__ __forceinline__ void rope_seg(i64 idx, const T* x, T* y, Strides xs, Strides ys,
-                                         const float* __restrict__ cos_t, const float* __restrict__ sin_t,
-                                         const int* __restrict__ pos, int S, int H, int R, int P, int kind, int off,
-                                         int h2, int pairs, float sg) {
-    const int per_head = R + P;
-    const i64 per_tok = (i64)H * per_head;
-    const i64 t = idx / per_tok;
-    const int r = (int)(idx - t * per_tok);
-    const int h = r / per_head, k = r - h * per_head;
-    const i64 b = t / S, s = t - b * S;
-    const T* xp = x + b * xs.b + s * xs.s + h * xs.h;
-    T* yp = y + b * ys.b + s * ys.s + h * ys.h;
-    const float* cs = cos_t;
-    const float* sn = sin_t;
-    if (k < R) {
-        const i64 p = pos[t];
-        cs += p * pairs;
-        sn += p * pairs;
-    }
-    rope_item<T, V>(xp, yp, k, R, kind, off, h2, pairs, cs, sn, sg);
+__device__ __forceinline__ void rope_tok(int i, i64 b, i64 s, const T* x, T* y, const Seg& g, int kind, int off,
+                                         int h2, const float* cs, const float* sn, float sg) {
+    const int per_head = g.R + g.P;
+    const int h = i / per_head, k = i - h * per_head;
+    rope_item<T, V>(x + b * g.xs.b + s * g.xs.s + h * g.xs.h, y + b * g.ys.b + s * g.ys.s + h * g.ys.h, k, g, kind,
+                    off, h2, cs, sn, sg);
 }
 
-__device__ __forceinline__ int rot_items(int kind, int pairs, int V) { return kind == 0 ? pairs / V : 2 * pairs / V; }
-
-// One tensor with arbitrary (batch, position, head) strides; in place when x == y
-// (then copy_pass must be 0).
+// Grid: blockDim (X, Y); thread (x, y) of block bx handles items x, x+X, ... of token
+// t = bx*Y + y (and t + gridDim.x*Y, ...). Integer division only by the per-head item count.
 template <typename T, int V>
 __device__ __forceinline__ void rope_strided_impl(const T* x, T* y, const float* cos_t, const float* sin_t,
-                                                  const int* pos, int B, int S, int H, int Dh, i64 xb, i64 xs, i64 xh,
-                                                  i64 yb, i64 ys, i64 yh, int kind, int off, int h2, int pairs,
-                                                  int copy_pass, float sg) {
-    const int R = rot_items(kind, pairs, V), P = copy_pass ? Dh / V : 0;
-    const i64 n = (i64)B * S * H * (R + P);
-    for (i64 idx = (i64)blockIdx.x * blockDim.x + threadIdx.x; idx < n; idx += (i64)gridDim.x * blockDim.x)
-        rope_seg<T, V>(idx, x, y, Strides{xb, xs, xh}, Strides{yb, ys, yh}, cos_t, sin_t, pos, S, H, R, P, kind, off,
-                       h2, pairs, sg);
+                                                  const int* pos, int B, int S, Seg g, int kind, int off, int h2,
+                                                  int pairs, float sg) {
+    const i64 T_ = (i64)B * S;
+    const int n = g.H * (g.R + g.P);
+    for (i64 t = (i64)blockIdx.x * blockDim.y + threadIdx.y; t < T_; t += (i64)gridDim.x * blockDim.y) {
+        const i64 b = t / S, s = t - b * S;
+        const i64 p = pairs ? pos[t] : 0;
+        const float* cs = cos_t + p * pairs;
+        const float* sn = sin_t + p * pairs;
+        for (int i = threadIdx.x; i < n; i += blockDim.x) rope_tok<T, V>(i, b, s, x, y, g, kind, off, h2, cs, sn, sg);
+    }
 }
 
-// q, k rotated and v re-laid out in one launch. bwd == 0: [B*S, H*Dh] -> [B, H, S, Dh],
-// rotation +sin; bwd == 1: [B, H, S, Dh] -> [B*S, H*Dh], rotation -sin (transposed).
+// q, k rotated and v re-laid out in one launch: per token, q items then k then v (v has no
+// rotation items). bwd == 0: [B*S, H*Dh] -> [B, H, S, Dh], +sin; bwd == 1: the reverse
+// layouts, -sin (transposed rotation).
 template <typename T, int V>
 __device__ __forceinline__ void rope_qkv_impl(const T* q, const T* k, const T* v, const float* cos_t,
                                               const float* sin_t, const int* pos, T* Q, T* K, T* Vo, int B, int S,
-                                              int Hq, int Hkv, int Dh, int kind, int off, int h2, int pairs, int bwd) {
-    const int R = rot_items(kind, pairs, V), P = Dh / V;
-    const i64 T_ = (i64)B * S;
-    const i64 nq = T_ * Hq * (R + P), nk = T_ * Hkv * (R + P), nv = T_ * Hkv * P;
+                                              int Hq, int Hkv, int Dh, int kind, int off, int h2, int pairs,
+                                              int bwd) {
+    const int R = kind == 0 ? pairs / V : 2 * pairs / V;
+    const int nrot = kind == 0 ? 2 * R : R;  // rotated element chunks per head
+    const int a0 = off / V, a1 = kind == 0 ? (off + h2) / V : 1 << 30;
     const Strides fq{(i64)S * Hq * Dh, (i64)Hq * Dh, Dh}, sq{(i64)Hq * S * Dh, Dh, (i64)S * Dh};
     const Strides fk{(i64)S * Hkv * Dh, (i64)Hkv * Dh, Dh}, sk{(i64)Hkv * S * Dh, Dh, (i64)S * Dh};
+    const int P = Dh / V - nrot;
+    const Seg gq{bwd ? sq : fq, bwd ? fq : sq, Hq, R, P, pairs ? a0 : 1 << 30, a1, R};
+    const Seg gk{bwd ? sk : fk, bwd ? fk : sk, Hkv, R, P, pairs ? a0 : 1 << 30, a1, R};
+    const Seg gv{bwd ? sk : fk, bwd ? fk : sk, Hkv, 0, Dh / V, 1 << 30, 1 << 30, 0};
     const float sg = bwd ? -1.0f : 1.0f;
-    for (i64 idx = (i64)blockIdx.x * blockDim.x + threadIdx.x; idx < nq + nk + nv;
-         idx += (i64)gridDim.x * blockDim.x) {
-        if (idx < nq) {
-            rope_seg<T, V>(idx, q, Q, bwd ? sq : fq, bwd ? fq : sq, cos_t, sin_t, pos, S, Hq, R, P, kind, off, h2,
-                           pairs, sg);
-        } else if (idx < nq + nk) {
-            rope_seg<T, V>(idx - nq, k, K, bwd ? sk : fk, bwd ? fk : sk, cos_t, sin_t, pos, S, Hkv, R, P, kind, off,
-                           h2, pairs, sg);
-        } else {
-            rope_seg<T, V>(idx - nq - nk, v, Vo, bwd ? sk : fk, bwd ? fk : sk, cos_t, sin_t, pos, S, Hkv, 0, P, kind,
-                           off, h2, 0, sg);
+    const int nq = Hq * (R + P), nk = Hkv * (R + P), nv = Hkv * (Dh / V);
+    const i64 T_ = (i64)B * S;
+    for (i64 t = (i64)blockIdx.x * blockDim.y + threadIdx.y; t < T_; t += (i64)gridDim.x * blockDim.y) {
+        const i64 b = t / S, s = t - b * S;
+        const i64 p = pairs ? pos[t] : 0;
+        const float* cs = cos_t + p * pairs;
+        const float* sn = sin_t + p * pairs;
+        for (int i = threadIdx.x; i < nq + nk + nv; i += blockDim.x) {
+            if (i < nq)
+                rope_tok<T, V>(i, b, s, q, Q, gq, kind, off, h2, cs, sn, sg);
+            else if (i < nq + nk)
+                rope_tok<T, V>(i - nq, b, s, k, K, gk, kind, off, h2, cs, sn, sg);
+            else
+                rope_tok<T, V>(i - nq - nk, b, s, v, Vo, gv, kind, off, h2, cs, sn, sg);
         }
     }
 }
 
-#define ROPE_GEN(SUF, T, V)                                                                                         \
-    extern "C" __global__ void rope_strided_##SUF##_v##V(                                                          \
-        const T* x, T* y, const float* c, const float* s, const int* pos, int B, int S, int H, int Dh, i64 xb,     \
-        i64 xs, i64 xh, i64 yb, i64 ys, i64 yh, int kind, int off, int h2, int pairs, int copy_pass, float sg) {   \
-        rope_strided_impl<T, V>(x, y, c, s, pos, B, S, H, Dh, xb, xs, xh, yb, ys, yh, kind, off, h2, pairs,        \
-                                copy_pass, sg);                                                                    \
-    }                                                                                                              \
-    extern "C" __global__ void rope_qkv_gen_##SUF##_v##V(const T* q, const T* k, const T* v, const float* c,       \
-                                                         const float* s, const int* pos, T* Q, T* K, T* Vo, int B, \
-                                                         int S, int Hq, int Hkv, int Dh, int kind, int off, int h2, \
-                                                         int pairs, int bwd) {                                     \
-        rope_qkv_impl<T, V>(q, k, v, c, s, pos, Q, K, Vo, B, S, Hq, Hkv, Dh, kind, off, h2, pairs, bwd);          \
+#define ROPE_GEN(SUF, T, V)                                                                                          \
+    extern "C" __global__ void rope_strided_##SUF##_v##V(const T* x, T* y, const float* c, const float* s,          \
+                                                         const int* pos, int B, int S, int H, int Dh, i64 xb, i64 xs, \
+                                                         i64 xh, i64 yb, i64 ys, i64 yh, int kind, int off, int h2,   \
+                                                         int pairs, int copy_pass, float sg) {                        \
+        const int R = kind == 0 ? pairs / V : 2 * pairs / V;                                                         \
+        const int nrot = kind == 0 ? 2 * R : R;                                                                      \
+        const int P = copy_pass ? Dh / V - nrot : 0;                                                                 \
+        const int a0 = pairs ? off / V : 1 << 30, a1 = kind == 0 && pairs ? (off + h2) / V : 1 << 30;                \
+        const Seg g{Strides{xb, xs, xh}, Strides{yb, ys, yh}, H, R, P, a0, a1, R};                                   \
+        rope_strided_impl<T, V>(x, y, c, s, pos, B, S, g, kind, off, h2, pairs, sg);                                 \
+    }                                                                                                                \
+    extern "C" __global__ void rope_qkv_gen_##SUF##_v##V(const T* q, const T* k, const T* v, const float* c,        \
+                                                         const float* s, const int* pos, T* Q, T* K, T* Vo, int B,  \
+                                                         int S, int Hq, int Hkv, int Dh, int kind, int off, int h2,  \
+                                                         int pairs, int bwd) {                                      \
+        rope_qkv_impl<T, V>(q, k, v, c, s, pos, Q, K, Vo, B, S, Hq, Hkv, Dh, kind, off, h2, pairs, bwd);           \
     }
 ROPE_GEN(f32, float, 1)
 ROPE_GEN(f32, float, 2)

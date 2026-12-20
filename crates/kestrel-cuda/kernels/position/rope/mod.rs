@@ -381,8 +381,13 @@ impl Rope {
 
 const THREADS: u32 = 256;
 
-fn grid(n: usize) -> u32 {
-    n.div_ceil(THREADS as usize).clamp(1, 1 << 20) as u32
+/// Launch shape for `tokens` tokens of `items` work items each: blocks of (X, Y) threads,
+/// X threads on one token's items, Y tokens per block (X*Y <= 256).
+fn launch_dims(tokens: usize, items: usize) -> ((u32, u32, u32), (u32, u32, u32)) {
+    let x = items.clamp(1, THREADS as usize);
+    let y = (THREADS as usize / x).max(1);
+    let blocks = tokens.div_ceil(y).clamp(1, 1 << 24);
+    ((blocks as u32, 1, 1), (x as u32, y as u32, 1))
 }
 
 fn gen_name(qkv: bool, dt: DType, v: usize) -> &'static str {
@@ -412,6 +417,11 @@ fn rot_items(l: &RopeLayout, v: usize) -> usize {
     }
 }
 
+/// Pass-through chunks of `v` elements per head (chunks not holding a rotated dim).
+fn pass_chunks(l: &RopeLayout, dh: usize, v: usize) -> usize {
+    dh / v - 2 * l.pairs / v
+}
+
 /// Alignment of a device address, in elements of `dt` (capped at 16 bytes).
 fn align_elems(ptr: u64, dt: DType) -> usize {
     let a = if ptr == 0 { 16 } else { ptr.isolate_lowest_one().min(16) as usize };
@@ -434,14 +444,14 @@ fn run_qkv(gpu: &Gpu, bwd: bool, g: Heads, rope: &Rope, pos: &Tensor, ins: [&Ten
     let aligns: Vec<usize> = ins.iter().chain(outs.iter()).map(|t| align_elems(t.ptr(), dt)).collect();
     let v = l.vec_width(g.dh, dt, &aligns);
     let r = rot_items(l, v);
-    let p = g.dh / v;
-    let n = g.b * g.s * ((g.hq + g.hkv) * (r + p) + g.hkv * p);
+    let items = (g.hq + g.hkv) * (r + pass_chunks(l, g.dh, v)) + g.hkv * (g.dh / v);
+    let (grid, block) = launch_dims(g.b * g.s, items);
     let f = gpu.function(&GENERAL, gen_name(true, dt, v))?;
     let (c, s) = rope.ptrs();
     gpu.launch(
         &f,
-        (grid(n), 1, 1),
-        (THREADS, 1, 1),
+        grid,
+        block,
         0,
         &Args::new()
             .ptr(ins[0])
@@ -559,14 +569,14 @@ fn run_strided(gpu: &Gpu, g: Geom, rope: &Rope, pos: &Tensor, x: &Tensor, xv: He
     let mults = [xv.b, xv.s, xv.h, yv.b, yv.s, yv.h, align_elems(xp, dt), align_elems(yp, dt)];
     let v = l.vec_width(g.dh, dt, &mults);
     let r = rot_items(l, v);
-    let p = if copy_pass { g.dh / v } else { 0 };
-    let n = g.b * g.s * g.heads * (r + p);
+    let p = if copy_pass { pass_chunks(l, g.dh, v) } else { 0 };
+    let (grid, block) = launch_dims(g.b * g.s, g.heads * (r + p));
     let f = gpu.function(&GENERAL, gen_name(false, dt, v))?;
     let (c, s) = rope.ptrs();
     gpu.launch(
         &f,
-        (grid(n), 1, 1),
-        (THREADS, 1, 1),
+        grid,
+        block,
         0,
         &Args::new()
             .raw_ptr(xp)

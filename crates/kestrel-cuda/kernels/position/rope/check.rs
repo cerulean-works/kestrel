@@ -656,16 +656,20 @@ mod tests {
                 }
             }
         } else {
-            let e = (k - r) * v;
-            let q = e as isize - off as isize;
-            let rotated = if l.pairing == Pairing::Half {
-                (q >= 0 && (q as usize) < pairs) || (q >= h2 as isize && (q as usize) < h2 + pairs)
-            } else {
-                q >= 0 && (q as usize) < 2 * pairs
-            };
-            if !rotated {
-                y[yo + e..yo + e + v].copy_from_slice(&x[xo + e..xo + e + v]);
+            // Pass-through chunk: skip the rotated chunk ranges, as rope_item does.
+            let big = 1usize << 30;
+            let a0 = if pairs > 0 { off / v } else { big };
+            let a1 = if pairs > 0 && l.pairing == Pairing::Half { (off + h2) / v } else { big };
+            let mut cc = k - r;
+            if cc >= a0 {
+                cc += r;
             }
+            if cc >= a1 {
+                cc += r;
+            }
+            let e = cc * v;
+            assert!(y[yo + e..yo + e + v].iter().all(|f| f.is_nan()), "chunk written twice");
+            y[yo + e..yo + e + v].copy_from_slice(&x[xo + e..xo + e + v]);
         }
     }
 
@@ -687,9 +691,10 @@ mod tests {
                 let fq = [s * h.hq * h.dh, h.hq * h.dh, h.dh];
                 let sq = [h.hq * s * h.dh, h.dh, s * h.dh];
                 let mut y = vec![f32::NAN; x.len()];
-                let n = t * h.hq * (r + h.dh / v);
+                let pc = pass_chunks(&l, h.dh, v);
+                let n = t * h.hq * (r + pc);
                 for idx in 0..n {
-                    emu_seg(idx, &x, &mut y, fq, sq, &c, &sn, &pos, s, h.hq, r, h.dh / v, &l, v, 1.0);
+                    emu_seg(idx, &x, &mut y, fq, sq, &c, &sn, &pos, s, h.hq, r, pc, &l, v, 1.0);
                 }
                 let mut want = vec![0f32; x.len()];
                 for ti in 0..t {
@@ -703,7 +708,7 @@ mod tests {
                 assert_eq!(bit_mismatches(&y, &want), 0, "{} {dt} forward", h.name);
                 let mut back = vec![f32::NAN; x.len()];
                 for idx in 0..n {
-                    emu_seg(idx, &y, &mut back, sq, fq, &c, &sn, &pos, s, h.hq, r, h.dh / v, &l, v, -1.0);
+                    emu_seg(idx, &y, &mut back, sq, fq, &c, &sn, &pos, s, h.hq, r, pc, &l, v, -1.0);
                 }
                 for (a, bb) in back.iter().zip(&x) {
                     assert!((a - bb).abs() <= 1e-5, "{} {dt} backward", h.name);
