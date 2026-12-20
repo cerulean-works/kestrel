@@ -1,0 +1,55 @@
+# Qwen3.5-2B representative config for the 50-update HF parity (Optimization Loop / 驗收方法):
+# layers 0-3 of the real model (3 Gated DeltaNet + 1 gated full-attention GQA), real widths,
+# full vocabulary with the tied head, 4 rows x 2048 tokens of packed documents (geometric
+# lengths, mean 512) with state reset, attention masking and labels per document.
+# HF: Qwen/Qwen3.5-2B text_config @ 15852e8c16360a2fea060d615a32b45270f8a8fc.
+model: qwen35
+experiment: 01-qwen35
+
+model_config:
+  vocab: 248320
+  hidden: 2048
+  layers: 4                       # layer_types: linear x3, full (full_attention_interval 4)
+  full_attention_interval: 4
+  heads: 8
+  kv_heads: 2
+  head_dim: 256
+  ffn: 6144
+  linear_num_key_heads: 16
+  linear_num_value_heads: 16
+  linear_key_head_dim: 128
+  linear_value_head_dim: 128
+  linear_conv_kernel_dim: 4
+  eps: 1.0e-6
+  rope_theta: 10000000.0
+  partial_rotary_factor: 0.25
+  init_std: 0.02
+  tie_word_embeddings: true
+  head_loss: fused
+  deterministic_embedding: true
+
+train:
+  precision: bf16
+  seed: 0
+  batch_size: 4
+  seq_len: 2048
+  steps: 50
+  total_steps: 1000
+  warmup_steps: 10
+  schedule: cosine
+  lr: 3.0e-4
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  log_every: 10
+  timing_warmup: 5
+
+data:
+  kind: synthetic
+  seed: 1234
+  eos: 248044                     # Qwen3.5 eos_token_id
+  mean_doc: 512
+  doc_masking: true
+  label_boundary: document

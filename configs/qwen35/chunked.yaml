@@ -1,0 +1,3 @@
+# Head + loss candidate: chunked instead of fused.
+model_config:
+  head_loss: chunked

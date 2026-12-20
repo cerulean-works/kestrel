@@ -9,9 +9,16 @@ use crate::rng::Rng;
 /// How a parameter starts.
 #[derive(Clone, Copy, Debug)]
 pub enum Init {
-    Normal { std: f64 },
+    Normal {
+        std: f64,
+    },
     Ones,
     Zeros,
+    /// `ln(u)`, `u ~ U(lo, hi)` (Qwen3.5 / Qwen4 GDN `A_log`).
+    LogUniform {
+        lo: f64,
+        hi: f64,
+    },
 }
 
 pub struct Param {
@@ -148,6 +155,12 @@ impl ParamStore {
                 Init::Normal { std } => {
                     let mut rng = Rng::derive(seed, i as u64);
                     (0..n).map(|_| (rng.normal() * std) as f32).collect()
+                }
+                Init::LogUniform { lo, hi } => {
+                    let mut rng = Rng::derive(seed, i as u64);
+                    (0..n)
+                        .map(|_| (lo + (hi - lo) * rng.uniform()).ln() as f32)
+                        .collect()
                 }
             };
             gpu.write_f32(&p.master, &data)?;

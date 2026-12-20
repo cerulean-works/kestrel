@@ -1,0 +1,9 @@
+# Formal (MFU) configuration: the whole Qwen3.5-2B text model, 24 layers
+# (6 x [GDN, GDN, GDN, full]), one H200, 4 x 2048 packed documents per step.
+extends: base.yaml
+model_config:
+  layers: 24
+train:
+  steps: 30
+  log_every: 5
+  timing_warmup: 10
