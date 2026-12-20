@@ -137,3 +137,131 @@ pub fn rand_vec(n: usize, seed: u64, scale: f32) -> Vec<f32> {
         })
         .collect()
 }
+
+/// Packed documents for checks and benchmarks (C154, shared by every op that must not
+/// cross a document boundary: attention, short convolution, recurrent state, n-gram ids,
+/// labels). The layout matches `kestrel_engine::data::HostBatch`: within a row of `s`
+/// tokens, `positions` restart at 0 per document and `doc_start[t]` is the row-local index
+/// of the first token of `t`'s document.
+pub mod packed {
+    /// `inputs.packed.document_lengths` of the Pretraining-Shape-Matrix YAML: boundary and
+    /// tail-block stress lengths summing to `T = 8192`.
+    pub const YAML_DOC_LENGTHS: [usize; 21] = [
+        1, 2, 3, 4, 5, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513, 1026, 168, 2051,
+        2052,
+    ];
+
+    /// Per-token document metadata of `b` rows of `s` tokens.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct DocLayout {
+        pub b: usize,
+        pub s: usize,
+        /// Document lengths in order, row by row (a document never spans two rows).
+        pub lengths: Vec<usize>,
+        /// Position of each token within its document, `[b*s]`.
+        pub positions: Vec<i32>,
+        /// Row-local index of the first token of each token's document, `[b*s]`.
+        pub doc_start: Vec<i32>,
+        /// Global token offsets of document starts plus the total, `[docs+1]`
+        /// (flash-attention `cu_seqlens`).
+        pub cu_seqlens: Vec<i32>,
+        /// Document index of each token, `[b*s]`.
+        pub doc_id: Vec<i32>,
+    }
+
+    impl DocLayout {
+        /// One row holding all `lengths` back to back (`s = sum(lengths)`).
+        pub fn single_row(lengths: &[usize]) -> DocLayout {
+            Self::rows(lengths, lengths.iter().sum())
+        }
+
+        /// Fills rows of `s` tokens with `lengths` in order; a document that does not fit
+        /// in the rest of a row is cut there and continues as a new document in the next
+        /// row (as the trainer's batches do). Rows must be exactly filled by the lengths.
+        pub fn rows(lengths: &[usize], s: usize) -> DocLayout {
+            assert!(s > 0 && lengths.iter().all(|&l| l > 0));
+            let total: usize = lengths.iter().sum();
+            assert!(
+                total.is_multiple_of(s),
+                "lengths sum {total} is not a multiple of s={s}"
+            );
+            let mut cut = Vec::new();
+            let mut used = 0usize;
+            for &l in lengths {
+                let mut left = l;
+                while left > 0 {
+                    let take = left.min(s - used);
+                    cut.push(take);
+                    left -= take;
+                    used = (used + take) % s;
+                }
+            }
+            let b = total / s;
+            let (mut positions, mut doc_start, mut doc_id) = (Vec::new(), Vec::new(), Vec::new());
+            let mut cu = vec![0i32];
+            let mut row_pos = 0usize;
+            for (d, &l) in cut.iter().enumerate() {
+                for i in 0..l {
+                    positions.push(i as i32);
+                    doc_start.push(row_pos as i32);
+                    doc_id.push(d as i32);
+                }
+                cu.push(cu.last().unwrap() + l as i32);
+                row_pos = (row_pos + l) % s;
+            }
+            DocLayout {
+                b,
+                s,
+                lengths: cut,
+                positions,
+                doc_start,
+                cu_seqlens: cu,
+                doc_id,
+            }
+        }
+
+        /// Equal documents of length `s` (no packing): `b` rows.
+        pub fn unpacked(b: usize, s: usize) -> DocLayout {
+            Self::rows(&vec![s; b], s)
+        }
+
+        /// `(global start, length)` of each document.
+        pub fn docs(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
+            self.cu_seqlens
+                .windows(2)
+                .map(|w| (w[0] as usize, (w[1] - w[0]) as usize))
+        }
+
+        /// Whether token `t` is the last of its document (its next-token label, if any,
+        /// would cross a boundary).
+        pub fn is_doc_end(&self, t: usize) -> bool {
+            self.cu_seqlens[1..]
+                .binary_search(&((t + 1) as i32))
+                .is_ok()
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn yaml_lengths_fill_8192() {
+            let l = DocLayout::single_row(&YAML_DOC_LENGTHS);
+            assert_eq!((l.b, l.s), (1, 8192));
+            assert_eq!(l.positions[15], 0); // first token of the 63-token document
+            assert_eq!(l.doc_start[15 + 62], 15);
+            assert!(l.is_doc_end(14) && !l.is_doc_end(15));
+            assert_eq!(*l.cu_seqlens.last().unwrap(), 8192);
+        }
+
+        #[test]
+        fn rows_cut_documents_at_row_ends() {
+            let l = DocLayout::rows(&[3, 4, 1], 4);
+            assert_eq!(l.lengths, vec![3, 1, 3, 1]);
+            assert_eq!(l.positions, vec![0, 1, 2, 0, 0, 1, 2, 0]);
+            assert_eq!(l.doc_start, vec![0, 0, 0, 3, 0, 0, 0, 3]);
+            assert_eq!(l.doc_id, vec![0, 0, 0, 1, 2, 2, 2, 3]);
+        }
+    }
+}

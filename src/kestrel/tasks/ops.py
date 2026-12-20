@@ -18,6 +18,11 @@ def add_arguments(p) -> None:
     p.add_argument("--dtype", default="bf16")
     p.add_argument("--iters", type=int, default=50)
     p.add_argument("--no-check", action="store_true")
+    p.add_argument(
+        "--experiment",
+        default="00-framework",
+        help="experiments/<name>/ to record under (00.5 uses 00.5-common)",
+    )
 
 
 def run(args: dict) -> dict:
@@ -42,6 +47,10 @@ def run(args: dict) -> dict:
     )
     out["failed_cases"] = [c for c in checks if not c.get("passed", False)]
     return out
+
+
+def experiment(args: dict) -> str:
+    return args.get("experiment") or "00-framework"
 
 
 def summary(result: dict) -> dict:
