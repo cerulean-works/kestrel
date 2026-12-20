@@ -308,7 +308,17 @@ impl Model for Tiny {
             linear::backward_input(gpu, "v_proj.dx", &dv, ps.w(l.v), &dy1, true)?;
             rmsnorm::backward(gpu, &dy1, &sv.xin, ps.master(l.ln1), &sv.rstd1, &dres, true, ps.grad(l.ln1), true)?;
         }
-        embedding::backward(gpu, &batch.tokens, &dres, 1.0, ps.grad(self.embed))?;
+        // Deterministic (sorted) scatter-add, so whole runs are bitwise reproducible.
+        embedding::backward_sorted(
+            gpu,
+            &batch.tok_uniq,
+            &batch.tok_offsets,
+            &batch.tok_order,
+            batch.n_uniq,
+            &dres,
+            1.0,
+            ps.grad(self.embed),
+        )?;
         Ok(())
     }
 

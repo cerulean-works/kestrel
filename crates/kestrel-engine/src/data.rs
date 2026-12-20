@@ -10,6 +10,7 @@
 use std::fs;
 use std::path::Path;
 
+use kestrel_cuda::ops::embedding::lookup::TokenGroups;
 use kestrel_cuda::{DType, Gpu, Tensor};
 
 use crate::config::{DataConfig, TrainConfig};
@@ -86,20 +87,33 @@ impl HostBatch {
 pub struct DeviceBatch {
     pub b: usize,
     pub s: usize,
+    pub vocab: usize,
     pub tokens: Tensor,
     pub targets: Tensor,
     pub positions: Tensor,
     pub doc_start: Tensor,
     pub doc_lengths: Vec<usize>,
     pub n_targets: usize,
+    /// Token positions grouped by id (`embedding/lookup::TokenGroups`), for the
+    /// deterministic embedding backward: `tok_uniq[..n_uniq]`, `tok_offsets[..n_uniq+1]`,
+    /// `tok_order[..]`.
+    pub tok_uniq: Tensor,
+    pub tok_offsets: Tensor,
+    pub tok_order: Tensor,
+    pub n_uniq: usize,
 }
 
 impl DeviceBatch {
-    pub fn new(gpu: &Gpu, b: usize, s: usize) -> Result<DeviceBatch> {
+    pub fn new(gpu: &Gpu, b: usize, s: usize, vocab: usize) -> Result<DeviceBatch> {
         let n = b * s;
         Ok(DeviceBatch {
             b,
             s,
+            vocab,
+            tok_uniq: gpu.zeros(&[n], DType::I32)?,
+            tok_offsets: gpu.zeros(&[n + 1], DType::I32)?,
+            tok_order: gpu.zeros(&[n], DType::I32)?,
+            n_uniq: 0,
             tokens: gpu.zeros(&[n], DType::I32)?,
             targets: gpu.zeros(&[n], DType::I32)?,
             positions: gpu.zeros(&[n], DType::I32)?,
@@ -116,6 +130,13 @@ impl DeviceBatch {
         gpu.write_i32(&self.doc_start, &h.doc_start)?;
         self.doc_lengths.clone_from(&h.doc_lengths);
         self.n_targets = h.n_targets;
+        let g = TokenGroups::new(&h.tokens, self.vocab);
+        self.n_uniq = g.uniq.len();
+        if self.n_uniq > 0 {
+            gpu.write_i32(&self.tok_uniq.narrow0(0, g.uniq.len()), &g.uniq)?;
+            gpu.write_i32(&self.tok_offsets.narrow0(0, g.offsets.len()), &g.offsets)?;
+            gpu.write_i32(&self.tok_order.narrow0(0, g.order.len()), &g.order)?;
+        }
         Ok(())
     }
     pub fn tokens_total(&self) -> usize {

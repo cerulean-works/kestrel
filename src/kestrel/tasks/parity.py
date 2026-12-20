@@ -63,6 +63,31 @@ def _rust_scalars(run_dir: Path) -> dict:
     }
 
 
+def _bitwise(a: Path, b: Path) -> dict:
+    import numpy as np
+
+    from kestrel import tensors
+
+    ta, tb = tensors.load(a), tensors.load(b)
+    same, diff = [], {}
+    for k in ta:
+        if np.array_equal(ta[k].view(np.uint32), tb[k].view(np.uint32)):
+            same.append(k)
+        else:
+            d = np.abs(ta[k].astype(np.float64) - tb[k].astype(np.float64))
+            n = float(np.linalg.norm(ta[k].astype(np.float64)))
+            diff[k] = {
+                "max_abs": float(d.max()),
+                "rel": float(np.linalg.norm(d)) / n if n else None,
+            }
+    return {
+        "identical": len(same),
+        "total": len(ta),
+        "different": diff,
+        "ok": all(k.endswith("embed_tokens.weight") for k in diff),
+    }
+
+
 def run(args: dict) -> dict:
     from kestrel import parity
     from kestrel.hf_trainer import run_hf
@@ -185,7 +210,15 @@ def run(args: dict) -> dict:
     results["calibration:hf_bf16_eager"] = parity.compare(
         init, ref_dir, tol_dir, work / "hf_bf16_eager", ref_sc, tol_sc, hf["hf_bf16_eager"]
     )
-    # Rust W0 loss vs HF FP32 step-1 loss (same weights, same batch).
+    # Fused vs unfused kernels in the training path: step-1 gradients must agree
+    # bitwise (the embedding gradient uses atomics, so only its sum order differs).
+    out["fusion_grad1"] = {}
+    for name, d in cands.items():
+        if name == "rust_bf16":
+            continue
+        out["fusion_grad1"][name] = _bitwise(
+            cands["rust_bf16"] / "dump" / "grad1", d / "dump" / "grad1"
+        )
     out["results"] = results
     cand_ok = all(results[n]["ok"] for n in cands)
     controls_caught = all(not results[f"control:{k}"]["ok"] for k in controls)
@@ -237,7 +270,16 @@ def summary(result: dict) -> dict:
         }
         for k, v in r.get("hf", {}).items()
     }
-    return {"ok": r.get("ok"), "verdict": r.get("verdict"), "results": rows, "hf": hf}
+    return {
+        "ok": r.get("ok"),
+        "verdict": r.get("verdict"),
+        "results": rows,
+        "hf": hf,
+        "fusion_grad1": {
+            k: {kk: v[kk] for kk in ("ok", "identical", "total")}
+            for k, v in r.get("fusion_grad1", {}).items()
+        },
+    }
 
 
 def experiment(args: dict) -> str:

@@ -15,7 +15,7 @@ pub const MODULE: KernelModule = KernelModule {
 
 pub const ENTRY: OpEntry = OpEntry {
     name: super::DIR,
-    summary: "out[t] = scale*table[ids[t]]; ids I32 [T], table F32 [V,D] -> F32 [T,D]; bwd scatter-adds into dtable",
+    summary: "out[t] = scale*table[ids[t]]; ids I32 [T], table F32 [V,D] -> F32 [T,D]; bwd scatter-add (atomic or deterministic sorted)",
     modules: &[&MODULE],
     check: Some(check),
     bench: None,
@@ -60,6 +60,51 @@ pub fn backward(gpu: &Gpu, ids: &Tensor, dout: &Tensor, scale: f32, dtable: &Ten
     )
 }
 
+/// Positions grouped by token id, built on the host for [`backward_sorted`]:
+/// `order` lists positions sorted by (id, position); `offsets[u]..offsets[u+1]` are
+/// the positions of distinct id `uniq[u]`. Out-of-range ids are dropped.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TokenGroups {
+    pub uniq: Vec<i32>,
+    pub offsets: Vec<i32>,
+    pub order: Vec<i32>,
+}
+
+impl TokenGroups {
+    pub fn new(ids: &[i32], vocab: usize) -> TokenGroups {
+        let mut order: Vec<i32> = (0..ids.len() as i32).filter(|&t| (0..vocab as i32).contains(&ids[t as usize])).collect();
+        order.sort_by_key(|&t| (ids[t as usize], t));
+        let mut uniq = Vec::new();
+        let mut offsets = Vec::new();
+        for (j, &t) in order.iter().enumerate() {
+            let id = ids[t as usize];
+            if uniq.last() != Some(&id) {
+                uniq.push(id);
+                offsets.push(j as i32);
+            }
+        }
+        offsets.push(order.len() as i32);
+        TokenGroups { uniq, offsets, order }
+    }
+}
+
+/// Deterministic `dtable[id] += scale * sum of dout rows of id` (rows summed in
+/// position order). `uniq`, `offsets`, `order` are device copies of [`TokenGroups`]
+/// (I32; `n_uniq` distinct ids, `offsets` has `n_uniq + 1` entries).
+#[allow(clippy::too_many_arguments)]
+pub fn backward_sorted(gpu: &Gpu, uniq: &Tensor, offsets: &Tensor, order: &Tensor, n_uniq: usize, dout: &Tensor, scale: f32, dtable: &Tensor) -> Result<()> {
+    let d = dtable.dim(1);
+    assert_eq!(dout.dtype(), DType::F32);
+    let f = gpu.function(&MODULE, "embed_bwd_sorted")?;
+    gpu.launch(
+        &f,
+        (n_uniq as u32, 1, 1),
+        (threads(d), 1, 1),
+        0,
+        &Args::new().ptr(uniq).ptr(offsets).ptr(order).ptr(dout).ptr(dtable).i32(d as i32).f32(scale),
+    )
+}
+
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let (v, d, t) = (50usize, 96usize, 300usize);
     let table = rand_vec(v * d, 1, 1.0);
@@ -85,5 +130,18 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let mut r = CheckReport::new(format!("V={v} D={d} T={t} scale=2"));
     r.compare("out", &gpu.to_vec_f32(&out)?, &want, 0.0, 0.0);
     r.compare("dtable", &gpu.to_vec_f32(&dtab)?, &dwant, 1e-5, 1e-5);
+    // Deterministic variant: same values, and bitwise equal across repeated runs.
+    let groups = TokenGroups::new(&ids, v);
+    let gu = gpu.upload_i32(&groups.uniq, &[groups.uniq.len()])?;
+    let go = gpu.upload_i32(&groups.offsets, &[groups.offsets.len()])?;
+    let gord = gpu.upload_i32(&groups.order, &[groups.order.len()])?;
+    let mut runs = Vec::new();
+    for _ in 0..2 {
+        let dt = gpu.zeros(&[v, d], DType::F32)?;
+        backward_sorted(gpu, &gu, &go, &gord, groups.uniq.len(), &gdo, 2.0, &dt)?;
+        runs.push(gpu.to_vec_f32(&dt)?);
+    }
+    r.compare("dtable (sorted)", &runs[0], &dwant, 1e-5, 1e-5);
+    r.compare("sorted run-to-run", &runs[1], &runs[0], 0.0, 0.0);
     Ok(vec![r])
 }

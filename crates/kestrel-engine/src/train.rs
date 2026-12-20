@@ -131,7 +131,7 @@ pub fn train(
         )?;
     }
 
-    let mut dev = DeviceBatch::new(gpu, tc.batch_size, tc.seq_len)?;
+    let mut dev = DeviceBatch::new(gpu, tc.batch_size, tc.seq_len, model.vocab())?;
     let loss = gpu.zeros(&[1], DType::F32)?;
     let peak = mfu::peak_flops(&gpu.info().name);
     let mut records = Vec::with_capacity(steps);
@@ -232,7 +232,12 @@ pub fn train(
     let skip = tc.timing_warmup.min(records.len().saturating_sub(1));
     let timed: Vec<f64> = records[skip..].iter().map(|r| r.ms).collect();
     let timing = mfu::stats(&timed);
-    let issue = mfu::stats(&records[skip..].iter().map(|r| r.issue_ms).collect::<Vec<_>>());
+    let issue = mfu::stats(
+        &records[skip..]
+            .iter()
+            .map(|r| r.issue_ms)
+            .collect::<Vec<_>>(),
+    );
     let tokens = tc.batch_size * tc.seq_len;
     let tokens_per_s = tokens as f64 / (timing.median / 1e3);
     let mfu_v = peak.map(|p| mfu::mfu_percent(flops_per_step, timing.median / 1e3, 1, p));
@@ -299,7 +304,7 @@ pub fn train(
 
 /// Convenience used by tests and the CLI: the loss of a single batch without updating.
 pub fn loss_only(gpu: &Gpu, model: &mut dyn Model, batch: &HostBatch) -> Result<f32> {
-    let mut dev = DeviceBatch::new(gpu, batch.b, batch.s)?;
+    let mut dev = DeviceBatch::new(gpu, batch.b, batch.s, model.vocab())?;
     dev.upload(gpu, batch)?;
     let loss: Tensor = gpu.zeros(&[1], DType::F32)?;
     model.params().zero_grads(gpu)?;
