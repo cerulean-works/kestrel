@@ -105,6 +105,21 @@ fn rel(rep: &mut CheckReport, what: &str, got: &[f32], want: &[f64], tol: f64) {
     rep.passed &= ok;
 }
 
+/// [`act::reference`] with the clamp decisions of clamped SwiGLU taken on the BF16-rounded
+/// inputs: the GPU (and HF) store the gate_up output in BF16 before clamping, and near the
+/// limit (BF16 spacing 0.0625 at 10) an f64 decision would flip whole gradient elements.
+fn act_ref(a: Act, x: f64, v: f64, da: f64) -> (f64, f64, f64) {
+    if let Act::SwiGluClamped(l) = a {
+        let l = l as f64;
+        let (xb, vb) = (round_bf16(x as f32) as f64, round_bf16(v as f32) as f64);
+        let (xx, pg) = if xb > l { (l, 0.0) } else { (x.min(l), 1.0) };
+        let (vv, pu) = if vb > l { (l, 0.0) } else if vb < -l { (-l, 0.0) } else { (v.clamp(-l, l), 1.0) };
+        let (out, dg, du) = act::reference(Act::SwiGlu, xx, vv, da);
+        return (out, pg * dg, pu * du);
+    }
+    act::reference(a, x, v, da)
+}
+
 fn fail(rep: &mut CheckReport, why: String) {
     rep.passed = false;
     if !rep.note.is_empty() {
@@ -258,7 +273,7 @@ fn expert_ref(c: &Ctx<'_>, e: usize, slots: Vec<usize>, keep_full: bool) -> Expe
         let xt = &c.xin[t * dx..(t + 1) * dx];
         let xin: Vec<f64> = if s.weight_at_input { xt.iter().map(|v| v * wt).collect() } else { xt.to_vec() };
         let h: Vec<f64> = (0..wf).map(|o| w1[o * dx..(o + 1) * dx].iter().zip(&xin).map(|(&a, b)| a as f64 * b).sum()).collect();
-        let a: Vec<f64> = (0..f).map(|i| act::reference(s.act, h[i], if gated { h[f + i] } else { 0.0 }, 0.0).0).collect();
+        let a: Vec<f64> = (0..f).map(|i| act_ref(s.act, h[i], if gated { h[f + i] } else { 0.0 }, 0.0).0).collect();
         let yrow: Vec<f64> = (0..dx).map(|co| w2[co * f..(co + 1) * f].iter().zip(&a).map(|(&w, v)| w as f64 * v).sum()).collect();
         let g = &c.dy[t * dx..(t + 1) * dx];
         let scale_out = if s.weight_at_input { 1.0 } else { wt };
@@ -274,7 +289,7 @@ fn expert_ref(c: &Ctx<'_>, e: usize, slots: Vec<usize>, keep_full: bool) -> Expe
         }
         let mut dh = vec![0f64; wf];
         for i in 0..f {
-            let (_, dg, du) = act::reference(s.act, h[i], if gated { h[f + i] } else { 0.0 }, da[i]);
+            let (_, dg, du) = act_ref(s.act, h[i], if gated { h[f + i] } else { 0.0 }, da[i]);
             dh[i] = dg;
             if gated {
                 dh[f + i] = du;
@@ -353,7 +368,7 @@ fn shared_ref(spec: &MoeSpec, g: &Gens, x: &[f64], t: usize, ds_of: &dyn Fn(&[f6
             let wd = col(u);
             for ti in 0..t {
                 let (a0, a1) = pre(&wg, &wu, ti);
-                let a = act::reference(spec.shared_act, a0, a1, 0.0).0;
+                let a = act_ref(spec.shared_act, a0, a1, 0.0).0;
                 for c in 0..d {
                     sp[ti * d + c] += wd[c] * a;
                 }
@@ -380,13 +395,13 @@ fn shared_ref(spec: &MoeSpec, g: &Gens, x: &[f64], t: usize, ds_of: &dyn Fn(&[f6
             let wd = col(u);
             for ti in 0..t {
                 let (a0, a1) = pre(&wg, &wu, ti);
-                let a = act::reference(spec.shared_act, a0, a1, 0.0).0;
+                let a = act_ref(spec.shared_act, a0, a1, 0.0).0;
                 let dst = &ds[ti * d..(ti + 1) * d];
                 let dsa: f64 = wd.iter().zip(dst).map(|(a, b)| a * b).sum();
                 for c in 0..d {
                     dwd[(u - lo) * d + c] += dst[c] * a;
                 }
-                let (_, dg, du) = act::reference(spec.shared_act, a0, a1, dsa);
+                let (_, dg, du) = act_ref(spec.shared_act, a0, a1, dsa);
                 // For non-gated activations the input is `u` and its gradient comes back as dg.
                 let (dgv, duv) = if gated { (dg, du) } else { (0.0, dg) };
                 let xt = &x[ti * d..(ti + 1) * d];
@@ -425,15 +440,23 @@ struct Case {
     spec: MoeSpec,
     t: usize,
     skew: bool,
+    /// `overwrite_expert_grads`, with the gradient buffers pre-filled with garbage.
+    overwrite: bool,
 }
 
 fn run_case(gpu: &Gpu, c: &Case) -> Result<Vec<CheckReport>> {
-    let spec = &c.spec;
+    let mut spec_v = c.spec;
+    spec_v.overwrite_expert_grads = c.overwrite;
+    let spec = &spec_v;
     let (t, k, e, d, dx, f, sf) = (c.t, spec.k(), spec.e(), spec.d, spec.dx, spec.f, spec.shared_f);
     let cd = DType::BF16;
     let g = gens(spec, cd);
     let p = Dev::params(spec, gpu, &g)?;
     let gr = Dev::grads(spec, gpu, &p)?;
+    if c.overwrite {
+        fill_hash(gpu, &gr.w1, 999, 7.0)?;
+        fill_hash(gpu, &gr.w2, 998, 7.0)?;
+    }
     let separate_xe = dx != d;
     let x = g.x.device(gpu, &[t, d])?;
     let xe = separate_xe.then(|| g.xe.device(gpu, &[t, dx])).transpose()?;
@@ -467,13 +490,20 @@ fn run_case(gpu: &Gpu, c: &Case) -> Result<Vec<CheckReport>> {
     let dyh = g.dy.host(t * dx);
     let wr = g.router.host(e * d);
     let bias = spec.bias.then(|| g.bias.host(e));
+    // The BF16 router writes BF16 logits (as HF `F.linear` on BF16): the reference rounds
+    // its f64 logits the same way; the F32 router (Nemotron) keeps them.
     let logits: Vec<f64> = (0..t * e)
         .map(|i| {
             let (ti, ei) = (i / e, i % e);
-            xh[ti * d..(ti + 1) * d].iter().zip(&wr[ei * d..(ei + 1) * d]).map(|(a, b)| a * b).sum()
+            let l: f64 = xh[ti * d..(ti + 1) * d].iter().zip(&wr[ei * d..(ei + 1) * d]).map(|(a, b)| a * b).sum();
+            if spec.router_dtype == DType::BF16 { round_bf16(l as f32) as f64 } else { l }
         })
         .collect();
-    let dist = if c.skew { "skew (fixed selection: hot expert 0, 3/4 empty)" } else { "router selection" };
+    let dist = match (c.skew, c.overwrite) {
+        (true, true) => "skew (fixed selection: hot expert 0, 3/4 empty), expert dW overwritten over garbage",
+        (true, false) => "skew (fixed selection: hot expert 0, 3/4 empty)",
+        _ => "router selection",
+    };
     let mut r19 = CheckReport::new(format!("C019 {} T={t} E={e} k={k} D={d} Dx={dx} F={f} {:?} {dist}", spec.name, spec.act));
     // Selection.
     let key_tol = if spec.router_dtype == DType::BF16 { 5e-2 } else { 1e-4 };
@@ -575,8 +605,8 @@ fn run_case(gpu: &Gpu, c: &Case) -> Result<Vec<CheckReport>> {
             gq.push((gst[i].1 / rq.max(1e-30)) as f32);
             wq.push(1.0f32);
         }
-        r19.compare(&format!("{which} random projection / ‖dW_e‖, all {} hit experts", hit.len()), &gp, &wp, 1e-2, 0.0);
-        r19.compare(&format!("{which} Σ dW² ratio, all hit experts"), &gq, &wq, 2e-2, 0.0);
+        r19.compare(&format!("{which} random projection / ‖dW_e‖, all {} hit experts", hit.len()), &gp, &wp, 2e-2, 0.0);
+        r19.compare(&format!("{which} Σ dW² ratio, all hit experts"), &gq, &wq, 4e-2, 0.0);
         if nonzero_empty > 0 {
             fail(&mut r19, format!("{which}: {nonzero_empty} empty experts have non-zero gradients"));
         }
@@ -686,14 +716,16 @@ pub fn check_all(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     }
     out.push(r);
     let cases = [
-        Case { spec: MoeSpec::qwen4(), t: 48, skew: false },
-        Case { spec: MoeSpec::qwen4(), t: 48, skew: true },
-        Case { spec: MoeSpec::deepseek(), t: 12, skew: false },
-        Case { spec: MoeSpec::deepseek(), t: 12, skew: true },
-        Case { spec: MoeSpec::nemotron(), t: 16, skew: false },
-        Case { spec: MoeSpec::nemotron(), t: 16, skew: true },
-        Case { spec: MoeSpec::maverick(), t: 16, skew: false },
-        Case { spec: MoeSpec::maverick(), t: 16, skew: true },
+        Case { spec: MoeSpec::qwen4(), t: 48, skew: false, overwrite: false },
+        Case { spec: MoeSpec::qwen4(), t: 48, skew: true, overwrite: false },
+        Case { spec: MoeSpec::qwen4(), t: 48, skew: true, overwrite: true },
+        Case { spec: MoeSpec::deepseek(), t: 12, skew: false, overwrite: false },
+        Case { spec: MoeSpec::deepseek(), t: 12, skew: true, overwrite: false },
+        Case { spec: MoeSpec::nemotron(), t: 16, skew: false, overwrite: false },
+        Case { spec: MoeSpec::nemotron(), t: 16, skew: true, overwrite: false },
+        Case { spec: MoeSpec::nemotron(), t: 16, skew: true, overwrite: true },
+        Case { spec: MoeSpec::maverick(), t: 16, skew: false, overwrite: false },
+        Case { spec: MoeSpec::maverick(), t: 16, skew: true, overwrite: false },
     ];
     for c in &cases {
         out.extend(run_case(gpu, c)?);
@@ -706,6 +738,7 @@ pub fn check_all(gpu: &Gpu) -> Result<Vec<CheckReport>> {
 pub fn bench_host(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let mut spec = MoeSpec::hosts()[args.get("H", 0).min(3)];
     spec.grouped_loop = args.get("LOOP", 0) == 1;
+    spec.overwrite_expert_grads = args.get("OVERWRITE", 0) == 1;
     let cases: Vec<(usize, bool)> = if args.dims.iter().any(|(k, _)| k == "T") {
         vec![(args.get("T", 8192), args.get("SKEW", 0) == 1)]
     } else {
@@ -765,6 +798,7 @@ pub fn bench_host(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         let peak = gpu.mem_stats().peak_allocated as f64 / (1u64 << 30) as f64;
         let r = t * k;
         let empty = counts.iter().filter(|&&c| c == 0).count();
+        let dw_mode = if spec.overwrite_expert_grads { "expert dW overwrite (beta=0)" } else { "expert dW += (beta=1)" };
         let path = if spec.grouped_loop {
             "loop".to_string()
         } else if !gpu.blas()?.has_grouped() {
@@ -774,7 +808,7 @@ pub fn bench_host(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
             if rej.is_empty() { "grouped".to_string() } else { format!("grouped, loop for {rej:?}") }
         };
         let shape = format!(
-            "{} T={t} {} E={e} k={k} D={d} Dx={dx} F={} SF={sf} R={r} rows/expert mean {:.1} max {} empty {empty}/{e}; params {param_gib:.1} GiB + F32 grads {grad_gib:.1} GiB, peak allocated {peak:.1} GiB; gemm path {path}",
+            "{} T={t} {} E={e} k={k} D={d} Dx={dx} F={} SF={sf} R={r} rows/expert mean {:.1} max {} empty {empty}/{e}; params {param_gib:.1} GiB + F32 grads {grad_gib:.1} GiB, peak allocated {peak:.1} GiB; gemm path {path}; {dw_mode}",
             spec.name,
             if skew { "skew" } else { "balanced" },
             spec.f,

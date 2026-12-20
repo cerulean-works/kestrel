@@ -76,6 +76,11 @@ pub struct MoeSpec {
     pub router_dtype: DType,
     /// Run the expert GEMMs as one `cublasGemmEx` per expert (benchmark baseline).
     pub grouped_loop: bool,
+    /// Write the routed experts' F32 weight gradients with `beta = 0` (empty experts
+    /// zeroed) instead of accumulating. Valid when the block's backward runs once per
+    /// optimizer step; saves reading the whole F32 gradient, which dominates `dW` when
+    /// experts get few rows (see docs/common/experts.md).
+    pub overwrite_expert_grads: bool,
 }
 
 impl MoeSpec {
@@ -97,6 +102,7 @@ impl MoeSpec {
             bias: false,
             router_dtype: DType::BF16,
             grouped_loop: false,
+            overwrite_expert_grads: false,
         }
     }
     /// DeepSeek-V4.1-Flash: sqrt-softplus top-6 of 384 with selection bias, normalised ×1.5,
@@ -118,6 +124,7 @@ impl MoeSpec {
             bias: true,
             router_dtype: DType::BF16,
             grouped_loop: false,
+            overwrite_expert_grads: false,
         }
     }
     /// Nemotron-3 Super: sigmoid top-22 of 512 with selection bias, normalised ×5.0, FP32
@@ -139,6 +146,7 @@ impl MoeSpec {
             bias: true,
             router_dtype: DType::F32,
             grouped_loop: false,
+            overwrite_expert_grads: false,
         }
     }
     /// Llama 4 Maverick: top-1 of 128 on the logits, weight = sigmoid applied to the expert
@@ -159,6 +167,7 @@ impl MoeSpec {
             bias: false,
             router_dtype: DType::BF16,
             grouped_loop: false,
+            overwrite_expert_grads: false,
         }
     }
     pub fn hosts() -> [MoeSpec; 4] {
@@ -220,7 +229,8 @@ pub struct MoeParams<'a> {
     pub shared: Option<SharedParams<'a>>,
 }
 
-/// F32 gradients, accumulated (`+=`). `bias` is ignored (no gradient).
+/// F32 gradients, accumulated (`+=`; routed experts overwritten with
+/// [`MoeSpec::overwrite_expert_grads`]). `bias` is ignored (no gradient).
 pub type MoeGrads<'a> = MoeParams<'a>;
 
 pub struct MoeOut {
@@ -436,7 +446,8 @@ pub fn backward(
     let da = gpu.empty(&[r, f], cd)?;
     gg::backward_input(gpu, "moe.experts.w2.dx", &sv.groups, &dyp, p.w2, spec.layout, &da, false)?;
     mark(&mut ph, "grouped_gemm_dX")?;
-    gg::backward_weight(gpu, "moe.experts.w2.dw", &sv.groups, &dyp, &sv.a, spec.layout, g.w2, true)?;
+    let acc_w = !spec.overwrite_expert_grads;
+    gg::backward_weight(gpu, "moe.experts.w2.dw", &sv.groups, &dyp, &sv.a, spec.layout, g.w2, acc_w)?;
     mark(&mut ph, "grouped_gemm_dW")?;
     drop(dyp);
     let dh = gpu.empty(&[r, spec.act.width() * f], cd)?;
@@ -447,7 +458,7 @@ pub fn backward(
     let dxp = gpu.empty(&[r, dx_w], cd)?;
     gg::backward_input(gpu, "moe.experts.w1.dx", &sv.groups, &dh, p.w1, spec.layout, &dxp, false)?;
     mark(&mut ph, "grouped_gemm_dX")?;
-    gg::backward_weight(gpu, "moe.experts.w1.dw", &sv.groups, &dh, &sv.xp, spec.layout, g.w1, true)?;
+    gg::backward_weight(gpu, "moe.experts.w1.dw", &sv.groups, &dh, &sv.xp, spec.layout, g.w1, acc_w)?;
     mark(&mut ph, "grouped_gemm_dW")?;
     drop(dh);
     // Back to tokens.
@@ -553,7 +564,8 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
 }
 
 /// Dims: `H` (0 qwen4, 1 deepseek, 2 nemotron, 3 maverick), optional `T` and `SKEW=1`
-/// (default: T 2048, 8192, 32768 balanced and 8192 skewed), `LOOP=1` per-expert GEMM loop.
+/// (default: T 2048, 8192, 32768 balanced and 8192 skewed), `LOOP=1` per-expert GEMM loop,
+/// `OVERWRITE=1` routed-expert dW with beta = 0.
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     reference::bench_host(gpu, args)
 }
