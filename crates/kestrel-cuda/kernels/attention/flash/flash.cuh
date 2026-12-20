@@ -114,7 +114,8 @@ __device__ __forceinline__ void frag_b_kn(const bf16_t* s, int k0, int n0, int l
 // over k in [0, KD).
 template <int KD, int NT, int SA, int SB>
 __device__ __forceinline__ void gemm_nk(float (&acc)[NT][4], const bf16_t* sA, int row0, const bf16_t* sB, int lane) {
-#pragma unroll
+// Unrolling by 2 (not fully) keeps D = 256/512 free of register spills.
+#pragma unroll 2
     for (int kk = 0; kk < KD / 16; ++kk) {
         unsigned a[4];
         frag_a<SA>(sA, row0, kk * 16, lane, a);
@@ -416,6 +417,8 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ Q, const bf16
     }
 }
 
+// Explicitly rounded arithmetic in the gradient epilogues, so "dK + dV" and "accumulate"
+// are exactly the sums a caller would compute from separate F32 results (no FMA contraction).
 template <typename TG>
 __device__ __forceinline__ void store2(TG* p, float a, float b, bool accumulate);
 template <>
@@ -423,8 +426,8 @@ __device__ __forceinline__ void store2<float>(float* p, float a, float b, bool a
     float2 v = make_float2(a, b);
     if (accumulate) {
         const float2 o = *(const float2*)p;
-        v.x = o.x + a;
-        v.y = o.y + b;
+        v.x = __fadd_rn(o.x, a);
+        v.y = __fadd_rn(o.y, b);
     }
     *(float2*)p = v;
 }
@@ -432,33 +435,69 @@ template <>
 __device__ __forceinline__ void store2<bf16_t>(bf16_t* p, float a, float b, bool accumulate) {
     if (accumulate) {
         const unsigned o = *(const unsigned*)p;
-        a = __uint_as_float(o << 16) + a;
-        b = __uint_as_float(o & 0xffff0000u) + b;
+        a = __fadd_rn(__uint_as_float(o << 16), a);
+        b = __fadd_rn(__uint_as_float(o & 0xffff0000u), b);
     }
     *(unsigned*)p = pack_bf16(a, b);
 }
 
+// acc[16 x 8*NT] += A (smem rows row0.., [m][k]) * B (smem [k][n], cols col0..), k in [0, KD).
+template <int KD, int NT, int SA, int SB>
+__device__ __forceinline__ void gemm_kn(float (&acc)[NT][4], const bf16_t* sA, int row0, const bf16_t* sB, int col0,
+                                        int lane) {
+#pragma unroll 2
+    for (int kk = 0; kk < KD / 16; ++kk) {
+        unsigned a[4];
+        frag_a<SA>(sA, row0, kk * 16, lane, a);
+#pragma unroll
+        for (int dn = 0; dn < NT / 2; ++dn) {
+            unsigned b[4];
+            frag_b_kn<SB>(sB, kk * 16, col0 + dn * 16, lane, b);
+            mma(acc[2 * dn], a, b[0], b[1]);
+            mma(acc[2 * dn + 1], a, b[2], b[3]);
+        }
+    }
+}
+
+// Stores a 16 x 8*NT C-fragment tile as BF16 into smem rows row0.. (stride SS).
+template <int NT, int SS>
+__device__ __forceinline__ void store_frag(bf16_t* s, int row0, int col0, const float (&x)[NT][4], int lane) {
+    const int g = lane >> 2, tig = lane & 3;
+#pragma unroll
+    for (int j = 0; j < NT; ++j) {
+        *(unsigned*)(s + (row0 + g) * SS + col0 + j * 8 + 2 * tig) = pack_bf16(x[j][0], x[j][1]);
+        *(unsigned*)(s + (row0 + g + 8) * SS + col0 + j * 8 + 2 * tig) = pack_bf16(x[j][2], x[j][3]);
+    }
+}
+
 // ---------------------------------------------------------------------------------------
-// dK, dV. Grid (ceil(S/64), Hkv, B * D/DC); 128 threads; each warp owns 16 key rows and
-// loops over every query head of its group and every query tile that sees the key tile,
-// so the GQA reduction over the group happens in registers (no atomics, deterministic).
+// dK, dV. Grid (ceil(S/64), Hkv, B * D/DC); 128*WC threads. Warp w owns key rows
+// 16*(w%4).. of the 64-row key tile and output columns [(w/4)*DC/WC, +DC/WC) of the CTA's
+// DC-column chunk. The CTA loops over every query head of its KV head's group and every
+// query tile that sees the key tile, so the GQA reduction happens in registers (no atomics,
+// deterministic). With WC = 1 the warp keeps P^T and dS^T in registers; with WC > 1 the WC
+// warps of a row group each compute BQ/WC query columns of S^T and dP^T and exchange P^T and
+// dS^T (BF16, the same rounding as the register path) through shared memory, so D = 256
+// needs no recomputation. NB = 2 double-buffers the Q/dO tiles.
 // flags: 1 = accumulate into dK/dV (shared-KV consumers), 2 = dK and dV are one tensor
 // (K == V, written once as dK + dV).
-template <int D, int DC, int BQ, typename TG>
+template <int D, int DC, int WC, int BQ, int NB, typename TG>
 __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                          const bf16_t* __restrict__ V, const bf16_t* __restrict__ dO,
                                          const float* __restrict__ LSE, const float* __restrict__ Di,
                                          const int* __restrict__ doc_start, TG* dK, TG* dV, int S, int Hq, int Hkv,
                                          int window, float scale, int flags) {
-    constexpr int BN = 64, ST = D + 8, NZ = D / DC;
+    constexpr int BN = 64, ST = D + 8, NZ = D / DC, NT = 128 * WC, WCOL = DC / WC, BQW = BQ / WC, SP = BQ + 8;
     extern __shared__ __align__(16) unsigned char smem_raw[];
     bf16_t* sK = (bf16_t*)smem_raw;
     bf16_t* sV = sK + BN * ST;
-    bf16_t* sQ = sV + BN * ST;
-    bf16_t* sdO = sQ + BQ * ST;
-    float* sL = (float*)(sdO + BQ * ST);  // LSE * log2(e)
-    float* sD = sL + BQ;                  // Di
-    int* sLo = (int*)(sD + BQ);           // lower bound of visible keys per query
+    bf16_t* sQ0 = sV + BN * ST;          // [NB][BQ][ST]
+    bf16_t* sdO0 = sQ0 + NB * BQ * ST;   // [NB][BQ][ST]
+    bf16_t* sP = sdO0 + NB * BQ * ST;    // [BN][SP] (WC > 1)
+    bf16_t* sdS = sP + (WC > 1 ? BN * SP : 0);
+    float* sL0 = (float*)(sdS + (WC > 1 ? BN * SP : 0));  // [NB][BQ] LSE * log2(e)
+    float* sD0 = sL0 + NB * BQ;                            // [NB][BQ] Di
+    int* sLo0 = (int*)(sD0 + NB * BQ);                     // [NB][BQ] lower bound of visible keys
 
     const int kt = gridDim.x - 1 - blockIdx.x;
     const int hk = blockIdx.y;
@@ -466,91 +505,123 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
     const int G = Hq / Hkv;
     const int n0 = kt * BN;
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, g = lane >> 2, tig = lane & 3;
+    const int wr = warp & 3, wc = warp >> 2;
     const int* ds = doc_start + (i64)b * S;
     const int klast = min(n0 + BN, S) - 1;
     const int qend = last_query(ds, klast, S, window);
-    const int qt0 = n0 / BQ, qt1 = qend / BQ;
+    const int qt0 = n0 / BQ, nq = qend / BQ - qt0 + 1;
+    const int total = G * nq;
     const i64 ostride = (i64)Hq * D;
 
-    load_tile<BN, D, ST, 128>(sK, K + (((i64)b * Hkv + hk) * S + n0) * D, D, S - n0);
-    load_tile<BN, D, ST, 128>(sV, V + (((i64)b * Hkv + hk) * S + n0) * D, D, S - n0);
+    load_tile<BN, D, ST, NT>(sK, K + (((i64)b * Hkv + hk) * S + n0) * D, D, S - n0);
+    load_tile<BN, D, ST, NT>(sV, V + (((i64)b * Hkv + hk) * S + n0) * D, D, S - n0);
     cp_commit();
 
-    const int k0 = n0 + warp * 16 + g, k1 = k0 + 8;
+    // Issues the loads of iteration `it` (query head, query tile) into buffer `buf`.
+    auto issue = [&](int it, int buf) {
+        const int h = hk * G + it / nq;
+        const int p0 = (qt0 + it % nq) * BQ;
+        load_tile<BQ, D, ST, NT>(sQ0 + buf * BQ * ST, Q + (((i64)b * Hq + h) * S + p0) * D, D, S - p0);
+        load_tile<BQ, D, ST, NT>(sdO0 + buf * BQ * ST, dO + ((i64)b * S + p0) * ostride + h * D, ostride, S - p0);
+        const float* lse = LSE + ((i64)b * Hq + h) * S;
+        const float* di = Di + ((i64)b * Hq + h) * S;
+        for (int i = threadIdx.x; i < BQ; i += NT) {
+            const int q = p0 + i;
+            sL0[buf * BQ + i] = q < S ? lse[q] * LOG2E : 0.0f;
+            sD0[buf * BQ + i] = q < S ? di[q] : 0.0f;
+            sLo0[buf * BQ + i] = q < S ? lower_bound(ds, q, window) : BIG;
+        }
+    };
+
+    const int k0 = n0 + wr * 16 + g, k1 = k0 + 8;
     const float sl2 = scale * LOG2E;
-    float dk[DC / 8][4], dv[DC / 8][4];
+    float dk[WCOL / 8][4], dv[WCOL / 8][4];
     zero(dk);
     zero(dv);
 
-    for (int hi = 0; hi < G; ++hi) {
-        const int h = hk * G + hi;
-        const bf16_t* gQ = Q + ((i64)b * Hq + h) * S * D;
-        const bf16_t* gdO = dO + (i64)b * S * ostride + h * D;
-        const float* lse = LSE + ((i64)b * Hq + h) * S;
-        const float* di = Di + ((i64)b * Hq + h) * S;
-        for (int qt = qt0; qt <= qt1; ++qt) {
-            const int p0 = qt * BQ;
-            load_tile<BQ, D, ST, 128>(sQ, gQ + (i64)p0 * D, D, S - p0);
-            load_tile<BQ, D, ST, 128>(sdO, gdO + (i64)p0 * ostride, ostride, S - p0);
+    if (NB == 2) {
+        issue(0, 0);
+        cp_commit();
+    }
+    for (int it = 0; it < total; ++it) {
+        const int buf = NB == 2 ? (it & 1) : 0;
+        if (NB == 2) {
+            if (it + 1 < total) issue(it + 1, buf ^ 1);
             cp_commit();
-            for (int i = threadIdx.x; i < BQ; i += 128) {
-                const int q = p0 + i;
-                sL[i] = q < S ? lse[q] * LOG2E : 0.0f;
-                sD[i] = q < S ? di[q] : 0.0f;
-                sLo[i] = q < S ? lower_bound(ds, q, window) : BIG;
-            }
+            cp_wait<1>();
+        } else {
+            issue(it, 0);
+            cp_commit();
             cp_wait<0>();
-            __syncthreads();
-            const bool full = (p0 >= n0 + BN - 1) && (sLo[BQ - 1] <= n0);
-            float s[BQ / 8][4];
-            zero(s);
-            gemm_nk<D, BQ / 8, ST, ST>(s, sK, warp * 16, sQ, lane);
-#pragma unroll
-            for (int j = 0; j < BQ / 8; ++j) {
-#pragma unroll
-                for (int e = 0; e < 4; ++e) {
-                    const int qi = j * 8 + 2 * tig + (e & 1);
-                    float v = exp2f(s[j][e] * sl2 - sL[qi]);
-                    if (!full) {
-                        const int q = p0 + qi, key = e < 2 ? k0 : k1;
-                        if (key > q || key < sLo[qi]) v = 0.0f;
-                    }
-                    s[j][e] = v;
-                }
-            }
-            gemm_pk<BQ / 8, DC / 8, ST>(dv, s, sdO, z * DC, lane);
-            float dp[BQ / 8][4];
-            zero(dp);
-            gemm_nk<D, BQ / 8, ST, ST>(dp, sV, warp * 16, sdO, lane);
-#pragma unroll
-            for (int j = 0; j < BQ / 8; ++j) {
-#pragma unroll
-                for (int e = 0; e < 4; ++e) {
-                    const int qi = j * 8 + 2 * tig + (e & 1);
-                    s[j][e] *= dp[j][e] - sD[qi];
-                }
-            }
-            gemm_pk<BQ / 8, DC / 8, ST>(dk, s, sQ, z * DC, lane);
-            __syncthreads();
         }
+        __syncthreads();
+        const bf16_t* sQ = sQ0 + buf * BQ * ST;
+        const bf16_t* sdO = sdO0 + buf * BQ * ST;
+        const float* sL = sL0 + buf * BQ;
+        const float* sD = sD0 + buf * BQ;
+        const int* sLo = sLo0 + buf * BQ;
+        const int p0 = (qt0 + it % nq) * BQ;
+        const bool full = (p0 >= n0 + BN - 1) && (sLo[BQ - 1] <= n0);
+        // P^T (16 key rows x BQW query columns of this warp).
+        float s[BQW / 8][4];
+        zero(s);
+        gemm_nk<D, BQW / 8, ST, ST>(s, sK, wr * 16, sQ + wc * BQW * ST, lane);
+#pragma unroll
+        for (int j = 0; j < BQW / 8; ++j) {
+#pragma unroll
+            for (int e = 0; e < 4; ++e) {
+                const int qi = wc * BQW + j * 8 + 2 * tig + (e & 1);
+                float v = exp2f(s[j][e] * sl2 - sL[qi]);
+                if (!full) {
+                    const int q = p0 + qi, key = e < 2 ? k0 : k1;
+                    if (key > q || key < sLo[qi]) v = 0.0f;
+                }
+                s[j][e] = v;
+            }
+        }
+        float dp[BQW / 8][4];
+        zero(dp);
+        gemm_nk<D, BQW / 8, ST, ST>(dp, sV, wr * 16, sdO + wc * BQW * ST, lane);
+        if constexpr (WC == 1) {
+            gemm_pk<BQ / 8, WCOL / 8, ST>(dv, s, sdO, z * DC, lane);
+#pragma unroll
+            for (int j = 0; j < BQ / 8; ++j) {
+#pragma unroll
+                for (int e = 0; e < 4; ++e) s[j][e] *= dp[j][e] - sD[j * 8 + 2 * tig + (e & 1)];
+            }
+            gemm_pk<BQ / 8, WCOL / 8, ST>(dk, s, sQ, z * DC, lane);
+        } else {
+            store_frag<BQW / 8, SP>(sP, wr * 16, wc * BQW, s, lane);
+#pragma unroll
+            for (int j = 0; j < BQW / 8; ++j) {
+#pragma unroll
+                for (int e = 0; e < 4; ++e) s[j][e] *= dp[j][e] - sD[wc * BQW + j * 8 + 2 * tig + (e & 1)];
+            }
+            store_frag<BQW / 8, SP>(sdS, wr * 16, wc * BQW, s, lane);
+            __syncthreads();
+            gemm_kn<BQ, WCOL / 8, SP, ST>(dv, sP, wr * 16, sdO, z * DC + wc * WCOL, lane);
+            gemm_kn<BQ, WCOL / 8, SP, ST>(dk, sdS, wr * 16, sQ, z * DC + wc * WCOL, lane);
+        }
+        __syncthreads();
     }
     const bool accumulate = flags & 1, same = flags & 2;
-    TG* dk0 = dK + (((i64)b * Hkv + hk) * S + k0) * D + z * DC;
-    TG* dv0 = dV + (((i64)b * Hkv + hk) * S + k0) * D + z * DC;
+    TG* dk0 = dK + (((i64)b * Hkv + hk) * S + k0) * D + z * DC + wc * WCOL;
+    TG* dv0 = dV + (((i64)b * Hkv + hk) * S + k0) * D + z * DC + wc * WCOL;
 #pragma unroll
-    for (int d = 0; d < DC / 8; ++d) {
+    for (int d = 0; d < WCOL / 8; ++d) {
         const int c = d * 8 + 2 * tig;
+        const float a0 = __fmul_rn(dk[d][0], scale), a1 = __fmul_rn(dk[d][1], scale);
+        const float a2 = __fmul_rn(dk[d][2], scale), a3 = __fmul_rn(dk[d][3], scale);
         if (same) {
-            if (k0 < S) store2<TG>(dk0 + c, dk[d][0] * scale + dv[d][0], dk[d][1] * scale + dv[d][1], accumulate);
-            if (k1 < S)
-                store2<TG>(dk0 + 8 * D + c, dk[d][2] * scale + dv[d][2], dk[d][3] * scale + dv[d][3], accumulate);
+            if (k0 < S) store2<TG>(dk0 + c, __fadd_rn(a0, dv[d][0]), __fadd_rn(a1, dv[d][1]), accumulate);
+            if (k1 < S) store2<TG>(dk0 + 8 * D + c, __fadd_rn(a2, dv[d][2]), __fadd_rn(a3, dv[d][3]), accumulate);
         } else {
             if (k0 < S) {
-                store2<TG>(dk0 + c, dk[d][0] * scale, dk[d][1] * scale, accumulate);
+                store2<TG>(dk0 + c, a0, a1, accumulate);
                 store2<TG>(dv0 + c, dv[d][0], dv[d][1], accumulate);
             }
             if (k1 < S) {
-                store2<TG>(dk0 + 8 * D + c, dk[d][2] * scale, dk[d][3] * scale, accumulate);
+                store2<TG>(dk0 + 8 * D + c, a2, a3, accumulate);
                 store2<TG>(dv0 + 8 * D + c, dv[d][2], dv[d][3], accumulate);
             }
         }

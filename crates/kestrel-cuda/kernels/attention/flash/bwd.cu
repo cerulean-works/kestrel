@@ -13,24 +13,27 @@
         const float* Di, const int* ds, bf16_t* dQ, int S, int Hq, int Hkv, int window, float scale) {        \
         fa::dq_impl<D, DC, BN>(Q, K, V, dO, LSE, Di, ds, dQ, S, Hq, Hkv, window, scale);                     \
     }
-#define FA_DKV(D, DC, BQ, SUF, TG)                                                                             \
-    extern "C" __global__ void __launch_bounds__(128) flash_dkv_d##D##_##SUF(                                  \
+#define FA_DKV(D, DC, WC, BQ, NB, SUF, TG)                                                                     \
+    extern "C" __global__ void __launch_bounds__(128 * WC) flash_dkv_d##D##_##SUF(                             \
         const bf16_t* Q, const bf16_t* K, const bf16_t* V, const bf16_t* dO, const float* LSE,               \
         const float* Di, const int* ds, TG* dK, TG* dV, int S, int Hq, int Hkv, int window, float scale,     \
         int flags) {                                                                                           \
-        fa::dkv_impl<D, DC, BQ, TG>(Q, K, V, dO, LSE, Di, ds, dK, dV, S, Hq, Hkv, window, scale, flags);     \
+        fa::dkv_impl<D, DC, WC, BQ, NB, TG>(Q, K, V, dO, LSE, Di, ds, dK, dV, S, Hq, Hkv, window, scale,     \
+                                            flags);                                                            \
     }
-#define FA_BWD(D, DCQ, BNQ, DCK, BQK)                                                                          \
+// Per head dim: dQ (column chunk, key tile) and dK/dV (column chunk, column warps, query
+// tile, buffers). Must match `plan()` in mod.rs.
+#define FA_BWD(D, DCQ, BNQ, DCK, WCK, BQK, NBK)                                                                \
     FA_DOT(D)                                                                                                  \
     FA_DQ(D, DCQ, BNQ)                                                                                         \
-    FA_DKV(D, DCK, BQK, bf16, bf16_t)                                                                          \
-    FA_DKV(D, DCK, BQK, f32, float)
+    FA_DKV(D, DCK, WCK, BQK, NBK, bf16, bf16_t)                                                                \
+    FA_DKV(D, DCK, WCK, BQK, NBK, f32, float)
 
-FA_BWD(64, 64, 64, 64, 64)
-FA_BWD(96, 96, 64, 96, 64)
-FA_BWD(128, 128, 64, 128, 64)
-FA_BWD(256, 256, 64, 128, 64)
-FA_BWD(512, 256, 32, 128, 32)
+FA_BWD(64, 64, 64, 64, 1, 64, 2)
+FA_BWD(96, 96, 64, 96, 1, 64, 2)
+FA_BWD(128, 128, 64, 128, 1, 64, 2)
+FA_BWD(256, 256, 32, 256, 2, 64, 2)
+FA_BWD(512, 256, 32, 256, 2, 32, 1)
 
 extern "C" __global__ void flash_dsink(const float* sinks, const float* LSE, const float* Di, float* dsink, int B,
                                        int S, int Hq, int accumulate) {

@@ -135,12 +135,15 @@ struct Names {
 /// Per-head-dim kernels and their tile sizes (must match `fwd.cu`/`bwd.cu`).
 struct Plan {
     names: Names,
-    /// Output-column chunks of forward and dQ, and of dK/dV.
+    /// Output columns per CTA of forward, dQ and dK/dV (chunks recompute the scores).
     fwd_dc: usize,
     dq_dc: usize,
-    dq_bn: usize,
     dkv_dc: usize,
+    /// Key tile of dQ; column warps, query tile and Q/dO buffers of dK/dV.
+    dq_bn: usize,
+    dkv_wc: usize,
     dkv_bq: usize,
+    dkv_nb: usize,
 }
 
 fn plan(dh: usize) -> Plan {
@@ -155,14 +158,15 @@ fn plan(dh: usize) -> Plan {
             }
         };
     }
-    match dh {
-        64 => Plan { names: names!(64), fwd_dc: 64, dq_dc: 64, dq_bn: 64, dkv_dc: 64, dkv_bq: 64 },
-        96 => Plan { names: names!(96), fwd_dc: 96, dq_dc: 96, dq_bn: 64, dkv_dc: 96, dkv_bq: 64 },
-        128 => Plan { names: names!(128), fwd_dc: 128, dq_dc: 128, dq_bn: 64, dkv_dc: 128, dkv_bq: 64 },
-        256 => Plan { names: names!(256), fwd_dc: 256, dq_dc: 256, dq_bn: 64, dkv_dc: 128, dkv_bq: 64 },
-        512 => Plan { names: names!(512), fwd_dc: 256, dq_dc: 256, dq_bn: 32, dkv_dc: 128, dkv_bq: 32 },
+    let (names, fwd_dc, dq_dc, dq_bn, dkv_dc, dkv_wc, dkv_bq, dkv_nb) = match dh {
+        64 => (names!(64), 64, 64, 64, 64, 1, 64, 2),
+        96 => (names!(96), 96, 96, 64, 96, 1, 64, 2),
+        128 => (names!(128), 128, 128, 64, 128, 1, 64, 2),
+        256 => (names!(256), 256, 256, 32, 256, 2, 64, 2),
+        512 => (names!(512), 256, 256, 32, 256, 2, 32, 1),
         _ => panic!("attention/flash: head dim {dh} not supported (supported: {HEAD_DIMS:?})"),
-    }
+    };
+    Plan { names, fwd_dc, dq_dc, dkv_dc, dq_bn, dkv_wc, dkv_bq, dkv_nb }
 }
 
 impl Plan {
@@ -174,7 +178,9 @@ impl Plan {
         ((2 * 64 + 2 * self.dq_bn) * (dh + 8) * 2) as u32
     }
     fn dkv_smem(&self, dh: usize) -> u32 {
-        ((2 * 64 + 2 * self.dkv_bq) * (dh + 8) * 2 + self.dkv_bq * 12) as u32
+        let (bq, nb) = (self.dkv_bq, self.dkv_nb);
+        let exch = if self.dkv_wc > 1 { 2 * 64 * (bq + 8) * 2 } else { 0 };
+        ((2 * 64 + 2 * nb * bq) * (dh + 8) * 2 + exch + nb * bq * 12) as u32
     }
 }
 
@@ -356,7 +362,7 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
     gpu.launch(
         &f,
         (g.s.div_ceil(64) as u32, g.hkv as u32, (g.b * (g.dh / p.dkv_dc)) as u32),
-        (128, 1, 1),
+        ((128 * p.dkv_wc) as u32, 1, 1),
         smem,
         &Args::new()
             .ptr(&saved.q)
@@ -696,12 +702,13 @@ fn max_abs<W: Copy + Into<f64>>(x: &[W]) -> f64 {
     x.iter().map(|&v| v.into().abs()).fold(0.0, f64::max)
 }
 
-/// BF16 tolerance against a reference: elementwise `|got - want| <= frac * max|want| +
-/// rtol * |want|` and relative L2 error `<= l2`. Records `(what, max abs, rel L2, atol)`.
+/// BF16 tolerance against a reference: elementwise `|got - want| <= max(frac * max|want|,
+/// 1e-5) + rtol * |want|` and relative L2 error `<= l2`. Records `(what, max abs, rel L2, atol)`.
 fn judge<W: Copy + Into<f64>>(r: &mut CheckReport, what: &str, got: &[f32], want: &[W], frac: f64, rtol: f64, l2: f64) {
     assert_eq!(got.len(), want.len(), "{what}: length");
-    let scale = max_abs(want);
-    let atol = frac * scale;
+    // Floor of 1e-5 for references that vanish (W = 1: dQ = dK = 0 exactly; the kernel's
+    // FP32 dP - Di leaves ~1e-7).
+    let atol = (frac * max_abs(want)).max(1e-5);
     let mut worst = 0f64;
     let mut ok = true;
     for (&g, &w) in got.iter().zip(want) {
@@ -1048,8 +1055,9 @@ fn packed_checks(gpu: &Gpu) -> Result<Vec<CheckReport>> {
 fn shared_kv_checks(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let mut out = Vec::new();
     let cases: Vec<(&str, Config, usize)> = vec![
-        ("gemma local [8,1,256] W=512, 3 consumers", Config::new(heads(2, 700, 8, 1, 256)).window(512).scale(1.0), 3),
-        ("gemma global [8,1,512], 2 consumers", Config::new(heads(1, 600, 8, 1, 512)).scale(1.0), 2),
+        // Full Gemma 4 E2B: 16 local and 4 global consumer layers (15-34) per source.
+        ("gemma local [8,1,256] W=512, 16 consumers", Config::new(heads(2, 700, 8, 1, 256)).window(512).scale(1.0), 16),
+        ("gemma global [8,1,512], 4 consumers", Config::new(heads(1, 600, 8, 1, 512)).scale(1.0), 4),
     ];
     for (ci, (name, cfg, nc)) in cases.into_iter().enumerate() {
         let g = cfg.g;
