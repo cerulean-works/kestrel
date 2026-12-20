@@ -180,13 +180,16 @@ extern "C" __global__ void __launch_bounds__(256) gdn_tri_fwd(const float* __res
 }
 
 // ------------------------------------------------------------------------------------------------
-// Sequential scan over chunks. grid (NVT, Hv, B), block 256; dynamic smem (see gdn_scan_smem in mod.rs).
-// Thread (r0 = tid/32, j = tid%32) owns value column j of the tile; rows r0 + 8m.
+// Sequential scan over chunks. grid (NVT, Hv, B), block 256; dynamic smem (SCAN_SMEM in mod.rs).
+// A block owns 32 value columns of one head and row. The per-chunk products are small GEMMs on shared
+// memory with register micro-tiles: thread (ty = tid/16, tx = tid%16) computes rows ty*TM.. and
+// columns tx*2, tx*2+1. The left operand is always read as A^T ([inner][outer], contiguous outer), so a
+// warp reads it with broadcasts and the right operand ([inner][32]) with one 128-byte row.
 
 struct ScanSmem {
     float* S;    // [128][BV]   state (forward) or state gradient (backward)
-    float* M;    // [64][128]   W, Qd or Kd of the current chunk
-    float* P;    // [64][64]
+    float* M;    // [128*64]    W^T, Qd^T or Kd (forward); Kd^T, Qd or W (backward)
+    float* P;    // [64][64]    P^T (forward) or P (backward)
     float* V;    // [64][BV]    Vn (forward) / dVn (backward)
     float* D;    // [64][BV]    dO tile (backward)
     float* gc;   // [64]
@@ -205,11 +208,11 @@ __device__ __forceinline__ ScanSmem scan_smem(float* base) {
     return s;
 }
 
-// Loads a 64x128 head-major chunk into M, row i scaled by `scale(i)`.
-template <typename F>
+// Copies a row-major [64][W] chunk (W = 128 or 64) into M as is, row i scaled by scale(i).
+template <int W, typename F>
 __device__ __forceinline__ void load_rows(float* M, const float* __restrict__ src, F scale) {
-    for (int e = threadIdx.x; e < GDN_C * GDN_D / 4; e += blockDim.x) {
-        const int i = (e * 4) >> 7;
+    for (int e = threadIdx.x; e < GDN_C * W / 4; e += blockDim.x) {
+        const int i = (e * 4) / W;
         float4 v = reinterpret_cast<const float4*>(src)[e];
         const float sc = scale(i);
         v.x *= sc;
@@ -220,9 +223,49 @@ __device__ __forceinline__ void load_rows(float* M, const float* __restrict__ sr
     }
 }
 
-__device__ __forceinline__ void load_p(float* Ps, const float* __restrict__ src) {
-    for (int e = threadIdx.x; e < GDN_C * GDN_C / 4; e += blockDim.x)
-        reinterpret_cast<float4*>(Ps)[e] = reinterpret_cast<const float4*>(src)[e];
+// Copies a row-major [64][W] chunk into M transposed ([W][64]), row i scaled by scale(i).
+// Lanes take consecutive rows, so the shared-memory stores do not conflict.
+template <int W, typename F>
+__device__ __forceinline__ void load_rows_t(float* M, const float* __restrict__ src, F scale) {
+    for (int e = threadIdx.x; e < GDN_C * W / 4; e += blockDim.x) {
+        const int i = e % GDN_C, k4 = (e / GDN_C) * 4;
+        const float4 v = *reinterpret_cast<const float4*>(src + i * W + k4);
+        const float sc = scale(i);
+        M[(k4 + 0) * GDN_C + i] = v.x * sc;
+        M[(k4 + 1) * GDN_C + i] = v.y * sc;
+        M[(k4 + 2) * GDN_C + i] = v.z * sc;
+        M[(k4 + 3) * GDN_C + i] = v.w * sc;
+    }
+}
+
+// acc[r][c] += sum_k At[k*lda + i0 + r] * B[k*BV + j0 + c]   (TM a multiple of 4, TN = 2)
+template <int TM>
+__device__ __forceinline__ void mm_acc(float (&acc)[TM][2], const float* At, int lda, const float* B, int K, int i0,
+                                       int j0) {
+#pragma unroll 4
+    for (int k = 0; k < K; ++k) {
+        float a[TM];
+#pragma unroll
+        for (int r = 0; r < TM; r += 4) {
+            const float4 v = *reinterpret_cast<const float4*>(At + k * lda + i0 + r);
+            a[r] = v.x;
+            a[r + 1] = v.y;
+            a[r + 2] = v.z;
+            a[r + 3] = v.w;
+        }
+        const float2 b = *reinterpret_cast<const float2*>(B + k * GDN_BV + j0);
+#pragma unroll
+        for (int r = 0; r < TM; ++r) {
+            acc[r][0] = fmaf(a[r], b.x, acc[r][0]);
+            acc[r][1] = fmaf(a[r], b.y, acc[r][1]);
+        }
+    }
+}
+
+template <int TM>
+__device__ __forceinline__ void zero(float (&acc)[TM][2]) {
+#pragma unroll
+    for (int r = 0; r < TM; ++r) acc[r][0] = acc[r][1] = 0.0f;
 }
 
 template <typename TO>
@@ -235,10 +278,9 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
     extern __shared__ float4 smem4[];
     ScanSmem sm = scan_smem(reinterpret_cast<float*>(smem4));
     const int vt = blockIdx.x, h = blockIdx.y, b = blockIdx.z, bh = b * Hv + h;
-    const int tid = threadIdx.x, j = tid & 31, r0 = tid >> 5;
-    const int col = vt * GDN_BV + j;
-#pragma unroll
-    for (int m = 0; m < 16; ++m) sm.S[(r0 + 8 * m) * GDN_BV + j] = 0.0f;
+    const int tid = threadIdx.x, tx = tid & 15, ty = tid >> 4;
+    const int j0 = tx * 2, c0 = vt * GDN_BV;
+    for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x) sm.S[e] = 0.0f;
     for (int n = 0; n < NC; ++n) {
         const i64 cidx = (i64)bh * NC + n;
         const i64 hm = ((i64)bh * Sp + n * GDN_C) * GDN_D;  // head-major chunk offset
@@ -248,67 +290,67 @@ __device__ __forceinline__ void scan_fwd_impl(const float* __restrict__ W, const
             sm.cd[tid] = CODE[(i64)b * Sp + n * GDN_C + tid];
         }
         if (states) {
-#pragma unroll
-            for (int m = 0; m < 16; ++m) states[cidx * GDN_D * GDN_D + (r0 + 8 * m) * GDN_D + col] = sm.S[(r0 + 8 * m) * GDN_BV + j];
+            for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x)
+                states[cidx * GDN_D * GDN_D + (e >> 5) * GDN_D + c0 + (e & 31)] = sm.S[e];
         }
-        // Vn = U - W S
-        load_rows(sm.M, W + cidx * GDN_C * GDN_D, [](int) { return 1.0f; });
+        // Vn = U - W S   (rows ty*4.., columns j0, j0+1)
+        load_rows_t<GDN_D>(sm.M, W + cidx * GDN_C * GDN_D, [](int) { return 1.0f; });
         __syncthreads();
-        float vn[8];
+        float acc[4][2];
+        zero(acc);
+        mm_acc<4>(acc, sm.M, GDN_C, sm.S, GDN_D, ty * 4, j0);
+        float vn[4][2];
 #pragma unroll
-        for (int m = 0; m < 8; ++m) {
-            const int i = r0 + 8 * m;
-            float acc = 0.0f;
-#pragma unroll 8
-            for (int k = 0; k < GDN_D; ++k) acc = fmaf(sm.M[i * GDN_D + k], sm.S[k * GDN_BV + j], acc);
-            vn[m] = U[cidx * GDN_C * GDN_D + i * GDN_D + col] - acc;
-        }
+        for (int r = 0; r < 4; ++r)
+#pragma unroll
+            for (int c = 0; c < 2; ++c) vn[r][c] = U[cidx * GDN_C * GDN_D + (ty * 4 + r) * GDN_D + c0 + j0 + c] - acc[r][c];
         __syncthreads();
 #pragma unroll
-        for (int m = 0; m < 8; ++m) {
-            const int i = r0 + 8 * m;
-            sm.V[i * GDN_BV + j] = vn[m];
-            if (Vn_out) Vn_out[cidx * GDN_C * GDN_D + i * GDN_D + col] = vn[m];
+        for (int r = 0; r < 4; ++r) {
+            *reinterpret_cast<float2*>(sm.V + (ty * 4 + r) * GDN_BV + j0) = make_float2(vn[r][0], vn[r][1]);
+            if (Vn_out)
+                *reinterpret_cast<float2*>(Vn_out + cidx * GDN_C * GDN_D + (ty * 4 + r) * GDN_D + c0 + j0) =
+                    make_float2(vn[r][0], vn[r][1]);
         }
         // O = diag(c e^gc) Q S + P Vn
         if (O) {
-            load_rows(sm.M, Qh + hm, [&](int i) { return gdn_carry(sm.cd[i]) ? expf(sm.gc[i]) : 0.0f; });
-            load_p(sm.P, P + cidx * GDN_C * GDN_C);
+            load_rows_t<GDN_D>(sm.M, Qh + hm, [&](int i) { return gdn_carry(sm.cd[i]) ? expf(sm.gc[i]) : 0.0f; });
+            load_rows_t<GDN_C>(sm.P, P + cidx * GDN_C * GDN_C, [](int) { return 1.0f; });
             __syncthreads();
+            zero(acc);
+            mm_acc<4>(acc, sm.M, GDN_C, sm.S, GDN_D, ty * 4, j0);
+            mm_acc<4>(acc, sm.P, GDN_C, sm.V, GDN_C, ty * 4, j0);
 #pragma unroll
-            for (int m = 0; m < 8; ++m) {
-                const int i = r0 + 8 * m;
-                float acc = 0.0f;
-#pragma unroll 8
-                for (int k = 0; k < GDN_D; ++k) acc = fmaf(sm.M[i * GDN_D + k], sm.S[k * GDN_BV + j], acc);
-#pragma unroll 8
-                for (int l = 0; l < GDN_C; ++l) acc = fmaf(sm.P[i * GDN_C + l], sm.V[l * GDN_BV + j], acc);
-                const int tok = n * GDN_C + i;
-                if (tok < S) O[(i64)(b * S + tok) * ldo + h * GDN_D + col] = from_f32<TO>(acc);
+            for (int r = 0; r < 4; ++r) {
+                const int tok = n * GDN_C + ty * 4 + r;
+                if (tok < S) {
+                    TO* dst = O + (i64)(b * S + tok) * ldo + h * GDN_D + c0 + j0;
+                    dst[0] = from_f32<TO>(acc[r][0]);
+                    dst[1] = from_f32<TO>(acc[r][1]);
+                }
             }
-            __syncthreads();
-        } else {
-            __syncthreads();
         }
-        // S = a S + Kd^T Vn
+        __syncthreads();
+        // S = a S + Kd^T Vn   (rows ty*8.. of S)
         const int clast = sm.cd[GDN_C - 1];
         const float glast = sm.gc[GDN_C - 1];
-        load_rows(sm.M, Kh + hm, [&](int i) { return sm.cd[i] == clast ? expf(glast - sm.gc[i]) : 0.0f; });
+        load_rows<GDN_D>(sm.M, Kh + hm, [&](int i) { return sm.cd[i] == clast ? expf(glast - sm.gc[i]) : 0.0f; });
         const float a = gdn_carry(clast) ? expf(glast) : 0.0f;
         __syncthreads();
+        float su[8][2];
+        zero(su);
+        mm_acc<8>(su, sm.M, GDN_D, sm.V, GDN_C, ty * 8, j0);
 #pragma unroll
-        for (int m = 0; m < 16; ++m) {
-            const int k = r0 + 8 * m;
-            float acc = a * sm.S[k * GDN_BV + j];
-#pragma unroll 8
-            for (int i = 0; i < GDN_C; ++i) acc = fmaf(sm.M[i * GDN_D + k], sm.V[i * GDN_BV + j], acc);
-            sm.S[k * GDN_BV + j] = acc;
+        for (int r = 0; r < 8; ++r) {
+            float* sp = sm.S + (ty * 8 + r) * GDN_BV + j0;
+            sp[0] = fmaf(a, sp[0], su[r][0]);
+            sp[1] = fmaf(a, sp[1], su[r][1]);
         }
     }
     if (fin) {
         __syncthreads();
-#pragma unroll
-        for (int m = 0; m < 16; ++m) fin[(i64)bh * GDN_D * GDN_D + (r0 + 8 * m) * GDN_D + col] = sm.S[(r0 + 8 * m) * GDN_BV + j];
+        for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x)
+            fin[(i64)bh * GDN_D * GDN_D + (e >> 5) * GDN_D + c0 + (e & 31)] = sm.S[e];
     }
 }
 
@@ -337,10 +379,9 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
     ScanSmem sm = scan_smem(reinterpret_cast<float*>(smem4));
     __shared__ float red[32];
     const int vt = blockIdx.x, h = blockIdx.y, b = blockIdx.z, bh = b * Hv + h;
-    const int tid = threadIdx.x, j = tid & 31, r0 = tid >> 5;
-    const int col = vt * GDN_BV + j;
-#pragma unroll
-    for (int m = 0; m < 16; ++m) sm.S[(r0 + 8 * m) * GDN_BV + j] = 0.0f;
+    const int tid = threadIdx.x, tx = tid & 15, ty = tid >> 4;
+    const int j0 = tx * 2, c0 = vt * GDN_BV;
+    for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x) sm.S[e] = 0.0f;
     for (int n = NC - 1; n >= 0; --n) {
         const i64 cidx = (i64)bh * NC + n;
         const i64 hm = ((i64)bh * Sp + n * GDN_C) * GDN_D;
@@ -350,64 +391,47 @@ extern "C" __global__ void __launch_bounds__(256) gdn_scan_bwd(const float* __re
             sm.cd[tid] = CODE[(i64)b * Sp + n * GDN_C + tid];
         }
         float da = 0.0f;
-#pragma unroll
-        for (int m = 0; m < 16; ++m) {
-            const i64 o = cidx * GDN_D * GDN_D + (r0 + 8 * m) * GDN_D + col;
-            const float ds = sm.S[(r0 + 8 * m) * GDN_BV + j];
-            dstates[o] = ds;
-            da = fmaf(ds, states[o], da);
+        for (int e = tid; e < GDN_D * GDN_BV; e += blockDim.x) {
+            const i64 o = cidx * GDN_D * GDN_D + (e >> 5) * GDN_D + c0 + (e & 31);
+            dstates[o] = sm.S[e];
+            da = fmaf(sm.S[e], states[o], da);
         }
         da = block_sum(da, red);
         if (tid == 0) da_part[cidx * GDN_NVT + vt] = da;
         // dVn = P^T dO + Kd dS'
         const int clast = sm.cd[GDN_C - 1];
         const float glast = sm.gc[GDN_C - 1];
-        load_rows(sm.M, Kh + hm, [&](int i) { return sm.cd[i] == clast ? expf(glast - sm.gc[i]) : 0.0f; });
-        load_p(sm.P, P + cidx * GDN_C * GDN_C);
-#pragma unroll
-        for (int m = 0; m < 8; ++m) sm.D[(r0 + 8 * m) * GDN_BV + j] = dOh[hm + (r0 + 8 * m) * GDN_D + col];
+        load_rows_t<GDN_D>(sm.M, Kh + hm, [&](int i) { return sm.cd[i] == clast ? expf(glast - sm.gc[i]) : 0.0f; });
+        load_rows<GDN_C>(sm.P, P + cidx * GDN_C * GDN_C, [](int) { return 1.0f; });
+        for (int e = tid; e < GDN_C * GDN_BV; e += blockDim.x) sm.D[e] = dOh[hm + (e >> 5) * GDN_D + c0 + (e & 31)];
         __syncthreads();
-        float dv[8];
-#pragma unroll
-        for (int m = 0; m < 8; ++m) {
-            const int i = r0 + 8 * m;
-            float acc = 0.0f;
-#pragma unroll 8
-            for (int r = 0; r < GDN_C; ++r) acc = fmaf(sm.P[r * GDN_C + i], sm.D[r * GDN_BV + j], acc);
-#pragma unroll 8
-            for (int k = 0; k < GDN_D; ++k) acc = fmaf(sm.M[i * GDN_D + k], sm.S[k * GDN_BV + j], acc);
-            dv[m] = acc;
-        }
+        float acc[4][2];
+        zero(acc);
+        mm_acc<4>(acc, sm.P, GDN_C, sm.D, GDN_C, ty * 4, j0);
+        mm_acc<4>(acc, sm.M, GDN_C, sm.S, GDN_D, ty * 4, j0);
         __syncthreads();
 #pragma unroll
-        for (int m = 0; m < 8; ++m) {
-            const int i = r0 + 8 * m;
-            sm.V[i * GDN_BV + j] = dv[m];
-            dVn[cidx * GDN_C * GDN_D + i * GDN_D + col] = dv[m];
+        for (int r = 0; r < 4; ++r) {
+            const float2 v = make_float2(acc[r][0], acc[r][1]);
+            *reinterpret_cast<float2*>(sm.V + (ty * 4 + r) * GDN_BV + j0) = v;
+            *reinterpret_cast<float2*>(dVn + cidx * GDN_C * GDN_D + (ty * 4 + r) * GDN_D + c0 + j0) = v;
         }
-        // dS = a dS' + Qd^T dO - W^T dVn
-        load_rows(sm.M, Qh + hm, [&](int i) { return gdn_carry(sm.cd[i]) ? expf(sm.gc[i]) : 0.0f; });
+        // dS = a dS' + Qd^T dO - W^T dVn   (rows ty*8..)
+        load_rows<GDN_D>(sm.M, Qh + hm, [&](int i) { return gdn_carry(sm.cd[i]) ? expf(sm.gc[i]) : 0.0f; });
         const float a = gdn_carry(clast) ? expf(glast) : 0.0f;
         __syncthreads();
-        float acc[16];
-#pragma unroll
-        for (int m = 0; m < 16; ++m) {
-            const int k = r0 + 8 * m;
-            float s = a * sm.S[k * GDN_BV + j];
-#pragma unroll 8
-            for (int r = 0; r < GDN_C; ++r) s = fmaf(sm.M[r * GDN_D + k], sm.D[r * GDN_BV + j], s);
-            acc[m] = s;
-        }
+        float s1[8][2];
+        zero(s1);
+        mm_acc<8>(s1, sm.M, GDN_D, sm.D, GDN_C, ty * 8, j0);
         __syncthreads();
-        load_rows(sm.M, W + cidx * GDN_C * GDN_D, [](int) { return 1.0f; });
+        load_rows<GDN_D>(sm.M, W + cidx * GDN_C * GDN_D, [](int) { return -1.0f; });
         __syncthreads();
+        mm_acc<8>(s1, sm.M, GDN_D, sm.V, GDN_C, ty * 8, j0);
 #pragma unroll
-        for (int m = 0; m < 16; ++m) {
-            const int k = r0 + 8 * m;
-            float s = acc[m];
-#pragma unroll 8
-            for (int r = 0; r < GDN_C; ++r) s = fmaf(-sm.M[r * GDN_D + k], sm.V[r * GDN_BV + j], s);
-            sm.S[k * GDN_BV + j] = s;
+        for (int r = 0; r < 8; ++r) {
+            float* sp = sm.S + (ty * 8 + r) * GDN_BV + j0;
+            sp[0] = fmaf(a, sp[0], s1[r][0]);
+            sp[1] = fmaf(a, sp[1], s1[r][1]);
         }
     }
 }
