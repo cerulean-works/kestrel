@@ -702,6 +702,7 @@ impl Gpu {
             }),
             offset: 0,
             shape: shape.to_vec(),
+            numel,
             dtype,
         })
     }
@@ -937,14 +938,22 @@ impl Gpu {
     }
 
     /// Looks up kernel `name` in `module`, compiling and loading the module on first use.
-    #[inline]
+    /// The hit path is a direct-mapped slot compare and is inlined into op wrappers;
+    /// misses and loading live in [`Gpu::function_slow`].
+    #[inline(always)]
     pub fn function(&self, module: &KernelModule, name: &'static str) -> Result<Func> {
         let key = fn_key(module, name);
-        let slot = &self.0.fn_fast[fn_slot(&key)];
-        let (k, f) = slot.get();
+        let (k, f) = self.0.fn_fast[fn_slot(&key)].get();
         if k == key && !f.is_null() {
             return Ok(Func { raw: f, name });
         }
+        self.function_slow(module, name, key)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn function_slow(&self, module: &KernelModule, name: &'static str, key: FnKey) -> Result<Func> {
+        let slot = &self.0.fn_fast[fn_slot(&key)];
         if let Some(f) = self.0.functions.borrow().get(&key).copied() {
             slot.set((key, f));
             return Ok(Func { raw: f, name });
@@ -980,7 +989,7 @@ impl Gpu {
     }
 
     /// Launches `func` on the runtime's stream.
-    #[inline]
+    #[inline(always)]
     pub fn launch(
         &self,
         func: &Func,
@@ -1018,10 +1027,16 @@ impl Gpu {
             )
         };
         if r != 0 {
-            return check(self.api(), r, &format!("cuLaunchKernel({})", func.name));
+            return self.launch_error(r, func.name);
         }
         self.profile_end(prof, func.name);
         Ok(())
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn launch_error(&self, r: driver::CuResult, name: &'static str) -> Result<()> {
+        check(self.api(), r, &format!("cuLaunchKernel({name})"))
     }
 
     /// The cuBLAS handle bound to this runtime's stream (created on first use).
@@ -1065,10 +1080,17 @@ impl Gpu {
     }
 
     /// Records a start event when profiling is on.
+    #[inline(always)]
     pub(crate) fn profile_begin(&self) -> Option<CuEvent> {
         if !self.0.profiling.get() {
             return None;
         }
+        self.profile_record_start()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn profile_record_start(&self) -> Option<CuEvent> {
         let mut prof = self.0.profiler.borrow_mut();
         let e = self.take_event(&mut prof).ok()?;
         // SAFETY: valid event and stream.
@@ -1076,8 +1098,16 @@ impl Gpu {
         Some(e)
     }
 
+    #[inline(always)]
     pub(crate) fn profile_end(&self, start: Option<CuEvent>, label: &'static str) {
-        let Some(start) = start else { return };
+        if let Some(start) = start {
+            self.profile_record_end(start, label);
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn profile_record_end(&self, start: CuEvent, label: &'static str) {
         let mut prof = self.0.profiler.borrow_mut();
         let Ok(end) = self.take_event(&mut prof) else {
             return;
@@ -1252,6 +1282,8 @@ pub struct Tensor {
     buf: Rc<DevBuf>,
     offset: usize,
     shape: Vec<usize>,
+    /// Product of `shape`, kept so op wrappers' shape checks cost a load each.
+    numel: usize,
     dtype: DType,
 }
 
@@ -1278,8 +1310,9 @@ impl Tensor {
     pub fn dtype(&self) -> DType {
         self.dtype
     }
+    #[inline(always)]
     pub fn numel(&self) -> usize {
-        self.shape.iter().product()
+        self.numel
     }
     pub fn bytes(&self) -> usize {
         self.numel() * self.dtype.size()
@@ -1308,6 +1341,7 @@ impl Tensor {
             buf: self.buf.clone(),
             offset: self.offset,
             shape: shape.to_vec(),
+            numel: self.numel,
             dtype: self.dtype,
         }
     }
@@ -1320,6 +1354,7 @@ impl Tensor {
         Tensor {
             buf: self.buf.clone(),
             offset: self.offset + start * row * self.dtype.size(),
+            numel: row * len,
             shape,
             dtype: self.dtype,
         }

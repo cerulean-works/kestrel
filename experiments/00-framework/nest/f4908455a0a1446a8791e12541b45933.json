@@ -1,0 +1,375 @@
+{
+  "execution_id": "f4908455a0a1446a8791e12541b45933",
+  "task": "overhead",
+  "args": {
+    "n": "4096,2097152,16777216",
+    "launches": 2000,
+    "rounds": 30,
+    "margin_us": null
+  },
+  "experiment": "00-framework",
+  "idempotency_key": "kestrel-overhead-3ab6dc40a113-a7a65035eb",
+  "commit": "3ab6dc40a1131b3b8750541ddc2083e7e58d267d",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T04:26:57+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:f9f6d94d2c7c394d8adc95a116c143ccabe2299ddb42a28513d517c8945f406d",
+    "bytes": 3011371,
+    "archive_bytes": 485568
+  },
+  "status": {
+    "execution_id": "f4908455a0a1446a8791e12541b45933",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076474,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T04:28:02+08:00",
+  "finished_at": "2026-12-21T04:28:22+08:00",
+  "result": {
+    "task": "overhead",
+    "args": {
+      "n": "4096,2097152,16777216",
+      "launches": 2000,
+      "rounds": 30,
+      "margin_us": null
+    },
+    "commit": "3ab6dc40a1131b3b8750541ddc2083e7e58d267d",
+    "node": {
+      "hostname": "25a-hgpn018",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:5C:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "ok": true,
+      "build": {
+        "build_seconds": 12.964936651987955,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "overhead": {
+        "args": [
+          "overhead",
+          "--n",
+          "4096,2097152,16777216",
+          "--launches",
+          "2000",
+          "--rounds",
+          "30"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "kind": "overhead",
+            "kernel": "elementwise/residual_add residual_add_f32",
+            "n": 4096,
+            "launches_per_trial": 2000,
+            "rounds": 30,
+            "same_function": true,
+            "outputs_equal": true,
+            "framework_call": {
+              "launches": 1,
+              "device_allocs": 0,
+              "syncs": 0,
+              "memsets": 0,
+              "h2d": 0,
+              "d2h": 0
+            },
+            "direct_us_per_launch": {
+              "mean": 1.9031636166666666,
+              "sd": 0.0010209310970310996,
+              "ci95": [
+                1.9027824375341258,
+                1.9035447957992073
+              ],
+              "n": 30
+            },
+            "framework_us_per_launch": {
+              "mean": 1.8848022666666668,
+              "sd": 0.0013947045894934177,
+              "ci95": [
+                1.8842815338893817,
+                1.885322999443952
+              ],
+              "n": 30
+            },
+            "aa_diff_us": {
+              "mean": 0.0006057166666666965,
+              "sd": 0.0018287197032790601,
+              "ci95": [
+                -7.706182071930178e-05,
+                0.0012884951540526948
+              ],
+              "n": 30
+            },
+            "margin_us": 0.019026680749999997,
+            "margin_source": "2 x sd(A/A diff), floor 1% of direct",
+            "ab_diff_us": {
+              "mean": -0.018361349999999988,
+              "sd": 0.0016769048877578838,
+              "ci95": [
+                -0.018987446268717664,
+                -0.017735253731282312
+              ],
+              "n": 30
+            },
+            "verdict": "no detectable loss",
+            "host_path_ns": {
+              "direct": {
+                "mean": 2.3476838333333334,
+                "sd": 0.015958481567391755,
+                "ci95": [
+                  2.341725507469603,
+                  2.3536421591970638
+                ],
+                "n": 30
+              },
+              "framework": {
+                "mean": 36.19022050000001,
+                "sd": 0.06181315864472507,
+                "ci95": [
+                  36.167141678853,
+                  36.21329932114702
+                ],
+                "n": 30
+              },
+              "diff": {
+                "mean": 33.84253666666667,
+                "sd": 0.04934112047309227,
+                "ci95": [
+                  33.824114458199105,
+                  33.86095887513423
+                ],
+                "n": 30
+              }
+            },
+            "host_ns": {
+              "function lookup": 11.06028,
+              "args build": 2.67256,
+              "profiler hooks (off)": 2.8825,
+              "grid + checks": 3.591285
+            },
+            "device": "NVIDIA H200",
+            "commit": "3ab6dc40a1131b3b8750541ddc2083e7e58d267d"
+          },
+          {
+            "kind": "overhead",
+            "kernel": "elementwise/residual_add residual_add_f32",
+            "n": 2097152,
+            "launches_per_trial": 2000,
+            "rounds": 30,
+            "same_function": true,
+            "outputs_equal": true,
+            "framework_call": {
+              "launches": 1,
+              "device_allocs": 0,
+              "syncs": 0,
+              "memsets": 0,
+              "h2d": 0,
+              "d2h": 0
+            },
+            "direct_us_per_launch": {
+              "mean": 5.134300583333332,
+              "sd": 0.001675640845412767,
+              "ci95": [
+                5.133674959012787,
+                5.134926207653878
+              ],
+              "n": 30
+            },
+            "framework_us_per_launch": {
+              "mean": 5.133542266666666,
+              "sd": 0.0022698547869903617,
+              "ci95": [
+                5.132694784127232,
+                5.1343897492060995
+              ],
+              "n": 30
+            },
+            "aa_diff_us": {
+              "mean": 0.00037596666666651993,
+              "sd": 0.002637597293297535,
+              "ci95": [
+                -0.0006088177631298709,
+                0.0013607510964629107
+              ],
+              "n": 30
+            },
+            "margin_us": 0.051306480833333334,
+            "margin_source": "2 x sd(A/A diff), floor 1% of direct",
+            "ab_diff_us": {
+              "mean": -0.000758316666666777,
+              "sd": 0.0028388159852283496,
+              "ci95": [
+                -0.0018182289544197271,
+                0.00030159562108617326
+              ],
+              "n": 30
+            },
+            "verdict": "no detectable loss",
+            "host_path_ns": {
+              "direct": {
+                "mean": 2.348693166666666,
+                "sd": 0.0169438805189434,
+                "ci95": [
+                  2.3423669281018227,
+                  2.3550194052315097
+                ],
+                "n": 30
+              },
+              "framework": {
+                "mean": 36.190126166666666,
+                "sd": 0.048643572947607426,
+                "ci95": [
+                  36.17196439747991,
+                  36.20828793585342
+                ],
+                "n": 30
+              },
+              "diff": {
+                "mean": 33.841433,
+                "sd": 0.03535887277322533,
+                "ci95": [
+                  33.82823126239938,
+                  33.85463473760063
+                ],
+                "n": 30
+              }
+            },
+            "host_ns": {
+              "function lookup": 11.04333,
+              "args build": 2.685045,
+              "profiler hooks (off)": 2.4634549999999997,
+              "grid + checks": 3.801985
+            },
+            "device": "NVIDIA H200",
+            "commit": "3ab6dc40a1131b3b8750541ddc2083e7e58d267d"
+          },
+          {
+            "kind": "overhead",
+            "kernel": "elementwise/residual_add residual_add_f32",
+            "n": 16777216,
+            "launches_per_trial": 2000,
+            "rounds": 30,
+            "same_function": true,
+            "outputs_equal": true,
+            "framework_call": {
+              "launches": 1,
+              "device_allocs": 0,
+              "syncs": 0,
+              "memsets": 0,
+              "h2d": 0,
+              "d2h": 0
+            },
+            "direct_us_per_launch": {
+              "mean": 58.190428866666686,
+              "sd": 0.08165331603650537,
+              "ci95": [
+                58.15994244082817,
+                58.220915292505204
+              ],
+              "n": 30
+            },
+            "framework_us_per_launch": {
+              "mean": 58.233519133333324,
+              "sd": 0.11020823635923294,
+              "ci95": [
+                58.192371322225966,
+                58.27466694444068
+              ],
+              "n": 30
+            },
+            "aa_diff_us": {
+              "mean": 0.004163900000000827,
+              "sd": 0.010667208261447986,
+              "ci95": [
+                0.00018114621421113416,
+                0.00814665378579052
+              ],
+              "n": 30
+            },
+            "margin_us": 0.5817977611666667,
+            "margin_source": "2 x sd(A/A diff), floor 1% of direct",
+            "ab_diff_us": {
+              "mean": 0.04309026666666635,
+              "sd": 0.14092570839659255,
+              "ci95": [
+                -0.009526349122124404,
+                0.09570688245545711
+              ],
+              "n": 30
+            },
+            "verdict": "no detectable loss",
+            "host_path_ns": {
+              "direct": {
+                "mean": 2.348011166666667,
+                "sd": 0.017887062541137807,
+                "ci95": [
+                  2.34133277769119,
+                  2.3546895556421443
+                ],
+                "n": 30
+              },
+              "framework": {
+                "mean": 36.19110516666667,
+                "sd": 0.03565982194057278,
+                "ci95": [
+                  36.17779106541792,
+                  36.20441926791541
+                ],
+                "n": 30
+              },
+              "diff": {
+                "mean": 33.843094,
+                "sd": 0.03107190618771215,
+                "ci95": [
+                  33.831492862292016,
+                  33.854695137707985
+                ],
+                "n": 30
+              }
+            },
+            "host_ns": {
+              "function lookup": 11.052715,
+              "args build": 2.68494,
+              "profiler hooks (off)": 3.46653,
+              "grid + checks": 3.572455
+            },
+            "device": "NVIDIA H200",
+            "commit": "3ab6dc40a1131b3b8750541ddc2083e7e58d267d"
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 17.69233255099971
+      }
+    },
+    "ok": true
+  }
+}

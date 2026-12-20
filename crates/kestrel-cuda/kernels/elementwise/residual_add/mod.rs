@@ -35,10 +35,11 @@ pub fn forward(gpu: &Gpu, h: &Tensor, r: &Tensor) -> Result<()> {
 
 /// `out = h + r` (`out` may be `h`).
 pub fn forward_into(gpu: &Gpu, h: &Tensor, r: &Tensor, out: &Tensor) -> Result<()> {
-    assert_eq!(h.dtype(), DType::F32);
-    assert_eq!(out.dtype(), DType::F32);
-    assert_eq!(out.numel(), h.numel());
-    assert_eq!(h.numel(), r.numel());
+    let n = h.numel();
+    assert!(
+        h.dtype() == DType::F32 && out.dtype() == DType::F32 && out.numel() == n && r.numel() == n,
+        "residual_add: h {h:?}, r {r:?}, out {out:?}"
+    );
     let name = match r.dtype() {
         DType::F32 => "residual_add_f32",
         DType::BF16 => "residual_add_bf16",
@@ -47,10 +48,10 @@ pub fn forward_into(gpu: &Gpu, h: &Tensor, r: &Tensor, out: &Tensor) -> Result<(
     let f = gpu.function(&MODULE, name)?;
     gpu.launch(
         &f,
-        (grid_for(gpu, h.numel()), 1, 1),
+        (grid_for(gpu, n), 1, 1),
         (256, 1, 1),
         0,
-        &Args::new().ptr(h).ptr(r).ptr(out).i64(h.numel() as i64),
+        &Args::new().ptr(h).ptr(r).ptr(out).i64(n as i64),
     )
 }
 
