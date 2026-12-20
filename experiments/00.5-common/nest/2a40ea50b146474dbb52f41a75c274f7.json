@@ -1,0 +1,46 @@
+{
+  "execution_id": "2a40ea50b146474dbb52f41a75c274f7",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "attention/flash"
+    ],
+    "bench": [
+      "attention/flash:B=4,S=2048,Hq=8,Hkv=2,D=256",
+      "attention/flash:B=1,S=8192,Hq=8,Hkv=2,D=256",
+      "attention/flash:B=4,S=2048,Hq=40,Hkv=8,D=128",
+      "attention/flash:B=1,S=8192,Hq=40,Hkv=8,D=128",
+      "attention/flash:B=4,S=2048,Hq=32,Hkv=2,D=128",
+      "attention/flash:B=1,S=8192,Hq=32,Hkv=2,D=128",
+      "attention/flash:B=4,S=2048,Hq=8,Hkv=1,D=256,W=512",
+      "attention/flash:B=1,S=8192,Hq=8,Hkv=1,D=256,W=512",
+      "attention/flash:B=4,S=2048,Hq=8,Hkv=1,D=512",
+      "attention/flash:B=1,S=8192,Hq=8,Hkv=1,D=512",
+      "attention/flash:B=4,S=2048,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1",
+      "attention/flash:B=1,S=8192,Hq=64,Hkv=1,D=512,W=128,sinks=1,kv_same=1",
+      "attention/flash:B=4,S=2048,Hq=55,Hkv=55,D=96",
+      "attention/flash:B=1,S=8192,Hq=8,Hkv=2,D=256,packed=1"
+    ],
+    "dtype": "bf16",
+    "iters": 20,
+    "no_check": false,
+    "experiment": "00.5-common"
+  },
+  "experiment": "00.5-common",
+  "idempotency_key": "kestrel-ops-9fccc7ff15af-2814209e55",
+  "commit": "9fccc7ff15af2339ed638b78694a18a2b9f6a6dc",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "1:00:00"
+  },
+  "submitted_at": "2026-12-21T05:53:11+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/attention",
+    "digest": "sha256:1126d6760d16507d57c75ce8c53f0e5384d3044c57b0e06955bb5938c12e1100",
+    "bytes": 4444300,
+    "archive_bytes": 684868
+  }
+}
