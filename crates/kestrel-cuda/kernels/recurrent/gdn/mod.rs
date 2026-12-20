@@ -88,8 +88,13 @@ fn validate(dims: &Dims, qkv: &Tensor, g: &Tensor, beta: &Tensor, docs: &Docs) {
     }
 }
 
-/// Dynamic shared memory of the scan kernels (`ScanSmem` in gdn.cu).
-const SCAN_SMEM: u32 = ((D * BV + CHUNK * D + CHUNK * CHUNK + 2 * CHUNK * BV + 2 * CHUNK) * 4) as u32;
+/// Dynamic shared memory of the scan kernels (layouts in gdn.cu): the state tile, two padded
+/// 64x128 matrix buffers, padded P, and 64x32 tiles (Vn and U forward; dVn, dO and the 128x32
+/// state tile backward).
+const LDM: usize = D + 4;
+const LDP: usize = CHUNK + 4;
+const SCAN_FWD_SMEM: u32 = ((D * BV + 2 * CHUNK * LDM + CHUNK * LDP + 2 * CHUNK * BV) * 4) as u32;
+const SCAN_BWD_SMEM: u32 = ((D * BV + 2 * CHUNK * LDM + CHUNK * LDP + 2 * CHUNK * BV + D * BV) * 4) as u32;
 const TRI_BWD_SMEM: u32 = (4 * CHUNK * (CHUNK + 1) * 4) as u32;
 
 /// Chunk quantities shared by forward and backward.
@@ -257,12 +262,12 @@ fn scan_fwd(
 ) -> Result<()> {
     let od = o.map_or(DType::F32, Tensor::dtype);
     let f = gpu.function(&MODULE, ["gdn_scan_fwd_bf16", "gdn_scan_fwd_f32"][sfx(od)])?;
-    gpu.set_max_dynamic_smem(&f, SCAN_SMEM)?;
+    gpu.set_max_dynamic_smem(&f, SCAN_FWD_SMEM)?;
     gpu.launch(
         &f,
         (NVT as u32, dims.hv as u32, dims.b as u32),
         (256, 1, 1),
-        SCAN_SMEM,
+        SCAN_FWD_SMEM,
         &Args::new()
             .ptr(&pr.w)
             .ptr(&pr.u)
@@ -387,12 +392,12 @@ pub fn backward(
     let dvn = gpu.empty(&[n, CHUNK, D], f32_)?;
     let da = gpu.empty(&[n, NVT], f32_)?;
     let f = gpu.function(&MODULE, "gdn_scan_bwd")?;
-    gpu.set_max_dynamic_smem(&f, SCAN_SMEM)?;
+    gpu.set_max_dynamic_smem(&f, SCAN_BWD_SMEM)?;
     gpu.launch(
         &f,
         (NVT as u32, hv as u32, b as u32),
         (256, 1, 1),
-        SCAN_SMEM,
+        SCAN_BWD_SMEM,
         &Args::new()
             .ptr(&doh)
             .ptr(&pr.p)
