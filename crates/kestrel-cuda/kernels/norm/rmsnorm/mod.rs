@@ -79,6 +79,17 @@ pub fn backward_blocks(gpu: &Gpu, rows: usize) -> usize {
     rows.min(gpu.info().multiprocessors.max(1) as usize * 2)
 }
 
+/// Widest row the warp-per-row backward handles (`32 * RMSNORM_WARP_MAXK`).
+pub const WARP_MAX_D: usize = 512;
+/// Rows a block of the warp-per-row backward works on at once (`RMSNORM_WARPS`).
+const WARP_ROWS: usize = 8;
+
+/// Blocks of the warp-per-row backward: enough warps to fill the GPU, each looping
+/// over a few rows so the `dw` partials stay small.
+fn warp_backward_blocks(gpu: &Gpu, rows: usize) -> usize {
+    rows.div_ceil(WARP_ROWS).clamp(1, gpu.info().multiprocessors.max(1) as usize * 4)
+}
+
 /// Backward: `dx` (F32 `[rows, D]`) is overwritten, or accumulated into when
 /// `accumulate_dx`; `dw` (F32 `[D]`) likewise with `accumulate_dw`.
 #[allow(clippy::too_many_arguments)]
@@ -98,13 +109,23 @@ pub fn backward(
     assert_eq!(dy.numel(), x.numel());
     assert_eq!(dx.dtype(), DType::F32);
     assert_eq!(dw.dtype(), DType::F32);
-    let blocks = backward_blocks(gpu, rows);
+    let warp = d <= WARP_MAX_D;
+    let (blocks, threads, name) = if warp {
+        let name = match dy.dtype() {
+            DType::F32 => "rmsnorm_bwd_warp_f32",
+            DType::BF16 => "rmsnorm_bwd_warp_bf16",
+            t => panic!("rmsnorm: unsupported dtype {t}"),
+        };
+        (warp_backward_blocks(gpu, rows), (32 * WARP_ROWS) as u32, name)
+    } else {
+        (backward_blocks(gpu, rows), threads_for(d), kernel_name("bwd", dy.dtype()))
+    };
     let partial = gpu.empty(&[blocks, d], DType::F32)?;
-    let f = gpu.function(&MODULE, kernel_name("bwd", dy.dtype()))?;
+    let f = gpu.function(&MODULE, name)?;
     gpu.launch(
         &f,
         (blocks as u32, 1, 1),
-        (threads_for(d), 1, 1),
+        (threads, 1, 1),
         0,
         &Args::new()
             .ptr(dy)
@@ -172,6 +193,9 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     // Widths of the target models plus odd sizes that exercise the tails.
     for &(rows, d, dtype) in &[
         (67usize, 256usize, DType::F32),
+        (8192, 256, DType::BF16),
+        (1000, 512, DType::F32),
+        (77, 100, DType::BF16),
         (130, 2048, DType::F32),
         (130, 2048, DType::BF16),
         (33, 5280, DType::BF16),

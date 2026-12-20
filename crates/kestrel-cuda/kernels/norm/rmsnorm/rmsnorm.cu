@@ -91,6 +91,76 @@ extern "C" __global__ void __launch_bounds__(1024) rmsnorm_bwd_bf16(const bf16_t
     rmsnorm_bwd_impl<bf16_t>(dy, x, w, rstd, dx, dw_partial, rows, D, accumulate);
 }
 
+// Narrow rows (D <= 32 * RMSNORM_WARP_MAXK): one warp per row, so a block works on
+// RMSNORM_WARPS rows at once and a row's reduction is a warp shuffle instead of a
+// block-wide sum. Each lane keeps its columns' dw sums in registers; the warps of a
+// block add theirs in warp order (deterministic) into the block's partial row.
+#define RMSNORM_WARP_MAXK 16
+#define RMSNORM_WARPS 8
+
+template <typename T>
+__device__ __forceinline__ void rmsnorm_bwd_warp_impl(const T* __restrict__ dy, const float* __restrict__ x,
+                                                      const float* __restrict__ w, const float* __restrict__ rstd,
+                                                      float* __restrict__ dx, float* __restrict__ dw_partial,
+                                                      int rows, int D, int accumulate) {
+    __shared__ float sdw[RMSNORM_WARPS][32 * RMSNORM_WARP_MAXK];
+    const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+    float acc[RMSNORM_WARP_MAXK], wv[RMSNORM_WARP_MAXK];
+#pragma unroll
+    for (int k = 0; k < RMSNORM_WARP_MAXK; ++k) {
+        const int i = lane + 32 * k;
+        acc[k] = 0.0f;
+        wv[k] = i < D ? w[i] : 0.0f;
+    }
+    for (i64 row = (i64)blockIdx.x * RMSNORM_WARPS + warp; row < rows; row += (i64)gridDim.x * RMSNORM_WARPS) {
+        const float r = rstd[row];
+        const float* xr = x + row * D;
+        const T* dyr = dy + row * D;
+        float d[RMSNORM_WARP_MAXK], xh[RMSNORM_WARP_MAXK];
+        float dot = 0.0f;
+#pragma unroll
+        for (int k = 0; k < RMSNORM_WARP_MAXK; ++k) {
+            const int i = lane + 32 * k;
+            d[k] = i < D ? to_f32(dyr[i]) : 0.0f;
+            xh[k] = i < D ? xr[i] * r : 0.0f;
+            dot = fmaf(d[k] * wv[k], xh[k], dot);
+        }
+#pragma unroll
+        for (int o = 16; o > 0; o >>= 1) dot += __shfl_xor_sync(0xffffffffu, dot, o);
+        dot /= (float)D;
+        float* dxr = dx + row * D;
+#pragma unroll
+        for (int k = 0; k < RMSNORM_WARP_MAXK; ++k) {
+            const int i = lane + 32 * k;
+            if (i < D) {
+                const float v = r * (d[k] * wv[k] - xh[k] * dot);
+                dxr[i] = accumulate ? dxr[i] + v : v;
+                acc[k] = fmaf(d[k], xh[k], acc[k]);
+            }
+        }
+    }
+#pragma unroll
+    for (int k = 0; k < RMSNORM_WARP_MAXK; ++k) sdw[warp][lane + 32 * k] = acc[k];
+    __syncthreads();
+    for (int i = threadIdx.x; i < D; i += blockDim.x) {
+        float s = 0.0f;
+#pragma unroll
+        for (int v = 0; v < RMSNORM_WARPS; ++v) s += sdw[v][i];
+        dw_partial[(i64)blockIdx.x * D + i] = s;
+    }
+}
+
+extern "C" __global__ void __launch_bounds__(32 * RMSNORM_WARPS) rmsnorm_bwd_warp_f32(const float* dy, const float* x, const float* w,
+                                                              const float* rstd, float* dx, float* dw_partial,
+                                                              int rows, int D, int accumulate) {
+    rmsnorm_bwd_warp_impl<float>(dy, x, w, rstd, dx, dw_partial, rows, D, accumulate);
+}
+extern "C" __global__ void __launch_bounds__(32 * RMSNORM_WARPS) rmsnorm_bwd_warp_bf16(const bf16_t* dy, const float* x, const float* w,
+                                                               const float* rstd, float* dx, float* dw_partial,
+                                                               int rows, int D, int accumulate) {
+    rmsnorm_bwd_warp_impl<bf16_t>(dy, x, w, rstd, dx, dw_partial, rows, D, accumulate);
+}
+
 // dw[i] (+)= sum_b partial[b, i], summed in a fixed order (deterministic).
 extern "C" __global__ void __launch_bounds__(1024) rmsnorm_colsum(const float* __restrict__ partial, float* __restrict__ dw, int blocks, int D,
                                           int accumulate) {

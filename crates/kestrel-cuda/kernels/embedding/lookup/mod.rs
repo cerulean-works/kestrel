@@ -71,19 +71,33 @@ pub struct TokenGroups {
 }
 
 impl TokenGroups {
+    /// Counting sort, O(T + V): positions come out in increasing order within an id.
     pub fn new(ids: &[i32], vocab: usize) -> TokenGroups {
-        let mut order: Vec<i32> = (0..ids.len() as i32).filter(|&t| (0..vocab as i32).contains(&ids[t as usize])).collect();
-        order.sort_by_key(|&t| (ids[t as usize], t));
-        let mut uniq = Vec::new();
-        let mut offsets = Vec::new();
-        for (j, &t) in order.iter().enumerate() {
-            let id = ids[t as usize];
-            if uniq.last() != Some(&id) {
-                uniq.push(id);
-                offsets.push(j as i32);
+        let mut start = vec![0i32; vocab + 1];
+        for &id in ids {
+            if (0..vocab as i32).contains(&id) {
+                start[id as usize + 1] += 1;
             }
         }
-        offsets.push(order.len() as i32);
+        let mut uniq = Vec::new();
+        let mut offsets = Vec::new();
+        for v in 0..vocab {
+            if start[v + 1] > 0 {
+                uniq.push(v as i32);
+                offsets.push(start[v]);
+            }
+            start[v + 1] += start[v];
+        }
+        let total = start[vocab];
+        offsets.push(total);
+        let mut order = vec![0i32; total as usize];
+        for (t, &id) in ids.iter().enumerate() {
+            if (0..vocab as i32).contains(&id) {
+                let slot = &mut start[id as usize];
+                order[*slot as usize] = t as i32;
+                *slot += 1;
+            }
+        }
         TokenGroups { uniq, offsets, order }
     }
 }
@@ -144,4 +158,24 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     r.compare("dtable (sorted)", &runs[0], &dwant, 1e-5, 1e-5);
     r.compare("sorted run-to-run", &runs[1], &runs[0], 0.0, 0.0);
     Ok(vec![r])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TokenGroups;
+
+    #[test]
+    fn groups_match_sort() {
+        let ids: Vec<i32> = (0..500).map(|i| (i * 7919) % 53 - 1).collect();
+        let g = TokenGroups::new(&ids, 50);
+        let mut want: Vec<i32> = (0..ids.len() as i32).filter(|&t| (0..50).contains(&ids[t as usize])).collect();
+        want.sort_by_key(|&t| (ids[t as usize], t));
+        assert_eq!(g.order, want);
+        for (u, &id) in g.uniq.iter().enumerate() {
+            for j in g.offsets[u]..g.offsets[u + 1] {
+                assert_eq!(ids[g.order[j as usize] as usize], id);
+            }
+        }
+        assert_eq!(*g.offsets.last().unwrap() as usize, want.len());
+    }
 }
