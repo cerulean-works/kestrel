@@ -190,43 +190,53 @@ impl Default for Args {
 }
 
 impl Args {
+    #[inline(always)]
     pub const fn new() -> Self {
         Args {
             vals: [0; MAX_ARGS],
             len: 0,
         }
     }
-    #[inline]
+    #[inline(always)]
     fn push(mut self, v: u64) -> Self {
         assert!(self.len < MAX_ARGS, "more than {MAX_ARGS} kernel arguments");
         self.vals[self.len] = v;
         self.len += 1;
         self
     }
+    #[inline(always)]
     pub fn ptr(self, t: &Tensor) -> Self {
         self.push(t.ptr())
     }
+    #[inline(always)]
     pub fn ptr_opt(self, t: Option<&Tensor>) -> Self {
         self.push(t.map_or(0, Tensor::ptr))
     }
+    #[inline(always)]
     pub fn raw_ptr(self, p: DevicePtr) -> Self {
         self.push(p)
     }
+    #[inline(always)]
     pub fn i32(self, v: i32) -> Self {
         self.push(v as u32 as u64)
     }
+    #[inline(always)]
     pub fn u32(self, v: u32) -> Self {
         self.push(v as u64)
     }
+    #[inline(always)]
     pub fn i64(self, v: i64) -> Self {
         self.push(v as u64)
     }
+    #[inline(always)]
     pub fn f32(self, v: f32) -> Self {
         self.push(v.to_bits() as u64)
     }
+    #[inline(always)]
     pub fn len(&self) -> usize {
         self.len
     }
+    #[inline(always)]
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
@@ -904,6 +914,7 @@ impl Gpu {
     }
 
     /// Looks up kernel `name` in `module`, compiling and loading the module on first use.
+    #[inline]
     pub fn function(&self, module: &KernelModule, name: &'static str) -> Result<Func> {
         let key = fn_key(module, name);
         if let Some(f) = self.0.functions.borrow().get(&key) {
@@ -939,6 +950,7 @@ impl Gpu {
     }
 
     /// Launches `func` on the runtime's stream.
+    #[inline]
     pub fn launch(
         &self,
         func: &Func,
@@ -1226,6 +1238,7 @@ impl fmt::Debug for Tensor {
 }
 
 impl Tensor {
+    #[inline(always)]
     pub fn ptr(&self) -> DevicePtr {
         self.buf.ptr + self.offset as u64
     }

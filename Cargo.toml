@@ -22,3 +22,8 @@ all = { level = "deny", priority = -1 }
 
 [profile.release]
 debug = "line-tables-only"
+# Op wrappers live in kestrel-cuda and are called from kestrel-models: without LTO
+# and one codegen unit, the per-launch helpers (Args builder, Tensor::ptr) are not
+# inlined across the crate boundary.
+lto = "fat"
+codegen-units = 1

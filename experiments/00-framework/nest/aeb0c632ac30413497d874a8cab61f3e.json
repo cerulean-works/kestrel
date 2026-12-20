@@ -39,13 +39,424 @@
     "error_kind": null,
     "error_message": null,
     "cancel_requested": false,
-    "evidence": "current",
+    "evidence": "recorded",
     "terminal": true,
-    "exit_code": null,
-    "exit_signal": null,
+    "exit_code": 0,
+    "exit_signal": 0,
     "outcome": "returned",
     "build_log_tail": null,
     "succeeded": true
   },
-  "updated_at": "2026-12-21T04:10:26+08:00"
+  "updated_at": "2026-12-21T04:10:26+08:00",
+  "finished_at": "2026-12-21T04:11:06+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "norm/rmsnorm",
+        "embedding/lookup"
+      ],
+      "bench": [],
+      "dtype": "bf16",
+      "iters": 50,
+      "no_check": false
+    },
+    "commit": "7c7c5e9b8e11d16e791fd9f224ba38bf3c1cfb47",
+    "node": {
+      "hostname": "25a-hgpn016",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:5C:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 4.051627684966661,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "norm/rmsnorm",
+          "embedding/lookup"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "norm/rmsnorm/rmsnorm.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 306216,
+            "ms": 729.202963
+          },
+          {
+            "module": "embedding/lookup/lookup.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 27968,
+            "ms": 84.130037
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 0.8299735670443624
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "norm/rmsnorm",
+          "embedding/lookup"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=67 D=256 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 2.1513903252407351e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 7.126866490699581e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.009723901748657227,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 6.299309787365429e-06,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.38289
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=8192 D=256 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.007812738418579102,
+                "max_rel": 0.0038911688670392026,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.4312361858872384e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.005646686164700255,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 9.918212890625e-05,
+                "max_rel": 2.2676639684824944e-05,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.408116
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=1000 D=512 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 2.3517265788610352e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.3410427197204622e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.004631360371907552,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 2.288818359375e-05,
+                "max_rel": 0.00013931875858790878,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.415678
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=77 D=100 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.007792234420776367,
+                "max_rel": 0.00386387201297995,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.1857858428079598e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 9.467192190344963e-05,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 1.430511474609375e-06,
+                "max_rel": 1.2936172648912549e-05,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.420481
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=130 D=2048 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 2.196303884119493e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 6.979447829360318e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.0026656623900406006,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 0.00033575931579637465,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.42609099999999
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=130 D=2048 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.007811784744262695,
+                "max_rel": 0.0038879752058755424,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 6.979447829360318e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.002341056356624681,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 9.5367431640625e-06,
+                "max_rel": 0.00016524354238554994,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.43057499999998
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=33 D=5280 bf16",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.0078122615814208984,
+                "max_rel": 0.003888785646558557,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 6.921489133469705e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.00043524038273679277,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 2.384185791015625e-06,
+                "max_rel": 0.0013803337746131177,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.434528
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=9 D=1536 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 2.2579354860414992e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 6.947622016569523e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.0003755746097404116,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 5.282261411571171e-05,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.4384
+          },
+          {
+            "op": "norm/rmsnorm",
+            "case": "rows=5 D=16384 f32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 2.38333372856951e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "rstd",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 6.88724444449036e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "dx(+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 0.011015997992621528,
+                "atol": 1e-05
+              },
+              {
+                "what": "dw",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 0.0004949565095355467,
+                "atol": 0.0001
+              }
+            ],
+            "note": "",
+            "ms": 155.44226899999998
+          },
+          {
+            "op": "embedding/lookup",
+            "case": "V=50 D=96 T=300 scale=2",
+            "passed": true,
+            "errors": [
+              {
+                "what": "out",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dtable",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 3.0784329298739135e-07,
+                "atol": 1e-05
+              },
+              {
+                "what": "dtable (sorted)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 3.429842234116915e-07,
+                "atol": 1e-05
+              },
+              {
+                "what": "sorted run-to-run",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 0.9126380000000001
+          }
+        ],
+        "stderr_tail": "kestrel op check: 0 failing case(s)\n",
+        "seconds": 0.4289107139920816
+      },
+      "bench": [],
+      "ok": true,
+      "failed_cases": []
+    },
+    "ok": true
+  }
 }
