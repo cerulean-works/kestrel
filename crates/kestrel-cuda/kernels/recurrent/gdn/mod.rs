@@ -28,6 +28,8 @@
 //! Hosts: Qwen3.5 `Hk = Hv = 16`; Qwen4 `Hk = 16, Hv = 32`; `dk = dv = 128` (fixed here).
 
 pub mod check;
+#[cfg(test)]
+mod chunk_sim;
 pub mod cpu;
 
 pub use crate::ops::conv::short_conv::Docs;
