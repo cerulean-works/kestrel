@@ -3,7 +3,6 @@
 Run with the repo venv that has torch + transformers:  python -I hf_values.py
 """
 
-
 import torch
 from transformers.models.qwen3_5.modeling_qwen3_5 import torch_chunk_gated_delta_rule as chk
 from transformers.models.qwen3_5.modeling_qwen3_5 import torch_recurrent_gated_delta_rule as rec
