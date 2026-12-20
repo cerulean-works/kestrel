@@ -48,8 +48,8 @@
     "build_log_tail": null,
     "succeeded": true
   },
-  "updated_at": "2026-12-21T06:48:27+08:00",
-  "finished_at": "2026-12-21T06:48:27+08:00",
+  "updated_at": "2026-12-21T07:00:33+08:00",
+  "finished_at": "2026-12-21T07:00:33+08:00",
   "result": {
     "task": "parity",
     "args": {
@@ -10592,5 +10592,6 @@
       "ok": true
     },
     "ok": true
-  }
+  },
+  "result_error": "ControllerRefusalError: Too many calls from your Nest account; nothing was run. Retry in 1 seconds"
 }
