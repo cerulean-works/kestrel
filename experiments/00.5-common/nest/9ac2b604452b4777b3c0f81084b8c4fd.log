@@ -1,0 +1,17 @@
+[kestrel 05:49:17] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 05:49:37] built in 19.7s
+[kestrel 05:49:39] $ kestrel op compile --target sm_90 moe/router moe/dispatch moe/grouped_gemm moe/expert_act moe/layer -> exit 0 (2.1s)
+[kestrel 05:50:42] $ kestrel op check moe/router moe/dispatch moe/grouped_gemm moe/expert_act moe/layer -> exit 0 (63.2s)
+[kestrel 05:50:44] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=0 -> exit 0 (1.6s)
+[kestrel 05:50:53] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=1 -> exit 0 (9.4s)
+[kestrel 05:50:58] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=2 -> exit 0 (5.2s)
+[kestrel 05:51:07] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=3 -> exit 0 (8.7s)
+[kestrel 05:51:09] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=0,OVERWRITE=1 -> exit 0 (1.6s)
+[kestrel 05:51:17] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=1,OVERWRITE=1 -> exit 0 (7.8s)
+[kestrel 05:51:22] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=2,OVERWRITE=1 -> exit 0 (5.0s)
+[kestrel 05:51:29] $ kestrel op bench moe/layer --dtype bf16 --iters 20 --dims H=3,OVERWRITE=1 -> exit 0 (7.0s)
+[kestrel 05:51:37] $ kestrel op bench moe/expert_act --dtype bf16 --iters 20 --dims R=720896,F=2688,A=2 -> exit 0 (8.9s)
+[kestrel 05:51:46] $ kestrel op bench moe/expert_act --dtype bf16 --iters 20 --dims R=720896,F=2688,A=2,SCALAR=1 -> exit 0 (8.9s)
+[kestrel 05:51:47] $ kestrel op bench moe/expert_act --dtype bf16 --iters 20 --dims R=262144,F=512,A=0 -> exit 0 (1.1s)
+[kestrel 05:51:49] $ kestrel op bench moe/expert_act --dtype bf16 --iters 20 --dims R=262144,F=512,A=0,SCALAR=1 -> exit 0 (1.6s)
+[kestrel 05:51:49] $ kestrel op bench moe/router --dtype bf16 --iters 20 --dims T=32768,E=256,K=8 -> exit 0 (0.3s)
