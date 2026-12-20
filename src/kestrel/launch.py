@@ -76,13 +76,19 @@ def git_commit() -> tuple[str, bool]:
 
 def _retry(fn, *args, **kwargs):
     """Calls a Nest API, waiting out the controller's per-account rate limit."""
-    for attempt in range(8):
+    for attempt in range(30):
         try:
             return fn(*args, **kwargs)
         except nest.errors.ControllerRefusalError as exc:
-            if "Too many calls" not in str(exc) or attempt == 7:
+            text = str(exc)
+            transient = any(
+                m in text for m in ("Too many calls", "retry shortly", "retry once a Run finishes")
+            )
+            if not transient or attempt == 29:
                 raise
-            time.sleep(2 + 2 * attempt)
+            delay = 2 + 2 * attempt if "Too many calls" in text else 60
+            print(f"nest: {exc}; retrying in {delay}s", file=sys.stderr, flush=True)
+            time.sleep(delay)
     raise AssertionError("unreachable")
 
 

@@ -4,27 +4,43 @@ Cerulean 文字預訓練引擎。Rust 驅動 CUDA 執行完整訓練步，Python
 [Nest](https://github.com/cerulean-works/nest) 把工作派送到 H200 SXM，並以 Hugging Face
 Trainer 產生參考結果。全案目標是 H200 SXM BF16 正式訓練端到端 75% MFU。
 
-目前是 **Bootstrap** 階段，只驗證工具鏈和執行路徑，尚無訓練步、模型 kernel 或 MFU 數據。
+目前階段：**00 框架**。共用訓練步、kernel 函式庫、模型插件、Nest 共用任務、MFU 與實驗紀錄、
+HF 數值對照都已就緒；微型模型 `tiny` 用來驗證整條路徑，不是 MFU 目標。各組怎麼插入模型見
+[docs/plugin.md](docs/plugin.md)。
 規格與進度見 Notion：[專案規格](https://app.notion.com/p/43caca4a7ce2819ea642f2c2764ec1d3)、
 [Optimization Loop](https://app.notion.com/p/43caca4a7ce281cea5c3c68ec9f4e4ed)。
 
 ## 目錄
 
 ```text
-Cargo.toml, Cargo.lock        Rust workspace（resolver 3，edition 2024，無外部 crate）
-rust-toolchain.toml           固定 Rust 1.100.1 + rustfmt + clippy
-crates/kestrel-cuda/          CUDA 建置與連結範例
-  build.rs                    feature `cuda`：nvcc 編 kernels/*.cu，靜態連結 cudart
-  kernels/saxpy.cuh           兩條 GPU 路徑共用的 device kernel
-  kernels/smoke.cu            nvcc 路徑的 host wrapper（C ABI）
-  src/lib.rs                  安全 API；無 `cuda` feature 時回傳 NotBuilt
-  src/nvrtc.rs                執行期 NVRTC 編譯 + driver API（dlopen，不需編譯器）
-crates/kestrel-cli/           `kestrel` binary：`info`、`smoke`
-pyproject.toml, uv.lock       Python 3.14，uv 依賴群組（見下）
-src/kestrel/launch.py         Nest 入口：提交、追蹤、記錄工作（00 擴充成共用入口）
-src/kestrel/smoke.py          在節點上建置並執行 Rust + CUDA smoke test 的工作本體
-src/kestrel/toolchain.py      節點上找 CUDA、安裝固定版本 Rust
-experiments/00-framework/     實驗紀錄：events.jsonl（回報事件）、nest/<execution-id>.json
+Cargo.toml, Cargo.lock          Rust workspace（members = crates/*，edition 2024，無外部 crate）
+crates/kestrel-cuda/            GPU 執行層 + 共用 kernel
+  src/gpu.rs                    Gpu（driver API：stream、快取配置器、kernel 快取、事件、
+                                逐 launch profiler、CUDA graph、計數器）與 Tensor
+  src/blas.rs                   cuBLAS（dlopen）GEMM，row-major 介面
+  src/registry.rs               op 的 check / bench 介面
+  src/overhead.rs               框架呼叫 vs 直接 cuLaunchKernel 的抽象成本實驗
+  build.rs                      掃 kernels/{family}/{op}/mod.rs 產生 ops::*、OPS、HEADERS
+  kernels/common/kestrel.cuh    共用 device 工具（bf16、warp/block reduce）
+  kernels/{family}/{op}/        一個 op 一個目錄：*.cu + mod.rs（輸入/輸出/保存狀態、
+                                wrapper、CPU 參考、check、bench）
+crates/kestrel-engine/          共用訓練步：Model trait、參數（FP32 master + BF16 copy）、
+                                AdamW/grad clip（裝置上）、LR schedule（對齊 HF）、資料、
+                                YAML 子集設定、JSON 紀錄、MFU、張量 dump、故障注入
+crates/kestrel-models/          模型，一個 YAML key 一個目錄 src/{key}/，build.rs 自動登錄
+  src/tiny/                     微型 Llama 架構模型（端到端驗證與插件範例）
+crates/kestrel-cli/             `kestrel` binary：train / init / op / overhead / data / smoke
+configs/{model}/*.yaml          執行設定（extends 繼承、--set 覆寫）
+src/kestrel/launch.py           Nest 共用入口：run TASK、wait、status、sources、tasks
+src/kestrel/tasks/              Nest 任務，一個檔案一個（依檔名發現）：ops、train、overhead、
+                                parity、hf
+src/kestrel/remote.py           每個任務的遠端入口；runtime.py 在節點上建置並執行 kestrel
+src/kestrel/reference/{key}.py  模型的 HF 對照實作（參數名與 Rust 相同）
+src/kestrel/hf_trainer.py       HF Trainer 對照訓練（同權重、同批次、同優化器與排程）
+src/kestrel/parity.py           數值對照準則（ΔW、第一步梯度、m、v、loss、grad norm）
+experiments/{experiment}/       nest/<id>.json(.log)、runs/<id>/（run.json、steps.jsonl…）、
+                                events.jsonl（回報事件）
+docs/plugin.md                  模型、kernel、任務的插件方式與重跑指令
 ```
 
 ## 依賴與環境
@@ -110,9 +126,28 @@ execution，`--fresh` 才開新的），每 30 秒輪詢狀態，結束後把 ex
 4. 執行 `kestrel smoke --backend nvrtc`。兩者都以 FMA 比對 CPU 參考值，要求逐位元相同。
 5. 通過條件：GPU 為 H200、至少一條路徑的 kernel 與 CPU 一致、Trainer 可 import、torch 看得到 GPU。
 
-## 交給 00
+## 框架（00）
 
-- 共用入口：`src/kestrel/launch.py`（Nest 任務註冊、提交、記錄），工作本體範例
-  `src/kestrel/smoke.py`，Rust 入口 `crates/kestrel-cli/src/main.rs`，CUDA 建置
-  `crates/kestrel-cuda/build.rs`。
-- 訓練步、模型 kernel、HF 參考訓練、MFU 計算器尚未實作。
+```bash
+L="uv run --locked --no-default-groups --group dispatch python -m kestrel.launch"
+$L tasks                                                        # 可用任務
+$L run ops                                                      # 全部 kernel：NVRTC 編譯 + 數值檢查
+$L run ops norm/rmsnorm --bench norm/rmsnorm:T=8192,D=4096      # 單一 op 檢查 + bench
+$L run train --config configs/tiny/base.yaml                    # 訓練（紀錄、MFU）
+$L run train --config configs/tiny/base.yaml --config configs/tiny/unfused.yaml --repeat 3
+                                                                # 同節點交錯比較
+$L run train --config configs/tiny/base.yaml --steps 30 --profile 21:30   # 逐 kernel 時間
+$L run parity --config configs/tiny/base.yaml                   # 50 次更新 HF 對照（驗收）
+$L run hf --config configs/tiny/base.yaml                       # 與 HF Trainer 比速度
+$L run overhead                                                 # 框架 launch 抽象成本
+```
+
+- 每個任務都會在節點上從 Nest 送出的原始碼建置 `kestrel`（release，約 15 秒），kernel 以
+  NVRTC 編譯並快取在帳號快取。
+- 紀錄：`experiments/<experiment>/nest/<execution-id>.json`（+ `.log`），任務自己的紀錄在
+  `experiments/<experiment>/runs/<execution-id>/`。`experiment` 來自設定檔。
+- MFU = 100 × 每步有效模型 FLOPs ÷（步時 × GPU 數 × 989.5 TFLOP/s）。有效 FLOPs = 3 × 前向
+  矩陣乘（含 causal attention 只算可見的 query-key 對），不含 padding、重算與優化器。步時從取
+  batch 到參數更新完成（含讀回 loss 的同步）。
+- 本機不需 GPU：`kestrel op compile` 用 NVRTC 編全部 kernel；`cargo test` 驗設定、排程、資料、
+  檢查點格式。
