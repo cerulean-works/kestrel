@@ -1,0 +1,27 @@
+{
+  "execution_id": "11a90beaacf34d3193eb49d71d7ce447",
+  "task": "overhead",
+  "args": {
+    "n": "4096,2097152,16777216",
+    "launches": 2000,
+    "rounds": 30,
+    "margin_us": null
+  },
+  "experiment": "00-framework",
+  "idempotency_key": "kestrel-overhead-5095c83a16f8-a7a65035eb-r3",
+  "commit": "5095c83a16f8ff276483404a32edbdbf165f7b91",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T03:49:44+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:b12ff5996eb29c8266ad53910bba54837202a0d88d2bf3e599cfb41f81a851d1",
+    "bytes": 1266400,
+    "archive_bytes": 267554
+  }
+}

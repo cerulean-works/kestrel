@@ -1,0 +1,5 @@
+[kestrel 03:44:16] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 03:44:20] built in 4.6s
+[kestrel 03:44:22] $ kestrel op compile --target sm_90 -> exit 0 (1.6s)
+[kestrel 03:44:22] $ kestrel op check -> exit 0 (0.6s)
+[kestrel 03:44:22] $ kestrel op bench embedding/lookup --dtype bf16 --iters 50 -> exit 2 (0.0s)
