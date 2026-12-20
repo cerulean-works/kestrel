@@ -562,13 +562,15 @@ __device__ __forceinline__ void store2<bf16_t>(bf16_t* p, float a, float b, bool
 // dS^T (BF16, the same rounding as the register path) through shared memory, so D = 256
 // needs no recomputation. NB = 2 double-buffers the Q/dO tiles.
 // flags: 1 = accumulate into dK/dV (shared-KV consumers), 2 = dK and dV are one tensor
-// (K == V, written once as dK + dV).
+// (K == V, written once as dK + dV). With hsplit > 1 the query heads of a group are split
+// over hsplit CTAs (grid z = B * D/DC * hsplit) that write partial sums to dK/dV + split *
+// split_stride (an F32 workspace summed by dkv_reduce in a fixed order: still deterministic).
 template <int D, int DC, int WC, int BQ, int NB, typename TG>
 __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                          const bf16_t* __restrict__ V, const bf16_t* __restrict__ dO,
                                          const float* __restrict__ LSE, const float* __restrict__ Di,
                                          const int* __restrict__ doc_start, TG* dK, TG* dV, int S, int Hq, int Hkv,
-                                         int window, float scale, int flags) {
+                                         int window, float scale, int flags, int hsplit, i64 split_stride) {
     constexpr int BN = 64, ST = D + 8, NZ = D / DC, NT = 128 * WC, WCOL = DC / WC, BQW = BQ / WC, SP = BQ + 8;
     extern __shared__ __align__(16) unsigned char smem_raw[];
     bf16_t* sK = (bf16_t*)smem_raw;
@@ -583,8 +585,11 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
 
     const int kt = blockIdx.x;  // early key tiles see the most queries: schedule them first
     const int hk = blockIdx.y;
-    const int b = blockIdx.z / NZ, z = blockIdx.z - (blockIdx.z / NZ) * NZ;
-    const int G = Hq / Hkv;
+    const int hs = blockIdx.z % hsplit, bz = blockIdx.z / hsplit;
+    const int b = bz / NZ, z = bz - (bz / NZ) * NZ;
+    const int G = Hq / Hkv, Gs = G / hsplit, h0 = hk * G + hs * Gs;
+    dK += hs * split_stride;
+    dV += hs * split_stride;
     const int n0 = kt * BN;
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, g = lane >> 2, tig = lane & 3;
     const int wr = warp & 3, wc = warp >> 2;
@@ -592,7 +597,7 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
     const int klast = min(n0 + BN, S) - 1;
     const int qend = last_query(ds, klast, S, window);
     const int qt0 = n0 / BQ, nq = qend / BQ - qt0 + 1;
-    const int total = G * nq;
+    const int total = Gs * nq;
     const i64 ostride = (i64)Hq * D;
 
     load_tile<BN, D, ST, NT>(sK, K + (((i64)b * Hkv + hk) * S + n0) * D, D, S - n0);
@@ -601,7 +606,7 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
 
     // Issues the loads of iteration `it` (query head, query tile) into buffer `buf`.
     auto issue = [&](int it, int buf) {
-        const int h = hk * G + it / nq;
+        const int h = h0 + it / nq;
         const int p0 = (qt0 + it % nq) * BQ;
         load_tile<BQ, D, ST, NT>(sQ0 + buf * BQ * ST, Q + (((i64)b * Hq + h) * S + p0) * D, D, S - p0);
         load_tile<BQ, D, ST, NT>(sdO0 + buf * BQ * ST, dO + ((i64)b * S + p0) * ostride + h * D, ostride, S - p0);
@@ -707,6 +712,30 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
                 store2<TG>(dv0 + 8 * D + c, dv[d][2], dv[d][3], accumulate);
             }
         }
+    }
+}
+
+// Sums the hsplit F32 partials of dK and dV in split order and stores them like the dK/dV
+// epilogue (flags as there). One thread per pair of elements.
+template <typename TG>
+__device__ __forceinline__ void dkv_reduce_impl(const float* __restrict__ wk, const float* __restrict__ wv, TG* dK,
+                                                TG* dV, i64 n, int hsplit, int flags) {
+    const i64 i = 2 * ((i64)blockIdx.x * blockDim.x + threadIdx.x);
+    if (i >= n) return;
+    float2 a = *(const float2*)(wk + i), v = *(const float2*)(wv + i);
+    for (int s = 1; s < hsplit; ++s) {
+        const float2 x = *(const float2*)(wk + s * n + i), y = *(const float2*)(wv + s * n + i);
+        a.x = __fadd_rn(a.x, x.x);
+        a.y = __fadd_rn(a.y, x.y);
+        v.x = __fadd_rn(v.x, y.x);
+        v.y = __fadd_rn(v.y, y.y);
+    }
+    const bool accumulate = flags & 1;
+    if (flags & 2) {
+        store2<TG>(dK + i, __fadd_rn(a.x, v.x), __fadd_rn(a.y, v.y), accumulate);
+    } else {
+        store2<TG>(dK + i, a.x, a.y, accumulate);
+        store2<TG>(dV + i, v.x, v.y, accumulate);
     }
 }
 

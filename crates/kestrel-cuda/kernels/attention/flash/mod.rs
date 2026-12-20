@@ -194,6 +194,24 @@ impl Plan {
 
 thread_local! {
     static SMEM_SET: std::cell::RefCell<Vec<(usize, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Forces the dK/dV head split (0 = automatic); for checks and benches.
+    static HSPLIT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Query-head split of the dK/dV kernel: the smallest divisor of the group size that gives
+/// about four waves of CTAs (the causal triangle makes CTA costs very uneven), so MQA/GQA
+/// models with few KV heads still fill the GPU. Partials are reduced in a fixed order.
+fn head_split(gpu: &Gpu, g: &Heads, p: &Plan) -> usize {
+    let forced = HSPLIT.with(|h| h.get());
+    let grp = g.hq / g.hkv;
+    if forced > 0 {
+        assert!(grp.is_multiple_of(forced), "attention/flash: head split {forced} must divide {grp}");
+        return forced;
+    }
+    let ctas = g.s.div_ceil(64) * g.hkv * g.b * (g.dh / p.dkv_dc);
+    let per_sm = ((228 * 1024) / (p.dkv_smem(g.dh) as usize + 1024)).clamp(1, 2 / p.dkv_wc.min(2));
+    let slots = gpu.info().multiprocessors.max(1) as usize * per_sm;
+    (1..=grp).find(|&h| grp.is_multiple_of(h) && ctas * h >= 4 * slots).unwrap_or(grp)
 }
 
 /// Looks up a kernel and raises its dynamic shared memory limit once.
@@ -367,9 +385,24 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
     let name = if gdt == DType::F32 { p.names.dkv_f32 } else { p.names.dkv_bf16 };
     let f = func(gpu, &BWD, name, smem)?;
     let flags = i32::from(t.accumulate) | (i32::from(same) << 1);
+    let hs = head_split(gpu, &g, &p);
+    let n = g.b * g.hkv * g.s * g.dh;
+    let work = if hs > 1 {
+        Some((gpu.empty(&[hs, n], DType::F32)?, gpu.empty(&[hs, n], DType::F32)?))
+    } else {
+        None
+    };
+    let f = match &work {
+        Some(_) => func(gpu, &BWD, p.names.dkv_f32, smem)?,
+        None => f,
+    };
+    let (dk_out, dv_out, kflags) = match &work {
+        Some((wk, wv)) => (wk, wv, 0),
+        None => (t.dk, t.dv, flags),
+    };
     gpu.launch(
         &f,
-        (g.s.div_ceil(64) as u32, g.hkv as u32, (g.b * (g.dh / p.dkv_dc)) as u32),
+        (g.s.div_ceil(64) as u32, g.hkv as u32, (g.b * (g.dh / p.dkv_dc) * hs) as u32),
         ((128 * p.dkv_wc) as u32, 1, 1),
         smem,
         &Args::new()
@@ -380,15 +413,28 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
             .ptr(&saved.lse)
             .ptr(&di)
             .ptr(&saved.doc_start)
-            .ptr(t.dk)
-            .ptr(t.dv)
+            .ptr(dk_out)
+            .ptr(dv_out)
             .i32(g.s as i32)
             .i32(g.hq as i32)
             .i32(g.hkv as i32)
             .i32(cfg.window as i32)
             .f32(cfg.scale)
-            .i32(flags),
+            .i32(kflags)
+            .i32(hs as i32)
+            .i64(if hs > 1 { n as i64 } else { 0 }),
     )?;
+    if let Some((wk, wv)) = &work {
+        let name = if gdt == DType::F32 { "flash_dkv_reduce_f32" } else { "flash_dkv_reduce_bf16" };
+        let f = gpu.function(&BWD, name)?;
+        gpu.launch(
+            &f,
+            ((n / 2).div_ceil(256) as u32, 1, 1),
+            (256, 1, 1),
+            0,
+            &Args::new().ptr(wk).ptr(wv).ptr(t.dk).ptr(t.dv).i64(n as i64).i32(hs as i32).i32(flags),
+        )?;
+    }
 
     if let (Some(sinks), Some(ds)) = (&saved.sinks, t.dsinks) {
         assert!(ds.dtype() == DType::F32 && ds.numel() == g.hq, "attention/flash: dsinks F32 [Hq]");
@@ -891,6 +937,23 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         let p = make_problem(cfg, ds, 300 + i as u64, sinks, same);
         out.push(f64_case(gpu, format!("f64 {name} B={} S={s} docs", cfg.g.b), &p)?);
     }
+    // 3b. Forced dK/dV head splits (1 = whole group per CTA, up to one head per CTA; the
+    //     automatic choice depends on the GPU size) against f64.
+    let splits: Vec<(&str, Config, bool, Vec<usize>)> = vec![
+        ("nemotron [32,2,128]", Config::new(heads(2, 200, 32, 2, 128)), false, vec![1, 4, 16]),
+        ("deepseek [64,1,512] W=128 sinks K==V", Config::new(heads(1, 129, 64, 1, 512)).window(128), true, vec![1, 8]),
+    ];
+    for (i, (name, cfg, ds_same, hs_list)) in splits.into_iter().enumerate() {
+        let s = cfg.g.s;
+        let ds = doc_start_rows(cfg.g.b, s, &[s / 3, s - s / 3]);
+        let p = make_problem(cfg, ds, 350 + i as u64, ds_same, ds_same);
+        for hs in hs_list {
+            HSPLIT.with(|h| h.set(hs));
+            let r = f64_case(gpu, format!("f64 {name} S={s} docs, dK/dV head split {hs}"), &p);
+            HSPLIT.with(|h| h.set(0));
+            out.push(r?);
+        }
+    }
     // 4. Window boundaries at native heads: Gemma local (W=512, scale 1) and DeepSeek
     //    (W=128, K==V, sinks).
     for &s in &[511usize, 512, 513] {
@@ -1167,7 +1230,8 @@ fn shared_kv_checks(gpu: &Gpu) -> Result<Vec<CheckReport>> {
 
 /// Dims: `B`, `S`, `Hq`, `Hkv`, `D`, `W` (window, 0 = none), `sinks` (0/1), `kv_same` (0/1),
 /// `packed` (1 = YAML document lengths, needs B*S = 8192 in one row), `naive` (1 = also time
-/// attention/naive on the MHA-equivalent problem without window). Default: qwen35 base.
+/// attention/naive on the MHA-equivalent problem without window), `hs` (force the dK/dV
+/// query-head split; 0 = automatic). Default: qwen35 base.
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let g = Heads {
         b: args.get("B", 4),
@@ -1195,8 +1259,10 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let ds = gpu.upload_i32(&ds_host, &[g.b * g.s])?;
     let dout = gpu.upload(&rand_vec(nq, 4, 1.0), &[g.b * g.s, g.hq * g.dh], DType::BF16)?;
     let sinks = if args.get("sinks", 0) == 1 { Some(gpu.upload_f32(&rand_vec(g.hq, 5, 2.0), &[g.hq])?) } else { None };
+    HSPLIT.with(|h| h.set(args.get("hs", 0)));
+    let hs = head_split(gpu, &g, &plan(g.dh));
     let shape = format!(
-        "B={} S={} Hq={} Hkv={} D={} W={window}{}{}",
+        "B={} S={} Hq={} Hkv={} D={} W={window}{}{} hs={hs}",
         g.b,
         g.s,
         g.hq,
@@ -1270,6 +1336,7 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         out.push(BenchReport { name: "naive forward".into(), shape: nshape.clone(), samples_ms: nf, flops: nfl, bytes: 0.0 });
         out.push(BenchReport { name: "naive forward+backward".into(), shape: nshape, samples_ms: nb, flops: nfl * 3.5, bytes: 0.0 });
     }
+    HSPLIT.with(|h| h.set(0));
     Ok(out)
 }
 

@@ -17,9 +17,9 @@
     extern "C" __global__ void __launch_bounds__(128 * WC) flash_dkv_d##D##_##SUF(                             \
         const bf16_t* Q, const bf16_t* K, const bf16_t* V, const bf16_t* dO, const float* LSE,               \
         const float* Di, const int* ds, TG* dK, TG* dV, int S, int Hq, int Hkv, int window, float scale,     \
-        int flags) {                                                                                           \
+        int flags, int hsplit, long long split_stride) {                                                       \
         fa::dkv_impl<D, DC, WC, BQ, NB, TG>(Q, K, V, dO, LSE, Di, ds, dK, dV, S, Hq, Hkv, window, scale,     \
-                                            flags);                                                            \
+                                            flags, hsplit, split_stride);                                      \
     }
 // Per head dim: dQ (column warps, key tile, K/V buffers) and dK/dV (column chunk, column warps, query
 // tile, buffers). Must match `plan()` in mod.rs.
@@ -34,6 +34,15 @@ FA_BWD(96, 1, 64, 2, 96, 1, 64, 2)
 FA_BWD(128, 1, 64, 2, 128, 1, 64, 2)
 FA_BWD(256, 1, 32, 1, 256, 2, 64, 2)
 FA_BWD(512, 2, 32, 1, 256, 2, 32, 1)
+
+extern "C" __global__ void flash_dkv_reduce_bf16(const float* wk, const float* wv, bf16_t* dK, bf16_t* dV,
+                                                 long long n, int hsplit, int flags) {
+    fa::dkv_reduce_impl<bf16_t>(wk, wv, dK, dV, n, hsplit, flags);
+}
+extern "C" __global__ void flash_dkv_reduce_f32(const float* wk, const float* wv, float* dK, float* dV, long long n,
+                                                int hsplit, int flags) {
+    fa::dkv_reduce_impl<float>(wk, wv, dK, dV, n, hsplit, flags);
+}
 
 extern "C" __global__ void flash_dsink(const float* sinks, const float* LSE, const float* Di, float* dsink, int B,
                                        int S, int Hq, int accumulate) {
