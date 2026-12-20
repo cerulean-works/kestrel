@@ -450,6 +450,7 @@ fn overhead_cmd(args: &[String]) -> CliResult {
                 "direct_us_per_launch" => iv(&r.direct_us), "framework_us_per_launch" => iv(&r.framework_us),
                 "aa_diff_us" => iv(&r.aa_diff_us), "margin_us" => r.margin_us, "margin_source" => r.margin_source,
                 "ab_diff_us" => iv(&r.ab_diff_us), "verdict" => r.verdict,
+                "host_ns" => kestrel_engine::Value::Map(r.host_ns.iter().map(|(k, v)| (k.to_string(), kestrel_engine::Value::from(*v))).collect()),
                 "device" => gpu.info().name.as_str(), "commit" => kestrel_engine::record::commit(),
             }
         );

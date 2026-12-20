@@ -56,6 +56,21 @@ pub struct Report {
     pub ab_diff_us: Interval,
     pub verdict: &'static str,
     pub outputs_equal: bool,
+    /// Host cost of the framework's per-launch steps measured alone, ns per call:
+    /// function lookup, argument building, profiler hooks (off), shape checks.
+    pub host_ns: Vec<(&'static str, f64)>,
+}
+
+/// Mean host time of `f` in ns over `iters` calls (no GPU work).
+fn host_ns(iters: usize, mut f: impl FnMut()) -> f64 {
+    for _ in 0..iters / 10 {
+        f();
+    }
+    let t0 = Instant::now();
+    for _ in 0..iters {
+        f();
+    }
+    t0.elapsed().as_secs_f64() * 1e9 / iters as f64
 }
 
 /// Two-sided 95% Student t quantile.
@@ -216,7 +231,45 @@ pub fn run(gpu: &Gpu, cfg: &Config) -> Result<Report> {
     } else {
         "inconclusive"
     };
+    let iters = 200_000;
+    let host = vec![
+        (
+            "function lookup",
+            host_ns(iters, || {
+                std::hint::black_box(gpu.function(&residual_add::MODULE, "residual_add_f32").ok());
+            }),
+        ),
+        (
+            "args build",
+            host_ns(iters, || {
+                std::hint::black_box(
+                    crate::gpu::Args::new()
+                        .ptr(&h)
+                        .ptr(&r)
+                        .ptr(&out_fw)
+                        .i64(n as i64),
+                );
+            }),
+        ),
+        (
+            "profiler hooks (off)",
+            host_ns(iters, || {
+                let p = gpu.profile_begin();
+                gpu.profile_end(std::hint::black_box(p), "x");
+            }),
+        ),
+        (
+            "grid + checks",
+            host_ns(iters, || {
+                std::hint::black_box((
+                    residual_add::grid_for(gpu, h.numel()),
+                    h.numel() == r.numel(),
+                ));
+            }),
+        ),
+    ];
     Ok(Report {
+        host_ns: host,
         n,
         launches_per_trial: l,
         rounds: cfg.rounds,

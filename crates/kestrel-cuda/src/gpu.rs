@@ -251,8 +251,12 @@ struct Inner {
     modules: RefCell<HashMap<String, CuModule>>,
     /// Keyed by the addresses and lengths of the module's `dir`, `file` and the kernel
     /// name (static strings), so a lookup builds no string.
-    functions: RefCell<HashMap<FnKey, CuFunction>>,
+    functions: RefCell<HashMap<FnKey, CuFunction, FxBuild>>,
+    /// `profiler.enabled && !capturing`, read on every launch without borrowing.
+    profiling: Cell<bool>,
     counters: Cell<Counters>,
+    /// Kept apart from `counters` so a launch updates one word.
+    launches: Cell<u64>,
     profiler: RefCell<Profiler>,
     blas: OnceCell<Blas>,
     capturing: Cell<bool>,
@@ -288,6 +292,32 @@ impl Drop for Inner {
 }
 
 type FnKey = (usize, usize, usize, usize, usize);
+
+/// FxHash-style hasher for the function cache: its keys are a few pointer-sized
+/// integers, for which SipHash costs more than the rest of a launch's host work.
+#[derive(Default, Clone, Copy)]
+pub(crate) struct FxHasher(u64);
+
+impl std::hash::Hasher for FxHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.write_u64(b as u64);
+        }
+    }
+    #[inline]
+    fn write_u64(&mut self, n: u64) {
+        self.0 = (self.0.rotate_left(5) ^ n).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
+    }
+    #[inline]
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64);
+    }
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+type FxBuild = std::hash::BuildHasherDefault<FxHasher>;
 
 fn fn_key(module: &KernelModule, name: &'static str) -> FnKey {
     (
@@ -481,8 +511,10 @@ impl Gpu {
             pool: RefCell::new(HashMap::new()),
             mem: Cell::new(MemStats::default()),
             modules: RefCell::new(HashMap::new()),
-            functions: RefCell::new(HashMap::new()),
+            functions: RefCell::new(HashMap::default()),
+            profiling: Cell::new(false),
             counters: Cell::new(Counters::default()),
+            launches: Cell::new(0),
             profiler: RefCell::new(Profiler {
                 enabled: false,
                 free_events: Vec::new(),
@@ -527,7 +559,9 @@ impl Gpu {
         self.bump(|c| c.gemms += 1);
     }
     pub fn counters(&self) -> Counters {
-        self.0.counters.get()
+        let mut c = self.0.counters.get();
+        c.launches = self.0.launches.get();
+        c
     }
     pub fn mem_stats(&self) -> MemStats {
         self.0.mem.get()
@@ -916,13 +950,14 @@ impl Gpu {
         if grid.0 == 0 || grid.1 == 0 || grid.2 == 0 {
             return Ok(());
         }
-        let mut vals = args.vals;
+        // The driver reads each parameter through its pointer and only for the
+        // kernel's own parameter count; it does not write them.
         let mut params: [*mut c_void; MAX_ARGS] = [ptr::null_mut(); MAX_ARGS];
-        for (p, v) in params.iter_mut().zip(vals.iter_mut()).take(args.len) {
-            *p = (v as *mut u64).cast();
+        for (p, v) in params.iter_mut().zip(args.vals.iter()).take(args.len) {
+            *p = (v as *const u64).cast_mut().cast();
         }
         let prof = self.profile_begin();
-        self.bump(|c| c.launches += 1);
+        self.0.launches.set(self.0.launches.get() + 1);
         // SAFETY: each parameter slot holds a value of at most 8 bytes, little-endian, as
         // the kernel signature expects (checked by the op wrappers and their tests).
         let r = unsafe {
@@ -989,10 +1024,10 @@ impl Gpu {
 
     /// Records a start event when profiling is on.
     pub(crate) fn profile_begin(&self) -> Option<CuEvent> {
-        let mut prof = self.0.profiler.borrow_mut();
-        if !prof.enabled || self.0.capturing.get() {
+        if !self.0.profiling.get() {
             return None;
         }
+        let mut prof = self.0.profiler.borrow_mut();
         let e = self.take_event(&mut prof).ok()?;
         // SAFETY: valid event and stream.
         unsafe { (self.api().event_record)(e, self.0.stream) };
@@ -1014,6 +1049,7 @@ impl Gpu {
     /// by CUDA events; [`Gpu::profile_collect`] sums them by kernel name.
     pub fn set_profiling(&self, on: bool) {
         self.0.profiler.borrow_mut().enabled = on;
+        self.0.profiling.set(on && !self.0.capturing.get());
     }
 
     /// Waits for the stream and adds the pending launch timings to the totals.
@@ -1056,12 +1092,14 @@ impl Gpu {
             "cuStreamBeginCapture",
         )?;
         self.0.capturing.set(true);
+        self.0.profiling.set(false);
         Ok(())
     }
 
     pub fn end_capture(&self) -> Result<Graph> {
         let mut g: driver::CuGraph = ptr::null_mut();
         self.0.capturing.set(false);
+        self.0.profiling.set(self.0.profiler.borrow().enabled);
         // SAFETY: ends the capture begun on this stream.
         check(
             self.api(),
