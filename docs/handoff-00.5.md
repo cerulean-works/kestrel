@@ -62,8 +62,9 @@ $L run overhead
 
 - **attention**：`attention/naive` 只支援 MHA，會實體化 S×S 分數。tiny 每步約 3.2 ms 花在
   softmax，是目前最大的成本。flash attention 與 GQA 待做，或從模型組 cherry-pick。
-- **HF 對照不支援文件遮罩**：Rust 端支援 `data.eos` + `doc_masking`（位置重置、注意力不跨
-  文件），`hf_trainer.py` 還沒有對應的遮罩。目前的對照只適用沒有 eos 的資料，例如 synthetic。
+- **文件遮罩**：`data.eos` + `doc_masking` 時，Rust 重置位置、注意力不跨文件；HF 端給同規則的
+  `position_ids`，不傳 attention mask，由 transformers 偵測 packed sequence 並逐文件遮罩。
+  synthetic 資料可用 `data.eos`、`data.mean_doc` 產生文件（`configs/tiny/docs.yaml`）。對照結果見事件紀錄。
 - **單 GPU**：沒有資料平行或張量平行，MFU 分母的 GPU 數固定為 1。
 - **H200 映像沒有 C 編譯器**：kernel 一律走 NVRTC。本機可用 `--features kestrel-cli/cuda`
   走 nvcc 路徑建置。

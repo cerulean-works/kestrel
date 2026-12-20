@@ -462,13 +462,22 @@ fn overhead_cmd(args: &[String]) -> CliResult {
 fn data_cmd(args: &[String]) -> CliResult {
     if args.first().map(String::as_str) != Some("synth") {
         return Err(CliError::Usage(
-            "data synth --vocab V --rows R --seq S [--seed X] --out DIR".into(),
+            "data synth --vocab V --rows R --seq S [--seed X] [--eos E --mean-doc L] --out DIR"
+                .into(),
         ));
     }
     let f = Flags::parse(
         &args[1..],
         &[],
-        &["--vocab", "--rows", "--seq", "--seed", "--out"],
+        &[
+            "--vocab",
+            "--rows",
+            "--seq",
+            "--seed",
+            "--out",
+            "--eos",
+            "--mean-doc",
+        ],
     )?;
     let (vocab, rows, seq): (usize, usize, usize) = (
         f.num("--vocab", 0)?,
@@ -482,14 +491,23 @@ fn data_cmd(args: &[String]) -> CliResult {
     }
     let seed: u64 = f.num("--seed", 1234)?;
     let out = PathBuf::from(f.req("--out")?);
-    let toks = data::synth_tokens(vocab, rows, seq, seed);
+    let eos: Option<i32> = f
+        .get("--eos")
+        .map(|v| v.parse())
+        .transpose()
+        .map_err(|_| CliError::Usage("--eos takes an integer".into()))?;
+    let mean_doc: usize = f.num("--mean-doc", 512)?;
+    let toks = data::synth_docs(vocab, rows, seq, seed, eos, mean_doc);
     data::write_token_dir(
         &out,
         &toks,
         rows,
         seq,
         vocab,
-        &format!("kestrel synth markov8 seed={seed}"),
+        &match eos {
+            Some(e) => format!("kestrel synth markov8 seed={seed} eos={e} mean_doc={mean_doc}"),
+            None => format!("kestrel synth markov8 seed={seed}"),
+        },
     )?;
     println!(
         "{}",

@@ -53,6 +53,8 @@ pub struct DataConfig {
     /// End-of-document token: with `doc_masking`, attention never crosses it.
     pub eos: Option<i32>,
     pub doc_masking: bool,
+    /// Mean document length of synthetic data when `eos` is set.
+    pub mean_doc: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -173,6 +175,7 @@ impl RunConfig {
             seed: v.usize_or("data.seed", 1234)? as u64,
             eos: v.get("data.eos").and_then(Value::as_i64).map(|x| x as i32),
             doc_masking: v.bool_or("data.doc_masking", false)?,
+            mean_doc: v.usize_or("data.mean_doc", 512)?,
         };
         Ok(RunConfig {
             model,

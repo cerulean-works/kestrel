@@ -46,6 +46,11 @@ def run(args: dict) -> dict:
             str(s),
             "--seed",
             str(cfg.get("data", {}).get("seed", 1234)),
+            *(
+                ["--eos", str(dc["eos"]), "--mean-doc", str(dc.get("mean_doc", 512))]
+                if (dc := cfg.get("data", {})).get("eos") is not None
+                else []
+            ),
             "--out",
             str(data),
         ]
@@ -84,6 +89,8 @@ def run(args: dict) -> dict:
         str(work / "hf"),
         attn=args.get("attn", "sdpa"),
         dump=False,
+        eos=cfg.get("data", {}).get("eos"),
+        doc_masking=bool(cfg.get("data", {}).get("doc_masking", False)),
     )
     flops = rust["run"]["flops_per_step"]
     peak = (rust["run"]["device"].get("peak_bf16_tflops") or 989.5) * 1e12

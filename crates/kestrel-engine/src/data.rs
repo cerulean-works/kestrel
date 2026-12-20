@@ -248,6 +248,32 @@ pub fn synth_tokens(vocab: usize, rows: usize, seq: usize, seed: u64) -> Vec<i32
     out
 }
 
+/// [`synth_tokens`] with documents: with `eos`, each token is replaced by `eos` with
+/// probability `1 / mean_doc` (its own stream per row, so rows stay independent),
+/// giving geometric document lengths. Without `eos` this is `synth_tokens`.
+pub fn synth_docs(
+    vocab: usize,
+    rows: usize,
+    seq: usize,
+    seed: u64,
+    eos: Option<i32>,
+    mean_doc: usize,
+) -> Vec<i32> {
+    let mut out = synth_tokens(vocab, rows, seq, seed);
+    if let Some(e) = eos {
+        let p = 1.0 / mean_doc.max(1) as f64;
+        for (r, row) in out.chunks_mut(seq).enumerate() {
+            let mut rng = Rng::derive(seed, 0xE0_5000 + r as u64);
+            for t in row.iter_mut() {
+                if rng.uniform() < p {
+                    *t = e;
+                }
+            }
+        }
+    }
+    out
+}
+
 pub fn write_token_dir(
     dir: &Path,
     tokens: &[i32],
@@ -300,7 +326,14 @@ pub fn open(train: &TrainConfig, data: &DataConfig, vocab: usize) -> Result<Box<
         "synthetic" => {
             // Enough rows for the whole schedule without repeats.
             let rows = train.batch_size * train.steps.max(1);
-            let toks = synth_tokens(vocab, rows, train.seq_len, data.seed);
+            let toks = synth_docs(
+                vocab,
+                rows,
+                train.seq_len,
+                data.seed,
+                data.eos,
+                data.mean_doc,
+            );
             let desc = obj! {"kind" => "synthetic", "vocab" => vocab, "rows" => rows, "seq_len" => train.seq_len, "seed" => data.seed};
             Ok(Box::new(TokenRows::new(
                 toks,
@@ -355,6 +388,13 @@ mod tests {
     #[test]
     fn synth_is_deterministic() {
         assert_eq!(synth_tokens(100, 2, 50, 7), synth_tokens(100, 2, 50, 7));
+        assert_eq!(
+            synth_docs(100, 2, 50, 7, None, 8),
+            synth_tokens(100, 2, 50, 7)
+        );
+        let d = synth_docs(100, 4, 512, 7, Some(0), 16);
+        let n = d.iter().filter(|&&t| t == 0).count();
+        assert!((40..300).contains(&n), "eos count {n}");
         assert_ne!(synth_tokens(100, 2, 50, 7), synth_tokens(100, 2, 50, 8));
         assert!(
             synth_tokens(100, 4, 64, 1)

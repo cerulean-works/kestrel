@@ -1,0 +1,7 @@
+# base with packed documents: synthetic data with an end-of-document token
+# (geometric lengths, mean 512) and attention masked per document.
+extends: base.yaml
+data:
+  eos: 0
+  mean_doc: 512
+  doc_masking: true

@@ -10,7 +10,11 @@ Matching choices (see the project's acceptance method):
   stopped after `steps` updates by a callback (`should_training_stop`);
 - sequential batches; labels = input ids with labels[:, 0] = -100 (HF shifts), so the
   token count is B x (S - 1) as in Rust;
-- FP32 runs disable TF32; BF16 runs use Trainer's autocast over FP32 parameters.
+- FP32 runs disable TF32; BF16 runs use Trainer's autocast over FP32 parameters;
+- documents (`eos` with `doc_masking`): `position_ids` restart after each eos as in
+  `HostBatch::from_rows`, and no attention mask is passed, so transformers detects
+  the packed sequences and masks attention per document (sdpa and eager). Labels stay
+  the shifted inputs, as in Rust.
 """
 
 from __future__ import annotations
@@ -18,6 +22,20 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+
+
+def doc_positions(row, eos: int):
+    """Position of each token within its document; a document ends at (and includes)
+    an `eos` token, as in Rust's `HostBatch::from_rows`."""
+    import numpy as np
+
+    pos = np.empty(len(row), dtype=np.int64)
+    start = 0
+    for i, t in enumerate(row):
+        pos[i] = i - start
+        if t == eos:
+            start = i + 1
+    return pos
 
 
 def run_hf(
@@ -32,6 +50,8 @@ def run_hf(
     attn: str = "sdpa",
     dump: bool = True,
     seed: int = 0,
+    eos: int | None = None,
+    doc_masking: bool = False,
 ) -> dict:
     import numpy as np
     import torch
@@ -66,7 +86,10 @@ def run_hf(
             ids = torch.from_numpy(rows[i])
             labels = ids.clone()
             labels[0] = -100
-            return {"input_ids": ids, "labels": labels}
+            item = {"input_ids": ids, "labels": labels}
+            if doc_masking and eos is not None:
+                item["position_ids"] = torch.from_numpy(doc_positions(rows[i], eos))
+            return item
 
     decay, no_decay = [], []
     for _name, p in model.named_parameters():

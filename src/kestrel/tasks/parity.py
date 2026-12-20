@@ -126,6 +126,11 @@ def run(args: dict) -> dict:
             str(s),
             "--seed",
             str(cfg.get("data", {}).get("seed", 1234)),
+            *(
+                ["--eos", str(dc["eos"]), "--mean-doc", str(dc.get("mean_doc", 512))]
+                if (dc := cfg.get("data", {})).get("eos") is not None
+                else []
+            ),
             "--out",
             str(data_dir),
         ]
@@ -158,6 +163,8 @@ def run(args: dict) -> dict:
             prec,
             str(work / name),
             attn=attn,
+            eos=cfg.get("data", {}).get("eos"),
+            doc_masking=bool(cfg.get("data", {}).get("doc_masking", False)),
         )
     out["hf"] = {
         k: {
