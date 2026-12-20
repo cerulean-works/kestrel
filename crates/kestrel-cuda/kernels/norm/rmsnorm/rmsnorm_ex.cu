@@ -21,13 +21,14 @@
 //                  (over t, and over h when the weight is shared; per-block partials + colsum, deterministic)
 //
 // Kernels: `warp` (one warp per group, G <= 512, 8 groups per block), `block` (one block per
-// group, G <= 8192, x/dy cached in registers) and `big` (one block per group, any G, re-reads
+// group, G <= 8192, x/dy cached in registers; `_vN` = N 4-element chunks per thread, the
+// smallest that covers G, so narrow rows use few registers and more threads fit an SM) and `big` (one block per group, any G, re-reads
 // memory; DeepSeek mHC input norm over 4 x 5120). All need G % 4 == 0 and 4-element aligned
 // strides and pointers (vector loads).
 #include "common/kestrel.cuh"
 using namespace kst;
 
-#define NX_MAXV 4  // 4-element chunks per thread in the cached kernels
+// MAXV (template): 4-element chunks per thread in the cached kernels (1, 2 or 4).
 #define NX_WARPS 8 // groups per block in the warp kernel
 
 __device__ __forceinline__ void ld4(const float* p, float* o) {
@@ -88,7 +89,7 @@ __device__ __forceinline__ float norm_out(float x, float rs, float weff, int cas
 }
 
 // ---------------------------------------------------------------- forward (cached)
-template <typename TX, typename TY, int TEAM>
+template <typename TX, typename TY, int TEAM, int MAXV>
 __device__ __forceinline__ void nx_fwd(const TX* x, i64 x_rs, i64 x_hs, const TY* __restrict__ res, float* h_out,
                                        const float* __restrict__ w, int w_full, float offset, TY* __restrict__ y,
                                        i64 y_rs, i64 y_hs, float* __restrict__ rstd, i64 groups, int heads, int G,
@@ -100,13 +101,23 @@ __device__ __forceinline__ void nx_fwd(const TX* x, i64 x_rs, i64 x_hs, const TY
         const i64 t = gi / heads;
         const int h = (int)(gi - t * heads);
         const i64 xo = t * x_rs + (i64)h * x_hs;
-        float v[NX_MAXV][4];
+        const float* wg = w ? w + (w_full ? (i64)h * G : 0) : nullptr;
+        float v[MAXV][4], wv[MAXV][4];
         float ss = 0.0f;
 #pragma unroll
-        for (int c = 0; c < NX_MAXV; ++c) {
+        for (int c = 0; c < MAXV; ++c) {
             const int i = (lane + c * ts) * 4;
             if (i < G) {
                 ld4(x + xo + i, v[c]);
+                // Weights load with x, off the critical path after the reduction.
+                if (wg) {
+                    ld4(wg + i, wv[c]);
+#pragma unroll
+                    for (int k = 0; k < 4; ++k) wv[c][k] += offset;
+                } else {
+#pragma unroll
+                    for (int k = 0; k < 4; ++k) wv[c][k] = 1.0f;
+                }
                 if (res) {
                     float r4[4];
                     ld4(res + xo + i, r4);
@@ -122,21 +133,14 @@ __device__ __forceinline__ void nx_fwd(const TX* x, i64 x_rs, i64 x_hs, const TY
         const float r = rsqrtf(ss / (float)G + eps);
         if (lane == 0) rstd[gi] = r;
         const float rs = cast == 2 ? round_bf16(r) : r;
-        const float* wg = w ? w + (w_full ? (i64)h * G : 0) : nullptr;
         TY* yg = y + t * y_rs + (i64)h * y_hs;
 #pragma unroll
-        for (int c = 0; c < NX_MAXV; ++c) {
+        for (int c = 0; c < MAXV; ++c) {
             const int i = (lane + c * ts) * 4;
             if (i < G) {
-                float wv[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-                if (wg) {
-                    ld4(wg + i, wv);
-#pragma unroll
-                    for (int k = 0; k < 4; ++k) wv[k] += offset;
-                }
                 float o[4];
 #pragma unroll
-                for (int k = 0; k < 4; ++k) o[k] = norm_out(v[c][k], rs, wv[k], cast);
+                for (int k = 0; k < 4; ++k) o[k] = norm_out(v[c][k], rs, wv[c][k], cast);
                 st4(yg + i, o);
             }
         }
@@ -199,20 +203,20 @@ __device__ __forceinline__ void nx_fwd_big(const TX* x, i64 x_rs, i64 x_hs, cons
 // Weight shared by heads (or heads == 1): blocks loop over all groups and dw columns are i.
 // Full-width weight with heads > 1: blockIdx.y = h, blocks loop over rows, columns h*G + i.
 // dw_partial is [gridDim.x, P] with P = G (shared) or heads*G (full); NULL when there is no weight.
-template <typename TX, typename TY, typename TD, int TEAM>
+template <typename TX, typename TY, typename TD, int TEAM, int MAXV>
 __device__ __forceinline__ void nx_bwd(const TY* __restrict__ dy, i64 dy_rs, i64 dy_hs, const TX* __restrict__ x,
                                        i64 x_rs, i64 x_hs, const float* __restrict__ w, int w_full, float offset,
                                        const float* __restrict__ rstd, TD* dx, i64 dx_rs, i64 dx_hs, int acc_dx,
                                        float* __restrict__ dw_partial, int rows, int heads, int G, int cast) {
     __shared__ float scratch[32];
-    __shared__ float sdw[TEAM ? NX_WARPS * 32 * 4 * NX_MAXV : 1];
+    __shared__ float sdw[TEAM ? NX_WARPS * 32 * 4 * MAXV : 1];
     const int lane = team_lane<TEAM>(), ts = team_size<TEAM>();
     const bool full = w_full && heads > 1;
     const i64 count = full ? (i64)rows : (i64)rows * heads;
     const int hfix = full ? blockIdx.y : 0;
-    float acc[NX_MAXV][4];
+    float acc[MAXV][4];
 #pragma unroll
-    for (int c = 0; c < NX_MAXV; ++c)
+    for (int c = 0; c < MAXV; ++c)
 #pragma unroll
         for (int k = 0; k < 4; ++k) acc[c][k] = 0.0f;
 
@@ -226,10 +230,10 @@ __device__ __forceinline__ void nx_bwd(const TY* __restrict__ dy, i64 dy_rs, i64
         const float* wg = w ? (w_full ? w + (i64)h * G : w) : nullptr;
         const float r = rstd[gi];
         const float rs = cast == 2 ? round_bf16(r) : r;
-        float xv[NX_MAXV][4], gv[NX_MAXV][4];
+        float xv[MAXV][4], gv[MAXV][4];
         float dot = 0.0f;
 #pragma unroll
-        for (int c = 0; c < NX_MAXV; ++c) {
+        for (int c = 0; c < MAXV; ++c) {
             const int i = (lane + c * ts) * 4;
             if (i < G) {
                 float d4[4], w4[4] = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -256,7 +260,7 @@ __device__ __forceinline__ void nx_bwd(const TY* __restrict__ dy, i64 dy_rs, i64
         dot = team_sum<TEAM>(dot, scratch) / (float)G;
         TD* dxg = dx + t * dx_rs + (i64)h * dx_hs;
 #pragma unroll
-        for (int c = 0; c < NX_MAXV; ++c) {
+        for (int c = 0; c < MAXV; ++c) {
             const int i = (lane + c * ts) * 4;
             if (i < G) {
                 float o[4];
@@ -273,19 +277,19 @@ __device__ __forceinline__ void nx_bwd(const TY* __restrict__ dy, i64 dy_rs, i64
         // Warps add their columns in warp order (deterministic).
         const int warp = team_id<TEAM>();
 #pragma unroll
-        for (int c = 0; c < NX_MAXV; ++c)
+        for (int c = 0; c < MAXV; ++c)
 #pragma unroll
-            for (int k = 0; k < 4; ++k) sdw[warp * (32 * 4 * NX_MAXV) + (lane + c * 32) * 4 + k] = acc[c][k];
+            for (int k = 0; k < 4; ++k) sdw[warp * (32 * 4 * MAXV) + (lane + c * 32) * 4 + k] = acc[c][k];
         __syncthreads();
         const int nw = teams<TEAM>();
         for (int i = threadIdx.x; i < G; i += blockDim.x) {
             float sum = 0.0f;
-            for (int v = 0; v < nw; ++v) sum += sdw[v * (32 * 4 * NX_MAXV) + i];
+            for (int v = 0; v < nw; ++v) sum += sdw[v * (32 * 4 * MAXV) + i];
             part[i] = sum;
         }
     } else {
 #pragma unroll
-        for (int c = 0; c < NX_MAXV; ++c) {
+        for (int c = 0; c < MAXV; ++c) {
             const int i = (lane + c * ts) * 4;
             if (i < G) st4(part + i, acc[c]);
         }
@@ -377,13 +381,17 @@ extern "C" __global__ void __launch_bounds__(256) nx_colsum(const float* __restr
         i64 y_rs, i64 y_hs, float *rstd, i64 groups, int heads, int G, float eps, int cast
 #define NX_FWD_PASS x, x_rs, x_hs, res, h_out, w, w_full, offset, y, y_rs, y_hs, rstd, groups, heads, G, eps, cast
 
+#define NX_FWD_V(SX, SY, TX, TY, V)                                                                              \
+    extern "C" __global__ void __launch_bounds__(32 * NX_WARPS) nx_fwd_warp_v##V##_##SX##_##SY(NX_FWD_ARGS(TX, TY)) { \
+        nx_fwd<TX, TY, 32, V>(NX_FWD_PASS);                                                                         \
+    }                                                                                                               \
+    extern "C" __global__ void __launch_bounds__(512) nx_fwd_block_v##V##_##SX##_##SY(NX_FWD_ARGS(TX, TY)) {        \
+        nx_fwd<TX, TY, 0, V>(NX_FWD_PASS);                                                                          \
+    }
 #define NX_FWD(SX, SY, TX, TY)                                                                                     \
-    extern "C" __global__ void __launch_bounds__(32 * NX_WARPS) nx_fwd_warp_##SX##_##SY(NX_FWD_ARGS(TX, TY)) {    \
-        nx_fwd<TX, TY, 32>(NX_FWD_PASS);                                                                           \
-    }                                                                                                              \
-    extern "C" __global__ void __launch_bounds__(512) nx_fwd_block_##SX##_##SY(NX_FWD_ARGS(TX, TY)) {             \
-        nx_fwd<TX, TY, 0>(NX_FWD_PASS);                                                                            \
-    }                                                                                                              \
+    NX_FWD_V(SX, SY, TX, TY, 1)                                                                                    \
+    NX_FWD_V(SX, SY, TX, TY, 2)                                                                                    \
+    NX_FWD_V(SX, SY, TX, TY, 4)                                                                                    \
     extern "C" __global__ void __launch_bounds__(1024) nx_fwd_big_##SX##_##SY(NX_FWD_ARGS(TX, TY)) {              \
         nx_fwd_big<TX, TY>(NX_FWD_PASS);                                                                           \
     }
@@ -400,13 +408,18 @@ NX_FWD(bf16, bf16, bf16_t, bf16_t)
 #define NX_BWD_PASS \
     dy, dy_rs, dy_hs, x, x_rs, x_hs, w, w_full, offset, rstd, dx, dx_rs, dx_hs, acc_dx, dw_partial, rows, heads, G, cast
 
+#define NX_BWD_V(SX, SY, SD, TX, TY, TD, V)                                                                         \
+    extern "C" __global__ void __launch_bounds__(32 * NX_WARPS)                                                       \
+        nx_bwd_warp_v##V##_##SX##_##SY##_##SD(NX_BWD_ARGS(TX, TY, TD)) {                                              \
+        nx_bwd<TX, TY, TD, 32, V>(NX_BWD_PASS);                                                                       \
+    }                                                                                                                 \
+    extern "C" __global__ void __launch_bounds__(512) nx_bwd_block_v##V##_##SX##_##SY##_##SD(NX_BWD_ARGS(TX, TY, TD)) { \
+        nx_bwd<TX, TY, TD, 0, V>(NX_BWD_PASS);                                                                        \
+    }
 #define NX_BWD(SX, SY, SD, TX, TY, TD)                                                                                  \
-    extern "C" __global__ void __launch_bounds__(32 * NX_WARPS) nx_bwd_warp_##SX##_##SY##_##SD(NX_BWD_ARGS(TX, TY, TD)) { \
-        nx_bwd<TX, TY, TD, 32>(NX_BWD_PASS);                                                                            \
-    }                                                                                                                   \
-    extern "C" __global__ void __launch_bounds__(512) nx_bwd_block_##SX##_##SY##_##SD(NX_BWD_ARGS(TX, TY, TD)) {       \
-        nx_bwd<TX, TY, TD, 0>(NX_BWD_PASS);                                                                             \
-    }                                                                                                                   \
+    NX_BWD_V(SX, SY, SD, TX, TY, TD, 1)                                                                                 \
+    NX_BWD_V(SX, SY, SD, TX, TY, TD, 2)                                                                                 \
+    NX_BWD_V(SX, SY, SD, TX, TY, TD, 4)                                                                                 \
     extern "C" __global__ void __launch_bounds__(1024) nx_bwd_big_##SX##_##SY##_##SD(NX_BWD_ARGS(TX, TY, TD)) {        \
         nx_bwd_big<TX, TY, TD>(NX_BWD_PASS);                                                                            \
     }

@@ -19,7 +19,7 @@
 
 use crate::gpu::{DType, Gpu, Result, Tensor};
 use crate::ops::norm::rmsnorm::{
-    self, Groups, NormSpec, Strided, Weight, backward_general, cpu_backward_general, cpu_forward_general,
+    self, Groups, NormSpec, Strided, Weight, backward_general, cpu_backward_hint, cpu_forward_hint,
     forward_general, quantize,
 };
 use crate::registry::{BenchArgs, BenchReport, CheckReport, OpEntry, rand_vec, time_iters};
@@ -111,14 +111,21 @@ fn run_case(gpu: &Gpu, c: &Case, seed: u64) -> Result<CheckReport> {
         .map(|v| if c.spec.offset != 0.0 { 0.5 * v } else { 1.0 + 0.5 * v })
         .collect();
     let w = c.weight.then_some(wv.as_slice());
-    let (y_ref, rstd_ref) = cpu_forward_general(&x, w, false, g, &c.spec, true, true);
-    let (dx_ref, dw_ref) = cpu_backward_general(&dy, &x, w, false, g, &c.spec, true, true);
     let gw = if c.weight { Some(gpu.upload_f32(&wv, &[c.dh])?) } else { None };
     let gy = gpu.empty(&[c.rows, c.heads * c.dh], B)?;
     let grstd = gpu.empty(&[g.count()], F)?;
     let gdy = gpu.upload(&dy, &[c.rows, c.heads * c.dh], B)?;
     let wbase = rand_vec(c.dh, seed + 4, 0.5);
     let gdw = if c.weight { Some(gpu.upload_f32(&wbase, &[c.dh])?) } else { None };
+    // The rstd-dependent BF16 roundings (DeepSeek's rstd cast) take the kernel's rstd, checked
+    // separately to 2e-6: an f64-vs-f32 ulp could otherwise flip a BF16 rounding.
+    {
+        let gx0 = gpu.upload(&x, &[c.rows, c.heads * c.dh], B)?;
+        forward(gpu, c.rows, c.heads, c.dh, &c.spec, dense(&gx0, c.rows, c.heads, c.dh), gw.as_ref(), dense(&gy, c.rows, c.heads, c.dh), &grstd)?;
+    }
+    let hint = gpu.to_vec_f32(&grstd)?;
+    let (y_ref, rstd_ref) = cpu_forward_hint(&x, w, false, g, &c.spec, true, true, Some(&hint));
+    let (dx_ref, dw_ref) = cpu_backward_hint(&dy, &x, w, false, g, &c.spec, true, true, Some(&hint));
     let mut r = CheckReport::new(format!(
         "{} T={} H={} Dh={} weight={} offset={} q|gate={} dx+={}",
         c.label, c.rows, c.heads, c.dh, c.weight, c.spec.offset, c.q_gate, c.accumulate_dx

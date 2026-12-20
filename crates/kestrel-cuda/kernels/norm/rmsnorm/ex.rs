@@ -183,18 +183,35 @@ pub const WARP_MAX_G: usize = 512;
 pub const BLOCK_MAX_G: usize = 8192;
 const NX_WARPS: usize = 8;
 
-fn kind(group: usize) -> Kind {
+/// Kernel for a group size, and its chunks per thread `v` (1, 2 or 4 four-element chunks:
+/// the fewest that cover the group with 32 lanes or <= 512 threads).
+fn kind(group: usize) -> (Kind, usize) {
+    let chunks = group / 4;
+    let v = |n: usize| match n {
+        0 | 1 => 1,
+        2 => 2,
+        _ => 4,
+    };
     if group <= WARP_MAX_G {
-        Kind::Warp
+        (Kind::Warp, v(chunks.div_ceil(32)))
     } else if group <= BLOCK_MAX_G {
-        Kind::Block
+        (Kind::Block, v(chunks.div_ceil(512)))
     } else {
-        Kind::Big
+        (Kind::Big, 0)
     }
 }
 
-fn block_threads(group: usize) -> u32 {
-    (group / 4).div_ceil(2).div_ceil(32).saturating_mul(32).clamp(64, 512) as u32
+fn vi(v: usize) -> usize {
+    match v {
+        1 => 0,
+        2 => 1,
+        _ => 2,
+    }
+}
+
+/// Threads of the block kernel: `v` chunks each.
+fn block_threads(group: usize, v: usize) -> u32 {
+    (group / 4).div_ceil(v).div_ceil(32).saturating_mul(32).clamp(64, 512) as u32
 }
 
 fn di(t: DType) -> usize {
@@ -210,12 +227,26 @@ macro_rules! names2 {
         [[concat!($p, "f32_f32"), concat!($p, "f32_bf16")], [concat!($p, "bf16_f32"), concat!($p, "bf16_bf16")]]
     };
 }
-const FWD: [[[&str; 2]; 2]; 3] = [names2!("nx_fwd_warp_"), names2!("nx_fwd_block_"), names2!("nx_fwd_big_")];
-const BWD: [[[[&str; 2]; 2]; 2]; 3] = [
-    [names2!("nx_bwd_warp_f32_"), names2!("nx_bwd_warp_bf16_")],
-    [names2!("nx_bwd_block_f32_"), names2!("nx_bwd_block_bf16_")],
-    [names2!("nx_bwd_big_f32_"), names2!("nx_bwd_big_bf16_")],
+/// `[warp|block][v 1,2,4][x][y]`.
+const FWD: [[[[&str; 2]; 2]; 3]; 2] = [
+    [names2!("nx_fwd_warp_v1_"), names2!("nx_fwd_warp_v2_"), names2!("nx_fwd_warp_v4_")],
+    [names2!("nx_fwd_block_v1_"), names2!("nx_fwd_block_v2_"), names2!("nx_fwd_block_v4_")],
 ];
+const FWD_BIG: [[&str; 2]; 2] = names2!("nx_fwd_big_");
+/// `[warp|block][v 1,2,4][x][dy][dx]`.
+const BWD: [[[[[&str; 2]; 2]; 2]; 3]; 2] = [
+    [
+        [names2!("nx_bwd_warp_v1_f32_"), names2!("nx_bwd_warp_v1_bf16_")],
+        [names2!("nx_bwd_warp_v2_f32_"), names2!("nx_bwd_warp_v2_bf16_")],
+        [names2!("nx_bwd_warp_v4_f32_"), names2!("nx_bwd_warp_v4_bf16_")],
+    ],
+    [
+        [names2!("nx_bwd_block_v1_f32_"), names2!("nx_bwd_block_v1_bf16_")],
+        [names2!("nx_bwd_block_v2_f32_"), names2!("nx_bwd_block_v2_bf16_")],
+        [names2!("nx_bwd_block_v4_f32_"), names2!("nx_bwd_block_v4_bf16_")],
+    ],
+];
+const BWD_BIG: [[[&str; 2]; 2]; 2] = [names2!("nx_bwd_big_f32_"), names2!("nx_bwd_big_bf16_")];
 
 /// General forward. `residual = Some((r, h_out))` first computes `h_out = x + r` (dense
 /// layouts, F32 `x`/`h_out`, `r` in the dtype of `y`) and normalizes that; `h_out` may be `x`.
@@ -251,12 +282,17 @@ pub fn forward_general(
         }
         None => (0, 0),
     };
-    let k = kind(g.group);
-    let f = gpu.function(&MODULE_EX, FWD[k as usize][di(x.t.dtype())][di(y.t.dtype())])?;
+    let (k, v) = kind(g.group);
+    let (xi, yi) = (di(x.t.dtype()), di(y.t.dtype()));
+    let name = match k {
+        Kind::Big => FWD_BIG[xi][yi],
+        _ => FWD[(k == Kind::Block) as usize][vi(v)][xi][yi],
+    };
+    let f = gpu.function(&MODULE_EX, name)?;
     let groups = g.count();
     let (blocks, threads) = match k {
         Kind::Warp => (groups.div_ceil(NX_WARPS), (32 * NX_WARPS) as u32),
-        Kind::Block => (groups, block_threads(g.group)),
+        Kind::Block => (groups, block_threads(g.group, v)),
         Kind::Big => (groups, 1024),
     };
     gpu.launch(
@@ -314,11 +350,11 @@ pub fn backward_general(
     let full = w.full() && g.heads > 1;
     let count = if full { g.rows } else { g.count() };
     let sms = gpu.info().multiprocessors.max(1) as usize;
-    let k = kind(g.group);
+    let (k, v) = kind(g.group);
     let (blocks, threads) = match k {
         Kind::Warp => (count.div_ceil(NX_WARPS).clamp(1, sms * 4), (32 * NX_WARPS) as u32),
         Kind::Block => {
-            let t = block_threads(g.group);
+            let t = block_threads(g.group, v);
             (count.clamp(1, sms * (1024 / t as usize).max(1)), t)
         }
         Kind::Big => (count.clamp(1, sms * 2), 1024),
@@ -328,7 +364,12 @@ pub fn backward_general(
         Some(_) => Some(gpu.empty(&[blocks, p], DType::F32)?),
         None => None,
     };
-    let f = gpu.function(&MODULE_EX, BWD[k as usize][di(x.t.dtype())][di(dy.t.dtype())][di(dx.t.dtype())])?;
+    let (xi, yi, di_) = (di(x.t.dtype()), di(dy.t.dtype()), di(dx.t.dtype()));
+    let name = match k {
+        Kind::Big => BWD_BIG[xi][yi][di_],
+        _ => BWD[(k == Kind::Block) as usize][vi(v)][xi][yi][di_],
+    };
+    let f = gpu.function(&MODULE_EX, name)?;
     gpu.launch(
         &f,
         (blocks as u32, if full { g.heads as u32 } else { 1 }, 1),
@@ -443,6 +484,24 @@ pub fn cpu_forward_general(
     x_bf16: bool,
     y_bf16: bool,
 ) -> (Vec<f32>, Vec<f32>) {
+    cpu_forward_hint(x, w, w_full, g, spec, x_bf16, y_bf16, None)
+}
+
+/// [`cpu_forward_general`] where the BF16 roundings that depend on rstd (`x̂` of
+/// `BeforeWeight`, rstd of `RstdToInput`) use the given FP32 rstd (the kernel's, verified
+/// separately to 2e-6) with FP32 products like the kernel. Otherwise an f64-vs-f32 difference
+/// of one FP32 ulp can flip a BF16 rounding and look like a 2^-8 error.
+#[allow(clippy::too_many_arguments)]
+pub fn cpu_forward_hint(
+    x: &[f32],
+    w: Option<&[f32]>,
+    w_full: bool,
+    g: Groups,
+    spec: &NormSpec,
+    x_bf16: bool,
+    y_bf16: bool,
+    hint: Option<&[f32]>,
+) -> (Vec<f32>, Vec<f32>) {
     let mut y = vec![0f32; x.len()];
     let mut rstd = Vec::with_capacity(g.count());
     for gi in 0..g.count() {
@@ -451,12 +510,13 @@ pub fn cpu_forward_general(
         let ms = xs.iter().map(|&v| v as f64 * v as f64).sum::<f64>() / g.group as f64;
         let r = 1.0 / (ms + spec.eps as f64).sqrt();
         rstd.push(r as f32);
-        let rs = if spec.cast == Cast::RstdToInput && x_bf16 { round_bf16(r as f32) as f64 } else { r };
+        let r32 = hint.map(|h| h[gi]);
+        let rs = if spec.cast == Cast::RstdToInput && x_bf16 { round_bf16(r32.unwrap_or(r as f32)) as f64 } else { r };
         for i in 0..g.group {
             let weff = w.map_or(1.0, |w| spec.offset as f64 + w[if w_full { h * g.group + i } else { i }] as f64);
             let mut xh = xs[i] as f64 * rs;
             if spec.cast == Cast::BeforeWeight {
-                xh = round_bf16(xh as f32) as f64;
+                xh = round_bf16(r32.map_or(xh as f32, |r| xs[i] * r)) as f64;
             }
             y[gi * g.group + i] = rnd(xh * weff, y_bf16);
         }
@@ -478,6 +538,23 @@ pub fn cpu_backward_general(
     x_bf16: bool,
     bf16_xhat: bool,
 ) -> (Vec<f32>, Option<Vec<f32>>) {
+    cpu_backward_hint(dy, x, w, w_full, g, spec, x_bf16, bf16_xhat, None)
+}
+
+/// [`cpu_backward_general`] with the kernel's rstd for the rstd-dependent roundings (see
+/// [`cpu_forward_hint`]).
+#[allow(clippy::too_many_arguments)]
+pub fn cpu_backward_hint(
+    dy: &[f32],
+    x: &[f32],
+    w: Option<&[f32]>,
+    w_full: bool,
+    g: Groups,
+    spec: &NormSpec,
+    x_bf16: bool,
+    bf16_xhat: bool,
+    hint: Option<&[f32]>,
+) -> (Vec<f32>, Option<Vec<f32>>) {
     let p = w.map_or(0, |w| w.len());
     let mut dx = vec![0f32; x.len()];
     let mut dw = vec![0f64; p];
@@ -488,7 +565,8 @@ pub fn cpu_backward_general(
         let ds = &dy[o..o + g.group];
         let ms = xs.iter().map(|&v| v as f64 * v as f64).sum::<f64>() / g.group as f64;
         let r = 1.0 / (ms + spec.eps as f64).sqrt();
-        let rs = if spec.cast == Cast::RstdToInput && x_bf16 { round_bf16(r as f32) as f64 } else { r };
+        let r32 = hint.map(|h| h[gi]);
+        let rs = if spec.cast == Cast::RstdToInput && x_bf16 { round_bf16(r32.unwrap_or(r as f32)) as f64 } else { r };
         let col = |i: usize| if w_full { h * g.group + i } else { i };
         let weff = |i: usize| w.map_or(1.0, |w| spec.offset as f64 + w[col(i)] as f64);
         let dot = (0..g.group).map(|i| ds[i] as f64 * weff(i) * xs[i] as f64 * r).sum::<f64>() / g.group as f64;
@@ -498,7 +576,7 @@ pub fn cpu_backward_general(
             if p > 0 {
                 let mut xq = xs[i] as f64 * rs;
                 if spec.cast == Cast::BeforeWeight && bf16_xhat {
-                    xq = round_bf16(xq as f32) as f64;
+                    xq = round_bf16(r32.map_or(xq as f32, |r| xs[i] * r)) as f64;
                 }
                 dw[col(i)] += ds[i] as f64 * xq;
             }
@@ -563,8 +641,6 @@ fn run_case(gpu: &Gpu, c: &Case, seed: u64) -> Result<CheckReport> {
         .collect();
     let w = (p > 0).then_some(wv.as_slice());
     let xb = c.x == DType::BF16;
-    let (y_ref, rstd_ref) = cpu_forward_general(&x, w, c.weight == 2, g, &c.spec, xb, c.y == DType::BF16);
-    let (dx_ref, dw_ref) = cpu_backward_general(&dy, &x, w, c.weight == 2, g, &c.spec, xb, true);
 
     let gx = gpu.upload(&x, &[g.rows, g.heads * g.group], c.x)?;
     let gw = if p > 0 { Some(gpu.upload_f32(&wv, &[p])?) } else { None };
@@ -576,6 +652,9 @@ fn run_case(gpu: &Gpu, c: &Case, seed: u64) -> Result<CheckReport> {
     let gy = gpu.empty(&[g.rows, g.heads * g.group], c.y)?;
     let grstd = gpu.empty(&[g.count()], DType::F32)?;
     forward_general(gpu, g, &c.spec, Strided::dense(&gx, g), wt, Strided::dense(&gy, g), &grstd, None)?;
+    let hint = gpu.to_vec_f32(&grstd)?;
+    let (y_ref, rstd_ref) = cpu_forward_hint(&x, w, c.weight == 2, g, &c.spec, xb, c.y == DType::BF16, Some(&hint));
+    let (dx_ref, dw_ref) = cpu_backward_hint(&dy, &x, w, c.weight == 2, g, &c.spec, xb, true, Some(&hint));
     let gdy = gpu.upload(&dy, &[g.rows, g.heads * g.group], c.dy)?;
     // Accumulate into a non-zero dx and dw to test the gradient-accumulation paths.
     let base = quantize(&rand_vec(n, seed + 3, 0.5), c.dx);
@@ -805,7 +884,8 @@ pub fn check_hf_golden(gpu: &Gpu, filter: impl Fn(&super::golden::Case) -> bool)
                 // The kernel's dw uses bf16(x̂) like HF BF16; HF FP32 autograd has no rounding, so
                 // compare with the CPU reference and allow the BF16 x̂ error against HF FP32
                 // (|Σ dy·(bf16(x̂)-x̂)| <= terms · 2^-9 · max|dy·x̂|).
-                let (_, cpu) = cpu_backward_general(&dy, &x, w.as_deref(), full, g, &spec, false, true);
+                let hint = gpu.to_vec_f32(&grstd)?;
+                let (_, cpu) = cpu_backward_hint(&dy, &x, w.as_deref(), full, g, &spec, false, true, Some(&hint));
                 r.compare("dw vs CPU (bf16 x̂)", &got, &pick(&cpu.unwrap(), &c.dw_idx()), a, rt);
                 r.compare("dw vs HF FP32 autograd", &got, want, terms as f64 * 2f64.powi(-9) * 4.0, 0.0);
             } else {
@@ -1011,9 +1091,20 @@ mod tests {
 
     #[test]
     fn kernel_names_cover_dtypes() {
-        assert_eq!(FWD[0][1][0], "nx_fwd_warp_bf16_f32");
-        assert_eq!(BWD[2][0][1][1], "nx_bwd_big_f32_bf16_bf16");
-        assert!(block_threads(8192) as usize * 16 >= 8192);
-        assert!(block_threads(5280) as usize * 16 >= 5280);
+        assert_eq!(FWD[0][1][1][0], "nx_fwd_warp_v2_bf16_f32");
+        assert_eq!(BWD[1][2][0][1][1], "nx_bwd_block_v4_f32_bf16_bf16");
+        assert_eq!(BWD_BIG[0][1][1], "nx_bwd_big_f32_bf16_bf16");
+        for g in [96, 128, 256, 512, 516, 1280, 1536, 2048, 2052, 4096, 5120, 5280, 8192] {
+            let (k, v) = kind(g);
+            let cover = match k {
+                Kind::Warp => 32 * 4 * v,
+                _ => block_threads(g, v) as usize * 4 * v,
+            };
+            assert!(cover >= g, "G={g} {k:?} v={v}");
+        }
+        assert_eq!(kind(256), (Kind::Warp, 2));
+        assert_eq!(kind(1536), (Kind::Block, 1));
+        assert_eq!(kind(5280), (Kind::Block, 4));
+        assert_eq!(kind(20480).0, Kind::Big);
     }
 }
