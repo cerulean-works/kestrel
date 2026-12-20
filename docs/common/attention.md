@@ -178,6 +178,7 @@ bench 維度：`B S Hq Hkv D W sinks kv_same packed naive hs`（`hs` 強制 dK/d
 | `c0a7559d921d4a7796576c9071726c3c` | `d6a00b3` | 全部 check + 17 個 bench（含 kernel 分項、`hs=1` 對照） | **60/60 通過** |
 | `2a40ea50b146474dbb52f41a75c274f7` | `9fccc7f` | 全部 check + 14 個 bench（D=512 前向/dQ 欄分割後） | 55/55 通過 |
 | `2c2f5dd382ec4d94b6926e2912f03442` | `34b24d3` 的樹（紀錄寫 `1445135`，見 `676c1f9` 說明） | 全部 check + 14 個 bench，含 naive 對照 | 55/55 通過 |
+| `e48f7871af4349dab8beb078bb3a5105` | `9ad3c01`（合併 main 後） | 同下，tiny parity `attention: flash` + packed 文件 | strict 與 calibrated 皆通過，負對照皆抓到 |
 | `51606da600144d208aa2c29bd400b227` | `676c1f9` | tiny HF parity，`attention: flash` + packed 文件（`configs/tiny/docs_flash.yaml`） | strict 與 calibrated 皆通過，負對照（skip-update、drop-row）皆抓到 |
 | `b4d456d8ea184cb59cf06916b1f59960` | `bb20fd3` | 第一版 | 52/54；W=1 時 f64 參考值恰為 0（容差下限）與 K==V 的 FMA 收縮，兩者已修 |
 
