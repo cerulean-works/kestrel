@@ -1,6 +1,6 @@
 [package]
 name = "kestrel-cli"
-description = "Kestrel engine command-line entry point (toolchain smoke test for now)."
+description = "Kestrel command line: train, op check/bench/compile, overhead experiment, data, smoke."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,6 +16,8 @@ cuda = ["kestrel-cuda/cuda"]
 
 [dependencies]
 kestrel-cuda.workspace = true
+kestrel-engine.workspace = true
+kestrel-models.workspace = true
 
 [lints]
 workspace = true

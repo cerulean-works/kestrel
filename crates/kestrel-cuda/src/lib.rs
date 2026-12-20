@@ -1,19 +1,43 @@
-//! Safe Rust API over the nvcc-compiled kernels in `kernels/`.
+//! CUDA layer of the Kestrel engine: the GPU runtime ([`gpu::Gpu`]: device, stream,
+//! caching allocator, kernel cache, events, profiling, CUDA graphs), cuBLAS GEMMs
+//! ([`blas`]) and the shared kernels under `kernels/{family}/{op}/` ([`ops`]), each with
+//! its own checks and benchmarks ([`registry`]).
 //!
-//! This is the bootstrap example of the CUDA build-and-link path: one FP32 SAXPY kernel
-//! with a CPU reference. The training step and model kernels are added on top of it by
-//! the framework work (00), not here.
+//! Every CUDA library is opened with `dlopen`, so the crate builds anywhere. Kernels are
+//! compiled at run time with NVRTC (cached on disk), or ahead of time by nvcc with the
+//! `cuda` feature (which needs a host C++ compiler; the H200 image has none).
 //!
-//! Two ways to reach the GPU, running the same kernel source (`kernels/saxpy.cuh`):
-//! - [`saxpy`] (feature `cuda`): compiled ahead of time by nvcc and linked with the static
-//!   CUDA runtime. Needs nvcc and a host C++ compiler at build time. Without the feature
-//!   it returns [`CudaError::NotBuilt`], so the workspace builds and tests anywhere.
-//! - [`nvrtc::saxpy`] (always built): compiled at run time by NVRTC and launched through
-//!   the driver API, both loaded with `dlopen`. Needs no compiler, only the libraries.
+//! The bootstrap smoke example stays: one FP32 SAXPY kernel with a CPU reference, run
+//! either through the nvcc-linked runtime API ([`saxpy`], feature `cuda`) or NVRTC
+//! ([`nvrtc::saxpy`]), from the same source `kernels/smoke/saxpy/saxpy.cuh`.
 
 use std::fmt;
 
+pub mod blas;
+pub(crate) mod dl;
+pub mod driver;
+pub mod gpu;
 pub mod nvrtc;
+pub mod overhead;
+pub mod registry;
+
+/// Generated from the `kernels/` tree by `build.rs`: [`ops`], `OPS`, `HEADERS`, fatbins.
+pub mod kernels {
+    include!(concat!(env!("OUT_DIR"), "/kernels.rs"));
+}
+pub use gpu::{Args, DType, Gpu, KernelModule, Tensor};
+pub use kernels::ops;
+
+/// How kernels are loaded in this process: `nvcc` (fatbins linked at build time, feature
+/// `cuda`) or `nvrtc` (compiled at run time; forced with `KESTREL_KERNEL_BACKEND=nvrtc`).
+pub fn kernel_backend() -> &'static str {
+    let force_nvrtc = std::env::var("KESTREL_KERNEL_BACKEND").is_ok_and(|v| v == "nvrtc");
+    if cfg!(feature = "cuda") && !force_nvrtc {
+        "nvcc"
+    } else {
+        "nvrtc"
+    }
+}
 
 /// Build-time facts about the CUDA path, for logs and smoke-test records.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,319 +1,497 @@
-//! `kestrel`: command-line entry point of the Kestrel engine.
-//!
-//! Today it only carries the toolchain smoke test that the Nest bootstrap job runs on
-//! the H200. The framework work (00) grows it into the training entry point.
+//! `kestrel`: command-line entry point of the Kestrel engine. Every command prints JSON
+//! (one object per line) on stdout; progress goes to stderr.
 //!
 //! ```text
-//! kestrel info                      build facts as JSON
+//! kestrel info                                   build facts
 //! kestrel smoke [--backend nvcc|nvrtc] [--n N] [--seed S] [--require-cuda]
-//!                                   SAXPY on the GPU vs the CPU reference, one JSON line
+//! kestrel models                                 registered model keys
+//! kestrel op list                                registered kernel ops
+//! kestrel op compile [--target sm_90] [OP...]    NVRTC-compile kernels (no GPU needed)
+//! kestrel op check [OP...]                       numerical checks vs CPU references
+//! kestrel op bench OP [--dims K=V,..] [--dtype bf16|f32] [--warmup N] [--iters N]
+//! kestrel init  --config FILE [--set k=v].. --out DIR
+//! kestrel train --config FILE [--set k=v].. [--steps N] [--init DIR] [--out DIR]
+//!               [--dump] [--fault skip-update:N|drop-row:N] [--profile A:B] [--quiet]
+//! kestrel overhead [--n N] [--launches L] [--rounds R] [--margin-us M]
+//! kestrel data synth --vocab V --rows R --seq S [--seed X] --out DIR
 //! ```
 //!
-//! Backends run the same kernel source: `nvcc` (default) was compiled ahead of time and
-//! linked in (feature `cuda`); `nvrtc` compiles it at run time and needs no compiler.
-//!
-//! ```text
-//! ```
-//!
-//! Exit status: 0 pass (or CPU-only run without `--require-cuda`), 1 GPU/CPU mismatch,
-//! 2 usage error, 3 CUDA required but unavailable or failing.
+//! Exit status: 0 ok, 1 check failed / mismatch, 2 usage, 3 CUDA or runtime error.
 
+mod smoke;
+
+use std::path::PathBuf;
 use std::process::ExitCode;
 
-use kestrel_cuda::{CudaError, build_info, device_info, nvrtc, saxpy, saxpy_cpu};
+use kestrel_cuda::registry::BenchArgs;
+use kestrel_cuda::{DType, Gpu, kernels, nvrtc, overhead};
+use kestrel_engine::config::RunConfig;
+use kestrel_engine::train::{Fault, TrainOptions, train};
+use kestrel_engine::{BuildContext, Value, checkpoint, data, obj};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Backend {
-    Nvcc,
-    Nvrtc,
-}
-
-impl Backend {
-    fn name(self) -> &'static str {
-        match self {
-            Backend::Nvcc => "nvcc",
-            Backend::Nvrtc => "nvrtc",
-        }
-    }
-}
-
-const USAGE: &str = "usage: kestrel info | kestrel smoke [--backend nvcc|nvrtc] [--n N] [--seed S] [--require-cuda]";
+const USAGE: &str = "usage: kestrel info | smoke | models | op list|compile|check|bench | init | train | overhead | data synth  (see `kestrel --help`)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
-        Some("info") if args.len() == 1 => {
-            println!("{}", info_json());
-            ExitCode::SUCCESS
+    let rest = args.get(1..).unwrap_or(&[]);
+    let r = match args.first().map(String::as_str) {
+        Some("info") => {
+            println!("{}", smoke::info_json());
+            Ok(ExitCode::SUCCESS)
         }
-        Some("smoke") => match SmokeArgs::parse(&args[1..]) {
-            Ok(smoke) => smoke.run(),
-            Err(message) => usage_error(&message),
+        Some("smoke") => match smoke::SmokeArgs::parse(rest) {
+            Ok(s) => Ok(s.run()),
+            Err(m) => return usage(&m),
         },
+        Some("models") => models(),
+        Some("op") => op(rest),
+        Some("init") => init(rest),
+        Some("train") => train_cmd(rest),
+        Some("overhead") => overhead_cmd(rest),
+        Some("data") => data_cmd(rest),
         Some("-h" | "--help") => {
-            println!("{USAGE}");
-            ExitCode::SUCCESS
+            println!(
+                "{}",
+                include_str!("main.rs")
+                    .lines()
+                    .take_while(|l| l.starts_with("//!"))
+                    .map(|l| l.trim_start_matches("//!").strip_prefix(' ').unwrap_or(""))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
+            Ok(ExitCode::SUCCESS)
         }
-        _ => usage_error("expected a command"),
+        _ => return usage("expected a command"),
+    };
+    match r {
+        Ok(code) => code,
+        Err(CliError::Usage(m)) => usage(&m),
+        Err(CliError::Run(m)) => {
+            eprintln!("kestrel: {m}");
+            println!("{}", obj! {"status" => "error", "error" => m});
+            ExitCode::from(3)
+        }
     }
 }
 
-fn usage_error(message: &str) -> ExitCode {
-    eprintln!("kestrel: {message}\n{USAGE}");
+fn usage(m: &str) -> ExitCode {
+    eprintln!("kestrel: {m}\n{USAGE}");
     ExitCode::from(2)
 }
 
-fn info_json() -> String {
-    let b = build_info();
-    format!(
-        "{{\"version\":{},\"cuda\":{},\"cuda_arch\":{},\"nvcc_version\":{},\"cuda_home\":{}}}",
-        json_str(env!("CARGO_PKG_VERSION")),
-        b.cuda,
-        json_str(b.cuda_arch),
-        json_str(b.nvcc_version),
-        json_str(b.cuda_home),
-    )
+enum CliError {
+    Usage(String),
+    Run(String),
 }
 
-#[derive(Debug, PartialEq)]
-struct SmokeArgs {
-    backend: Backend,
-    n: usize,
-    seed: u64,
-    require_cuda: bool,
+impl<E: std::fmt::Display> From<E> for CliError {
+    fn from(e: E) -> Self {
+        CliError::Run(e.to_string())
+    }
 }
 
-impl SmokeArgs {
-    fn parse(args: &[String]) -> Result<Self, String> {
-        let mut parsed = SmokeArgs {
-            backend: Backend::Nvcc,
-            n: 1 << 20,
-            seed: 0x5eed,
-            require_cuda: false,
-        };
+type CliResult = Result<ExitCode, CliError>;
+
+/// `--flag value` / `--switch` / positional parser.
+struct Flags {
+    pairs: Vec<(String, Option<String>)>,
+    positional: Vec<String>,
+}
+
+impl Flags {
+    fn parse(args: &[String], switches: &[&str], valued: &[&str]) -> Result<Flags, CliError> {
+        let mut pairs = Vec::new();
+        let mut positional = Vec::new();
         let mut it = args.iter();
-        while let Some(arg) = it.next() {
-            match arg.as_str() {
-                "--n" => parsed.n = parse_value(it.next(), "--n")?,
-                "--seed" => parsed.seed = parse_value(it.next(), "--seed")?,
-                "--require-cuda" => parsed.require_cuda = true,
-                "--backend" => {
-                    parsed.backend = match it.next().map(String::as_str) {
-                        Some("nvcc") => Backend::Nvcc,
-                        Some("nvrtc") => Backend::Nvrtc,
-                        _ => return Err("--backend needs `nvcc` or `nvrtc`".into()),
-                    }
-                }
-                other => return Err(format!("unknown argument {other:?}")),
+        while let Some(a) = it.next() {
+            if switches.contains(&a.as_str()) {
+                pairs.push((a.clone(), None));
+            } else if valued.contains(&a.as_str()) {
+                let v = it
+                    .next()
+                    .ok_or_else(|| CliError::Usage(format!("{a} needs a value")))?;
+                pairs.push((a.clone(), Some(v.clone())));
+            } else if a.starts_with("--") {
+                return Err(CliError::Usage(format!("unknown flag {a}")));
+            } else {
+                positional.push(a.clone());
             }
         }
-        Ok(parsed)
+        Ok(Flags { pairs, positional })
     }
-
-    fn run(&self) -> ExitCode {
-        let a = 1.5f32;
-        let x = pseudo_random(self.n, self.seed);
-        let y = pseudo_random(self.n, self.seed.wrapping_add(1));
-        let expected = saxpy_cpu(a, &x, &y);
-
-        let mut fields = vec![
-            ("backend", json_str(self.backend.name())),
-            ("n", self.n.to_string()),
-            ("seed", self.seed.to_string()),
-            ("build", info_json()),
-        ];
-        let (device, gpu) = match self.backend {
-            Backend::Nvcc => {
-                let device = device_info();
-                let gpu = device.clone().and_then(|_| saxpy(a, &x, &y));
-                (device, gpu)
-            }
-            Backend::Nvrtc => match nvrtc::saxpy(a, &x, &y) {
-                Ok(r) => {
-                    fields.push(("nvrtc_version", json_str(&r.nvrtc_version)));
-                    fields.push(("compile_target", json_str(&r.target)));
-                    fields.push(("compile_ms", format!("{:.2}", r.compile_ms)));
-                    (Ok(r.device), Ok(r.run))
-                }
-                Err(e) => (Err(e.clone()), Err(e)),
-            },
-        };
-
-        let code = match (&device, &gpu) {
-            (Ok(dev), Ok(run)) => {
-                let cmp = compare(&expected, &run.output);
-                fields.push(("device", device_json(dev)));
-                fields.push(("kernel_ms", format!("{:.4}", run.kernel_ms)));
-                fields.push(("max_abs_err", format!("{:e}", cmp.max_abs_err)));
-                fields.push(("mismatches", cmp.mismatches.to_string()));
-                fields.push(("first_mismatch", option_json(cmp.first_mismatch)));
-                let pass = cmp.mismatches == 0;
-                fields.push(("status", json_str(if pass { "pass" } else { "mismatch" })));
-                if pass { 0 } else { 1 }
-            }
-            (Err(CudaError::NotBuilt), _) if !self.require_cuda => {
-                fields.push(("status", json_str("cpu_only")));
-                fields.push(("error", json_str(&CudaError::NotBuilt.to_string())));
-                0
-            }
-            (Err(e), _) | (Ok(_), Err(e)) => {
-                fields.push(("status", json_str("cuda_error")));
-                fields.push(("error", json_str(&e.to_string())));
-                3
-            }
-        };
-        fields.push((
-            "checksum_cpu",
-            format!("{:e}", expected.iter().map(|&v| v as f64).sum::<f64>()),
-        ));
-        println!("{}", json_object(&fields));
-        ExitCode::from(code)
+    fn get(&self, k: &str) -> Option<&str> {
+        self.pairs
+            .iter()
+            .rev()
+            .find(|(f, _)| f == k)
+            .and_then(|(_, v)| v.as_deref())
+    }
+    fn all(&self, k: &str) -> Vec<String> {
+        self.pairs
+            .iter()
+            .filter(|(f, _)| f == k)
+            .filter_map(|(_, v)| v.clone())
+            .collect()
+    }
+    fn has(&self, k: &str) -> bool {
+        self.pairs.iter().any(|(f, _)| f == k)
+    }
+    fn num<T: std::str::FromStr>(&self, k: &str, default: T) -> Result<T, CliError> {
+        match self.get(k) {
+            None => Ok(default),
+            Some(v) => v
+                .parse()
+                .map_err(|_| CliError::Usage(format!("{k}: bad number {v:?}"))),
+        }
+    }
+    fn req(&self, k: &str) -> Result<&str, CliError> {
+        self.get(k)
+            .ok_or_else(|| CliError::Usage(format!("{k} is required")))
     }
 }
 
-fn parse_value<T: std::str::FromStr>(value: Option<&String>, flag: &str) -> Result<T, String> {
-    value
-        .ok_or_else(|| format!("{flag} needs a value"))?
-        .parse()
-        .map_err(|_| format!("{flag} needs a non-negative integer"))
+fn models() -> CliResult {
+    for m in kestrel_models::MODELS {
+        println!("{}", obj! {"key" => m.key, "summary" => m.summary});
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
-/// Deterministic inputs in [-1, 1) from a 64-bit LCG (no RNG dependency).
-fn pseudo_random(n: usize, seed: u64) -> Vec<f32> {
-    let mut state = seed
-        .wrapping_mul(6364136223846793005)
-        .wrapping_add(1442695040888963407);
-    (0..n)
-        .map(|_| {
-            state = state
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
-            ((state >> 40) as f32 / (1u64 << 24) as f32) * 2.0 - 1.0
+fn selected_ops(
+    names: &[String],
+) -> Result<Vec<&'static kestrel_cuda::registry::OpEntry>, CliError> {
+    if names.is_empty() {
+        return Ok(kernels::OPS.to_vec());
+    }
+    names
+        .iter()
+        .map(|n| {
+            kestrel_cuda::registry::find(n)
+                .ok_or_else(|| CliError::Usage(format!("unknown op {n:?} (see `kestrel op list`)")))
         })
         .collect()
 }
 
-#[derive(Debug, PartialEq)]
-struct Comparison {
-    max_abs_err: f32,
-    mismatches: usize,
-    first_mismatch: Option<usize>,
-}
-
-/// Exact comparison: CPU and GPU both use a single fused multiply-add per element.
-fn compare(expected: &[f32], actual: &[f32]) -> Comparison {
-    let mut cmp = Comparison {
-        max_abs_err: 0.0,
-        mismatches: 0,
-        first_mismatch: None,
-    };
-    if expected.len() != actual.len() {
-        cmp.mismatches = expected.len().max(actual.len());
-        cmp.first_mismatch = Some(expected.len().min(actual.len()));
-        cmp.max_abs_err = f32::INFINITY;
-        return cmp;
-    }
-    for (i, (&e, &a)) in expected.iter().zip(actual).enumerate() {
-        if e.to_bits() != a.to_bits() {
-            cmp.mismatches += 1;
-            cmp.first_mismatch.get_or_insert(i);
-            let err = (e - a).abs();
-            cmp.max_abs_err = if err.is_nan() {
-                f32::INFINITY
+fn op(args: &[String]) -> CliResult {
+    let sub = args.first().map(String::as_str).unwrap_or("");
+    let rest = args.get(1..).unwrap_or(&[]);
+    match sub {
+        "list" => {
+            for e in kernels::OPS {
+                let modules: Vec<String> = e.modules.iter().map(|m| m.path()).collect();
+                println!(
+                    "{}",
+                    obj! {"op" => e.name, "summary" => e.summary, "modules" => modules, "check" => e.check.is_some(), "bench" => e.bench.is_some()}
+                );
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        "compile" => {
+            let f = Flags::parse(rest, &[], &["--target"])?;
+            let target = f.get("--target").unwrap_or("sm_90");
+            let mut failed = 0;
+            let mut seen = std::collections::BTreeSet::new();
+            for e in selected_ops(&f.positional)? {
+                for m in e.modules {
+                    if !seen.insert(m.path()) {
+                        continue;
+                    }
+                    let t0 = std::time::Instant::now();
+                    let r = nvrtc::compile(m.source, &m.path(), kernels::HEADERS, target, &[]);
+                    let ms = t0.elapsed().as_secs_f64() * 1e3;
+                    match r {
+                        Ok(cubin) => println!(
+                            "{}",
+                            obj! {"module" => m.path(), "target" => target, "status" => "ok", "cubin_bytes" => cubin.len(), "ms" => ms}
+                        ),
+                        Err(e) => {
+                            failed += 1;
+                            println!(
+                                "{}",
+                                obj! {"module" => m.path(), "target" => target, "status" => "error", "error" => e.to_string()}
+                            );
+                        }
+                    }
+                }
+            }
+            Ok(if failed == 0 {
+                ExitCode::SUCCESS
             } else {
-                cmp.max_abs_err.max(err)
+                ExitCode::from(1)
+            })
+        }
+        "check" => {
+            let f = Flags::parse(rest, &[], &[])?;
+            let gpu = Gpu::open(0)?;
+            let mut failed = 0;
+            for e in selected_ops(&f.positional)? {
+                let Some(check) = e.check else { continue };
+                let t0 = std::time::Instant::now();
+                match check(&gpu) {
+                    Ok(reports) => {
+                        for r in reports {
+                            failed += usize::from(!r.passed);
+                            let errs: Vec<Value> = r
+                                .errors
+                                .iter()
+                                .map(|(w, a, rel, tol)| obj! {"what" => w.as_str(), "max_abs" => *a, "max_rel" => *rel, "atol" => *tol})
+                                .collect();
+                            println!(
+                                "{}",
+                                obj! {"op" => e.name, "case" => r.name, "passed" => r.passed, "errors" => Value::List(errs), "note" => r.note, "ms" => t0.elapsed().as_secs_f64() * 1e3}
+                            );
+                        }
+                    }
+                    Err(err) => {
+                        failed += 1;
+                        println!(
+                            "{}",
+                            obj! {"op" => e.name, "passed" => false, "error" => err.to_string()}
+                        );
+                    }
+                }
+            }
+            eprintln!("kestrel op check: {failed} failing case(s)");
+            Ok(if failed == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            })
+        }
+        "bench" => {
+            let f = Flags::parse(rest, &[], &["--dims", "--dtype", "--warmup", "--iters"])?;
+            let name = f
+                .positional
+                .first()
+                .ok_or_else(|| CliError::Usage("op bench needs an op name".into()))?;
+            let e = kestrel_cuda::registry::find(name)
+                .ok_or_else(|| CliError::Usage(format!("unknown op {name}")))?;
+            let bench = e
+                .bench
+                .ok_or_else(|| CliError::Usage(format!("{name} has no benchmark")))?;
+            let dims = f
+                .get("--dims")
+                .unwrap_or("")
+                .split(',')
+                .filter(|s| !s.is_empty())
+                .map(|kv| {
+                    let (k, v) = kv
+                        .split_once('=')
+                        .ok_or_else(|| CliError::Usage(format!("--dims: {kv:?}")))?;
+                    Ok((
+                        k.to_string(),
+                        v.parse::<usize>()
+                            .map_err(|_| CliError::Usage(format!("--dims: {kv:?}")))?,
+                    ))
+                })
+                .collect::<Result<Vec<_>, CliError>>()?;
+            let dtype = DType::parse(f.get("--dtype").unwrap_or("bf16"))
+                .ok_or_else(|| CliError::Usage("--dtype".into()))?;
+            let ba = BenchArgs {
+                dims,
+                dtype,
+                warmup: f.num("--warmup", 5)?,
+                iters: f.num("--iters", 20)?,
             };
+            let gpu = Gpu::open(0)?;
+            for r in bench(&gpu, &ba)? {
+                let st = kestrel_engine::mfu::stats(&r.samples_ms);
+                let s = st.median / 1e3;
+                println!(
+                    "{}",
+                    obj! {
+                        "op" => e.name, "bench" => r.name, "shape" => r.shape, "ms" => st.to_value(),
+                        "tflops" => if r.flops > 0.0 { Value::from(r.flops / s / 1e12) } else { Value::Null },
+                        "gbps" => if r.bytes > 0.0 { Value::from(r.bytes / s / 1e9) } else { Value::Null },
+                        "device" => gpu.info().name.as_str(),
+                    }
+                );
+            }
+            Ok(ExitCode::SUCCESS)
         }
+        _ => Err(CliError::Usage("op list|compile|check|bench".into())),
     }
-    cmp
 }
 
-fn device_json(d: &kestrel_cuda::DeviceInfo) -> String {
-    json_object(&[
-        ("name", json_str(&d.name)),
-        ("device_count", d.device_count.to_string()),
-        ("device", d.device.to_string()),
-        (
-            "compute_capability",
-            json_str(&format!(
-                "{}.{}",
-                d.compute_capability.0, d.compute_capability.1
-            )),
-        ),
-        ("multiprocessors", d.multiprocessors.to_string()),
-        ("total_global_mem", d.total_global_mem.to_string()),
-        ("driver_api_version", d.driver_version.to_string()),
-        ("runtime_version", d.runtime_version.to_string()),
-    ])
+fn load_config(f: &Flags) -> Result<RunConfig, CliError> {
+    let path = PathBuf::from(f.req("--config")?);
+    Ok(RunConfig::load(&path, &f.all("--set"))?)
 }
 
-fn option_json(v: Option<usize>) -> String {
-    v.map_or_else(|| "null".to_string(), |i| i.to_string())
+fn build_model(gpu: &Gpu, cfg: &RunConfig) -> Result<Box<dyn kestrel_engine::Model>, CliError> {
+    let ctx = BuildContext {
+        compute: cfg.train.precision,
+        batch_size: cfg.train.batch_size,
+        seq_len: cfg.train.seq_len,
+    };
+    Ok(kestrel_models::build(
+        gpu,
+        &cfg.model,
+        &cfg.model_config,
+        &ctx,
+    )?)
 }
 
-fn json_object(fields: &[(&str, String)]) -> String {
-    let body: Vec<String> = fields
-        .iter()
-        .map(|(k, v)| format!("{}:{v}", json_str(k)))
-        .collect();
-    format!("{{{}}}", body.join(","))
+fn init(args: &[String]) -> CliResult {
+    let f = Flags::parse(args, &[], &["--config", "--set", "--out"])?;
+    let cfg = load_config(&f)?;
+    let out = PathBuf::from(f.req("--out")?);
+    let gpu = Gpu::open(0)?;
+    let model = build_model(&gpu, &cfg)?;
+    model.params().initialize(&gpu, cfg.train.seed)?;
+    checkpoint::save(
+        &out,
+        &model
+            .params()
+            .snapshot(&gpu, kestrel_engine::params::Which::Master)?,
+    )?;
+    let desc = model.describe();
+    std::fs::write(out.join("model.json"), desc.to_json() + "\n")?;
+    println!(
+        "{}",
+        obj! {"status" => "ok", "out" => out.display().to_string(), "params" => model.params().numel(), "model" => desc}
+    );
+    Ok(ExitCode::SUCCESS)
 }
 
-fn json_str(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
+fn train_cmd(args: &[String]) -> CliResult {
+    let f = Flags::parse(
+        args,
+        &["--dump", "--quiet"],
+        &[
+            "--config",
+            "--set",
+            "--steps",
+            "--init",
+            "--out",
+            "--fault",
+            "--profile",
+        ],
+    )?;
+    let cfg = load_config(&f)?;
+    let opts = TrainOptions {
+        steps: f
+            .get("--steps")
+            .map(|s| s.parse())
+            .transpose()
+            .map_err(|_| CliError::Usage("--steps".into()))?,
+        out: f.get("--out").map(PathBuf::from),
+        dump: f.has("--dump"),
+        fault: f.get("--fault").map(Fault::parse).transpose()?,
+        profile: match f.get("--profile") {
+            None => None,
+            Some(p) => {
+                let (a, b) = p
+                    .split_once(':')
+                    .ok_or_else(|| CliError::Usage("--profile A:B".into()))?;
+                Some((
+                    a.parse().map_err(|_| CliError::Usage("--profile".into()))?,
+                    b.parse().map_err(|_| CliError::Usage("--profile".into()))?,
+                ))
+            }
+        },
+        verbose: !f.has("--quiet"),
+    };
+    let gpu = Gpu::open(0)?;
+    let mut model = build_model(&gpu, &cfg)?;
+    match f.get("--init") {
+        Some(dir) => model
+            .params()
+            .load(&gpu, &checkpoint::load(std::path::Path::new(dir))?)?,
+        None => model.params().initialize(&gpu, cfg.train.seed)?,
     }
-    out.push('"');
-    out
+    let mut source = data::open(&cfg.train, &cfg.data, model.vocab())?;
+    let summary = train(&gpu, model.as_mut(), source.as_mut(), &cfg, &opts)?;
+    let mut rec = summary.record;
+    if let Value::Map(entries) = &mut rec {
+        entries.retain(|(k, _)| k != "config" && k != "profile");
+    }
+    rec.set("status", "ok");
+    println!("{}", rec.to_json());
+    Ok(ExitCode::SUCCESS)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn args(v: &[&str]) -> Vec<String> {
-        v.iter().map(|s| s.to_string()).collect()
+fn overhead_cmd(args: &[String]) -> CliResult {
+    let f = Flags::parse(
+        args,
+        &[],
+        &["--n", "--launches", "--rounds", "--margin-us", "--warmup"],
+    )?;
+    let gpu = Gpu::open(0)?;
+    let sizes: Vec<usize> = match f.get("--n") {
+        Some(v) => v
+            .split(',')
+            .map(|s| s.parse().map_err(|_| CliError::Usage("--n".into())))
+            .collect::<Result<_, _>>()?,
+        None => vec![4096, 8192 * 256, 8192 * 2048],
+    };
+    for n in sizes {
+        let cfg = overhead::Config {
+            n,
+            launches_per_trial: f.num("--launches", 2000)?,
+            rounds: f.num("--rounds", 30)?,
+            warmup_trials: f.num("--warmup", 3)?,
+            margin_us: f
+                .get("--margin-us")
+                .map(|v| v.parse())
+                .transpose()
+                .map_err(|_| CliError::Usage("--margin-us".into()))?,
+        };
+        let r = overhead::run(&gpu, &cfg)?;
+        let iv = |i: &overhead::Interval| obj! {"mean" => i.mean, "sd" => i.sd, "ci95" => vec![i.lo, i.hi], "n" => i.n};
+        let c = r.framework_counters;
+        println!(
+            "{}",
+            obj! {
+                "kind" => "overhead", "kernel" => "elementwise/residual_add residual_add_f32", "n" => r.n,
+                "launches_per_trial" => r.launches_per_trial, "rounds" => r.rounds,
+                "same_function" => r.same_function, "outputs_equal" => r.outputs_equal,
+                "framework_call" => obj! {"launches" => c.launches, "device_allocs" => c.device_allocs, "syncs" => c.syncs, "memsets" => c.memsets, "h2d" => c.h2d, "d2h" => c.d2h},
+                "direct_us_per_launch" => iv(&r.direct_us), "framework_us_per_launch" => iv(&r.framework_us),
+                "aa_diff_us" => iv(&r.aa_diff_us), "margin_us" => r.margin_us, "margin_source" => r.margin_source,
+                "ab_diff_us" => iv(&r.ab_diff_us), "verdict" => r.verdict,
+                "device" => gpu.info().name.as_str(), "commit" => kestrel_engine::record::commit(),
+            }
+        );
     }
+    Ok(ExitCode::SUCCESS)
+}
 
-    #[test]
-    fn parses_smoke_args() {
-        let parsed = SmokeArgs::parse(&args(&["--n", "16", "--require-cuda"])).unwrap();
-        assert_eq!(parsed.n, 16);
-        assert!(parsed.require_cuda);
-        assert_eq!(parsed.backend, Backend::Nvcc);
-        let parsed = SmokeArgs::parse(&args(&["--backend", "nvrtc"])).unwrap();
-        assert_eq!(parsed.backend, Backend::Nvrtc);
-        assert!(SmokeArgs::parse(&args(&["--backend", "cpu"])).is_err());
-        assert!(SmokeArgs::parse(&args(&["--n"])).is_err());
-        assert!(SmokeArgs::parse(&args(&["--bogus"])).is_err());
+fn data_cmd(args: &[String]) -> CliResult {
+    if args.first().map(String::as_str) != Some("synth") {
+        return Err(CliError::Usage(
+            "data synth --vocab V --rows R --seq S [--seed X] --out DIR".into(),
+        ));
     }
-
-    #[test]
-    fn inputs_are_deterministic_and_bounded() {
-        let a = pseudo_random(1000, 7);
-        assert_eq!(a, pseudo_random(1000, 7));
-        assert_ne!(a, pseudo_random(1000, 8));
-        assert!(a.iter().all(|v| (-1.0..1.0).contains(v)));
+    let f = Flags::parse(
+        &args[1..],
+        &[],
+        &["--vocab", "--rows", "--seq", "--seed", "--out"],
+    )?;
+    let (vocab, rows, seq): (usize, usize, usize) = (
+        f.num("--vocab", 0)?,
+        f.num("--rows", 0)?,
+        f.num("--seq", 0)?,
+    );
+    if vocab == 0 || rows == 0 || seq == 0 {
+        return Err(CliError::Usage(
+            "--vocab, --rows and --seq are required".into(),
+        ));
     }
-
-    #[test]
-    fn compare_counts_mismatches() {
-        let cmp = compare(&[1.0, 2.0, 3.0], &[1.0, 2.5, 3.0]);
-        assert_eq!(cmp.mismatches, 1);
-        assert_eq!(cmp.first_mismatch, Some(1));
-        assert_eq!(cmp.max_abs_err, 0.5);
-        assert_eq!(compare(&[1.0], &[1.0]).mismatches, 0);
-    }
-
-    #[test]
-    fn json_escapes() {
-        assert_eq!(json_str("a\"b\\c\n"), "\"a\\\"b\\\\c\\u000a\"");
-    }
+    let seed: u64 = f.num("--seed", 1234)?;
+    let out = PathBuf::from(f.req("--out")?);
+    let toks = data::synth_tokens(vocab, rows, seq, seed);
+    data::write_token_dir(
+        &out,
+        &toks,
+        rows,
+        seq,
+        vocab,
+        &format!("kestrel synth markov8 seed={seed}"),
+    )?;
+    println!(
+        "{}",
+        obj! {"status" => "ok", "out" => out.display().to_string(), "rows" => rows, "seq_len" => seq, "vocab" => vocab, "seed" => seed}
+    );
+    Ok(ExitCode::SUCCESS)
 }

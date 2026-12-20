@@ -1,0 +1,15 @@
+[package]
+name = "kestrel-models"
+description = "Kestrel models: one directory per YAML model key under src/{key}/, registered by build.rs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+kestrel-cuda.workspace = true
+kestrel-engine.workspace = true
+
+[lints]
+workspace = true

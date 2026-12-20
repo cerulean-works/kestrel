@@ -7,8 +7,25 @@ name = "kestrel-cli"
 version = "0.1.0"
 dependencies = [
  "kestrel-cuda",
+ "kestrel-engine",
+ "kestrel-models",
 ]
 
 [[package]]
 name = "kestrel-cuda"
 version = "0.1.0"
+
+[[package]]
+name = "kestrel-engine"
+version = "0.1.0"
+dependencies = [
+ "kestrel-cuda",
+]
+
+[[package]]
+name = "kestrel-models"
+version = "0.1.0"
+dependencies = [
+ "kestrel-cuda",
+ "kestrel-engine",
+]
