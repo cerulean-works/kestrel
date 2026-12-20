@@ -19,7 +19,8 @@ build-backend = "uv_build"
 #
 #   dev         local tooling (pytest, ruff). Nest never installs it (it builds with --no-dev).
 #   dispatch    the Nest SDK that submits jobs from a laptop or CI.
-#   cuda-build  nvcc, CUDA runtime and NVRTC, pinned to the CUDA release torch is built against.
+#   cuda-build  nvcc, CUDA runtime and NVRTC, pinned to the CUDA release torch is built against;
+#               zig as a fallback linker for cargo.
 #   train       PyTorch + Transformers Trainer + Accelerate for HF reference runs.
 #
 # The remote environment is what `uv sync --frozen --no-dev --no-install-project` installs,
@@ -37,6 +38,9 @@ dispatch = [
 cuda-build = [
     # torch 2.16.0 depends on cuda-toolkit==13.2.2; keep nvcc on the same release.
     "cuda-toolkit[nvcc,cudart,nvrtc]==13.2.2; sys_platform == 'linux'",
+    # Linker for cargo on nodes whose image has no `cc` (zig links against its own
+    # glibc stubs; see kestrel.toolchain.zig_linker).
+    "ziglang==0.17.1",
 ]
 train = [
     "torch==2.16.0",

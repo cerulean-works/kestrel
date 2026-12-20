@@ -154,13 +154,15 @@ def run_smoke(n: int = DEFAULT_N, commit: str | None = None) -> dict:
             "cc": shutil.which("cc"),
             "cuda_arch": CUDA_ARCH,
         }
+        linker = toolchain.linker_env()
+        record["toolchain"]["linker"] = next(iter(linker.values()), "cc")
         rust = toolchain.ensure_rust(root)
         record["toolchain"].update(
             rustc=rust.rustc_version, cargo=rust.cargo_version, rust_source=rust.source
         )
         _log(f"toolchain: {record['toolchain']}")
 
-        env = dict(rust.env)
+        env = {**rust.env, **linker}
         if home:
             env["CUDA_HOME"] = str(home)
             env["LD_LIBRARY_PATH"] = f"{home / 'lib'}{os.pathsep}{env.get('LD_LIBRARY_PATH', '')}"
@@ -185,6 +187,7 @@ def run_smoke(n: int = DEFAULT_N, commit: str | None = None) -> dict:
                 record["nvcc_path"] = {"status": "pass" if ok else "fail", **run}
             except Exception as exc:
                 record["nvcc_path"] = {"status": "fail", "error": str(exc)[-6000:]}
+                _log(record["nvcc_path"]["error"])
                 binary = None
         _log(f"nvcc path: {record['nvcc_path'].get('status')}")
 
@@ -197,6 +200,7 @@ def run_smoke(n: int = DEFAULT_N, commit: str | None = None) -> dict:
             record["nvrtc_path"] = {"status": "pass" if ok else "fail", **run}
         except Exception as exc:
             record["nvrtc_path"] = {"status": "fail", "error": str(exc)[-6000:]}
+            _log(record["nvrtc_path"]["error"])
         _log(f"nvrtc path: {record['nvrtc_path'].get('status')}")
     except Exception:
         record["error"] = traceback.format_exc()[-6000:]
@@ -206,15 +210,19 @@ def run_smoke(n: int = DEFAULT_N, commit: str | None = None) -> dict:
     record["checks"] = checks(record)
     record["passed"] = all(record["checks"].values())
     _log(f"checks: {record['checks']} passed={record['passed']}")
-    return record
+    # Plain JSON types only: the submitting machine has no torch to unpickle e.g.
+    # torch.__version__ (a TorchVersion) with.
+    return json.loads(json.dumps(record, default=str))
 
 
 def _device_name(record: dict) -> str:
+    """The GPU the kernel ran on; else what torch or nvidia-smi saw on the node."""
     for path in ("nvcc_path", "nvrtc_path"):
         name = record.get(path, {}).get("result", {}).get("device", {}).get("name")
         if name:
             return name
-    return ""
+    smi = record.get("node", {}).get("nvidia_smi") or [""]
+    return record.get("python_stack", {}).get("torch_device") or str(smi[0])
 
 
 def checks(record: dict) -> dict[str, bool]:

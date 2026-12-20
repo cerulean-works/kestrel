@@ -67,6 +67,30 @@ def host_cxx() -> str | None:
     return None
 
 
+ZIG_TARGETS = {"x86_64": "x86_64-linux-gnu.2.28", "aarch64": "aarch64-linux-gnu.2.28"}
+
+
+def linker_env(cache: Path | None = None) -> dict[str, str]:
+    """
+    Environment that gives cargo a linker. With `cc` on PATH, nothing. Otherwise (as
+    on Nest images built before `gcc` was added) a wrapper around `zig cc` from the
+    locked `ziglang` wheel, which links against its own glibc 2.28 stubs and needs no
+    system C toolchain. Empty when neither is available: cargo then names the problem.
+    """
+    if shutil.which("cc"):
+        return {}
+    try:
+        import ziglang  # noqa: F401
+    except ImportError:
+        return {}
+    wrapper = (cache or cache_dir()) / f"zig-cc-{platform.machine()}"
+    target = ZIG_TARGETS[platform.machine()]
+    wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m ziglang cc -target {target} "$@"\n')
+    wrapper.chmod(0o755)
+    triple = RUST_TRIPLES[platform.machine()].upper().replace("-", "_")
+    return {f"CARGO_TARGET_{triple}_LINKER": str(wrapper)}
+
+
 def pinned_rust(root: Path | None = None) -> dict:
     """The `[toolchain]` table of `rust-toolchain.toml`."""
     with open((root or repo_root()) / "rust-toolchain.toml", "rb") as f:
@@ -218,6 +242,7 @@ def report() -> dict:
         "nvcc": nvcc_version(home),
         "host_cxx": host_cxx(),
         "cc": shutil.which("cc"),
+        "linker_env": linker_env(),
         "rustup": shutil.which("rustup"),
         "cargo": shutil.which("cargo"),
         "rust_pin": pinned_rust(),

@@ -1,0 +1,38 @@
+{
+  "execution_id": "8ef9ac0300974c1b85148362ec18f5f6",
+  "task": "bootstrap-smoke",
+  "idempotency_key": "kestrel-bootstrap-smoke-698a1e63a6b4-n16777216",
+  "commit": "698a1e63a6b4ed5507255e6305ecd83bc0f82d64",
+  "dirty": false,
+  "n": 16777216,
+  "submitted_at": "2026-12-21T02:36:31+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:3a3bd27adacf5d56c0d4936ddbbc3e451bff887e66cadfaa903ed26030e331ae",
+    "bytes": 277030,
+    "archive_bytes": 86920
+  },
+  "status": {
+    "execution_id": "8ef9ac0300974c1b85148362ec18f5f6",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076193,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T02:40:43+08:00",
+  "finished_at": "2026-12-21T02:41:03+08:00",
+  "result_error": "ResultLoadError: The remote call succeeded, but its result could not be loaded in this Python (ModuleNotFoundError: No module named 'torch'). The result refers to the module 'torch', which this Python cannot import: return plain Python types (str, int, float, list, dict) from the remote function, or install the trusted distribution that provides 'torch' here (its name may differ from the module's), at the version the remote environment uses."
+}

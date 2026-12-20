@@ -51,5 +51,21 @@ def test_checks_require_h200_and_a_matching_kernel():
     assert all(smoke.checks(good).values())
     wrong_gpu = {**good, "nvrtc_path": {"status": "pass", "result": {"device": {"name": "A100"}}}}
     assert not smoke.checks(wrong_gpu)["gpu_is_h200"]
+    node_only = {
+        **good,
+        "nvrtc_path": {"status": "fail"},
+        "node": {"nvidia_smi": ["NVIDIA H200, 580"]},
+    }
+    assert smoke.checks(node_only)["gpu_is_h200"]
     no_kernel = {**good, "nvrtc_path": {"status": "fail"}}
     assert not smoke.checks(no_kernel)["kernel_matches_cpu"]
+
+
+def test_linker_env_falls_back_to_zig(tmp_path, monkeypatch):
+    pytest = __import__("pytest")
+    pytest.importorskip("ziglang")
+    monkeypatch.setattr(toolchain.shutil, "which", lambda name, path=None: None)
+    env = toolchain.linker_env(tmp_path)
+    ((key, wrapper),) = env.items()
+    assert key.startswith("CARGO_TARGET_") and key.endswith("_LINKER")
+    assert "ziglang cc -target" in Path(wrapper).read_text()

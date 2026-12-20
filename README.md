@@ -33,7 +33,7 @@ experiments/00-framework/     實驗紀錄：events.jsonl（回報事件）、ne
 | --- | --- | --- | --- |
 | `dev` | pytest 9.2.0、ruff 0.17.8 | ✓ | ✗（遠端以 `--no-dev` 建置） |
 | `dispatch` | cerulean-nest 0.1.0b1 | ✓ | Nest 本體由 worker 提供，只裝其依賴 |
-| `cuda-build` | cuda-toolkit[nvcc,cudart,nvrtc] 13.2.2 | 選用（`make setup-cuda`） | ✓ |
+| `cuda-build` | cuda-toolkit[nvcc,cudart,nvrtc] 13.2.2、ziglang 0.17.1（無 `cc` 時當 cargo linker） | 選用（`make setup-cuda`） | ✓ |
 | `train` | torch 2.16.0、transformers 5.27.1、accelerate 1.16.0 | ✗ | ✓ |
 
 - Nest 以 `uv sync --frozen --no-dev --no-install-project` 依提交的 `pyproject.toml` 與
@@ -79,8 +79,10 @@ make cuda-build   # CUDA_HOME=<wheel 的 nvidia/cu13> cargo build --features kes
 
 - 要求 `cuda` feature 而缺 nvcc 或 `libcudart_static.a` 時，build 直接失敗並說明缺什麼，
   不會退回 CPU。`KESTREL_CUDA_ARCH`（預設 `90`）、`NVCC_CCBIN`、`CUDA_HOME` 見 `.env.example`。
-- nvcc 需要 host C++ 編譯器（g++）。Nest 標準執行映像只有 `gcc`，沒有 `g++`，此時遠端改走
-  NVRTC 路徑：執行期編譯同一份 `kernels/saxpy.cuh`，不需編譯器。兩條路徑的結果分開記錄。
+- nvcc 需要 host C++ 編譯器（g++）。Nest 執行映像沒有 `g++`；目前 H200 平台的映像（2026-12-21
+  實測）連 `cc` 都沒有。因此遠端：cargo 以鎖定的 `ziglang` wheel 當 linker（`kestrel.toolchain.linker_env`），
+  kernel 走 NVRTC 路徑（執行期編譯同一份 `kernels/saxpy.cuh`，不需編譯器）。nvcc 路徑在映像加入
+  `g++` 前會記為 blocked，兩條路徑的結果分開記錄。
 
 ## Nest H200 smoke test
 
