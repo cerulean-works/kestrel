@@ -88,6 +88,18 @@ __device__ __forceinline__ float norm_out(float x, float rs, float weff, int cas
     return xh * weff;
 }
 
+// w_eff = offset + w[i..i+4], or 1 without a weight.
+__device__ __forceinline__ void load_weff(const float* wg, int i, float offset, float* o) {
+    if (wg) {
+        ld4(wg + i, o);
+#pragma unroll
+        for (int k = 0; k < 4; ++k) o[k] += offset;
+    } else {
+#pragma unroll
+        for (int k = 0; k < 4; ++k) o[k] = 1.0f;
+    }
+}
+
 // ---------------------------------------------------------------- forward (cached)
 template <typename TX, typename TY, int TEAM, int MAXV>
 __device__ __forceinline__ void nx_fwd(const TX* x, i64 x_rs, i64 x_hs, const TY* __restrict__ res, float* h_out,
@@ -109,15 +121,9 @@ __device__ __forceinline__ void nx_fwd(const TX* x, i64 x_rs, i64 x_hs, const TY
             const int i = (lane + c * ts) * 4;
             if (i < G) {
                 ld4(x + xo + i, v[c]);
-                // Weights load with x, off the critical path after the reduction.
-                if (wg) {
-                    ld4(wg + i, wv[c]);
-#pragma unroll
-                    for (int k = 0; k < 4; ++k) wv[c][k] += offset;
-                } else {
-#pragma unroll
-                    for (int k = 0; k < 4; ++k) wv[c][k] = 1.0f;
-                }
+                // MAXV <= 2: weights load with x, off the critical path after the reduction
+                // (with 4 chunks the extra registers cost more occupancy than they save).
+                if (MAXV <= 2) load_weff(wg, i, offset, wv[c]);
                 if (res) {
                     float r4[4];
                     ld4(res + xo + i, r4);
@@ -138,6 +144,7 @@ __device__ __forceinline__ void nx_fwd(const TX* x, i64 x_rs, i64 x_hs, const TY
         for (int c = 0; c < MAXV; ++c) {
             const int i = (lane + c * ts) * 4;
             if (i < G) {
+                if (MAXV > 2) load_weff(wg, i, offset, wv[c]);
                 float o[4];
 #pragma unroll
                 for (int k = 0; k < 4; ++k) o[k] = norm_out(v[c][k], rs, wv[c][k], cast);

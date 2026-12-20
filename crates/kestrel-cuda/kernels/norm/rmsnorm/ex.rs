@@ -214,6 +214,15 @@ fn block_threads(group: usize, v: usize) -> u32 {
     (group / 4).div_ceil(v).div_ceil(32).saturating_mul(32).clamp(64, 512) as u32
 }
 
+/// Forward block-kernel shape `(v, threads)`. Measured on H200 (Nest a0f1e4cc vs eaec5812):
+/// the forward is fastest with ~2 chunks per thread and few registers, so `v = 2` up to
+/// G = 4096 and `v = 4` with 512 threads (~2.5 chunks used) above; the backward keeps the
+/// fewest chunks per thread ([`kind`], [`block_threads`]).
+fn fwd_block(group: usize) -> (usize, u32) {
+    let chunks = group / 4;
+    if chunks <= 1024 { (2, block_threads(group, 2)) } else { (4, 512) }
+}
+
 fn di(t: DType) -> usize {
     match t {
         DType::F32 => 0,
@@ -282,7 +291,11 @@ pub fn forward_general(
         }
         None => (0, 0),
     };
-    let (k, v) = kind(g.group);
+    let (k, mut v) = kind(g.group);
+    let mut block = 0u32;
+    if k == Kind::Block {
+        (v, block) = fwd_block(g.group);
+    }
     let (xi, yi) = (di(x.t.dtype()), di(y.t.dtype()));
     let name = match k {
         Kind::Big => FWD_BIG[xi][yi],
@@ -292,7 +305,7 @@ pub fn forward_general(
     let groups = g.count();
     let (blocks, threads) = match k {
         Kind::Warp => (groups.div_ceil(NX_WARPS), (32 * NX_WARPS) as u32),
-        Kind::Block => (groups, block_threads(g.group, v)),
+        Kind::Block => (groups, block),
         Kind::Big => (groups, 1024),
     };
     gpu.launch(
@@ -1101,6 +1114,10 @@ mod tests {
                 _ => block_threads(g, v) as usize * 4 * v,
             };
             assert!(cover >= g, "G={g} {k:?} v={v}");
+        }
+        for g in [516, 1280, 1536, 2048, 4096, 4100, 5120, 5280, 8192] {
+            let (v, t) = fwd_block(g);
+            assert!(t as usize * 4 * v >= g && t <= 512, "fwd G={g}");
         }
         assert_eq!(kind(256), (Kind::Warp, 2));
         assert_eq!(kind(1536), (Kind::Block, 1));
