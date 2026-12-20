@@ -1,0 +1,8 @@
+[kestrel 04:05:17] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 04:05:21] built in 3.7s
+[kestrel 04:05:22] $ kestrel train --config configs/tiny/base.yaml --out /tmp/kestrel-runs-4pycho8_/r0-c0 --quiet --profile 21:30 -> exit 0 (1.1s)
+[kestrel 04:05:23] $ kestrel train --config configs/tiny/unfused.yaml --out /tmp/kestrel-runs-4pycho8_/r0-c1 --quiet --profile 21:30 -> exit 0 (1.1s)
+[kestrel 04:05:24] $ kestrel train --config configs/tiny/base.yaml --out /tmp/kestrel-runs-4pycho8_/r1-c0 --quiet --profile 21:30 -> exit 0 (1.1s)
+[kestrel 04:05:25] $ kestrel train --config configs/tiny/unfused.yaml --out /tmp/kestrel-runs-4pycho8_/r1-c1 --quiet --profile 21:30 -> exit 0 (1.1s)
+[kestrel 04:05:26] $ kestrel train --config configs/tiny/base.yaml --out /tmp/kestrel-runs-4pycho8_/r2-c0 --quiet --profile 21:30 -> exit 0 (1.1s)
+[kestrel 04:05:27] $ kestrel train --config configs/tiny/unfused.yaml --out /tmp/kestrel-runs-4pycho8_/r2-c1 --quiet --profile 21:30 -> exit 0 (1.1s)

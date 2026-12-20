@@ -23,5 +23,248 @@
     "digest": "sha256:b12ff5996eb29c8266ad53910bba54837202a0d88d2bf3e599cfb41f81a851d1",
     "bytes": 1266400,
     "archive_bytes": 267554
+  },
+  "status": {
+    "execution_id": "11a90beaacf34d3193eb49d71d7ce447",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1076398,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T04:05:13+08:00",
+  "finished_at": "2026-12-21T04:05:13+08:00",
+  "result": {
+    "task": "overhead",
+    "args": {
+      "n": "4096,2097152,16777216",
+      "launches": 2000,
+      "rounds": 30,
+      "margin_us": null
+    },
+    "commit": "5095c83a16f8ff276483404a32edbdbf165f7b91",
+    "node": {
+      "hostname": "25a-hgpn012",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:9A:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "ok": true,
+      "build": {
+        "build_seconds": 4.145588802988641,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/113491cfebf170a09efef6f5d85bdc8e42eaac8cb29a3dc90f83715d04737d99/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "overhead": {
+        "args": [
+          "overhead",
+          "--n",
+          "4096,2097152,16777216",
+          "--launches",
+          "2000",
+          "--rounds",
+          "30"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "kind": "overhead",
+            "kernel": "elementwise/residual_add residual_add_f32",
+            "n": 4096,
+            "launches_per_trial": 2000,
+            "rounds": 30,
+            "same_function": true,
+            "outputs_equal": true,
+            "framework_call": {
+              "launches": 1,
+              "device_allocs": 0,
+              "syncs": 0,
+              "memsets": 0,
+              "h2d": 0,
+              "d2h": 0
+            },
+            "direct_us_per_launch": {
+              "mean": 1.8700552833333335,
+              "sd": 0.004581429404791909,
+              "ci95": [
+                1.8683447415627927,
+                1.8717658251038742
+              ],
+              "n": 30
+            },
+            "framework_us_per_launch": {
+              "mean": 2.041563133333334,
+              "sd": 0.008481354975650253,
+              "ci95": [
+                2.0383964989328436,
+                2.0447297677338248
+              ],
+              "n": 30
+            },
+            "aa_diff_us": {
+              "mean": -0.001081716666666684,
+              "sd": 0.008006948808296326,
+              "ci95": [
+                -0.004071224783248416,
+                0.0019077914499150482
+              ],
+              "n": 30
+            },
+            "margin_us": 0.018725066916666665,
+            "margin_source": "2 x sd(A/A diff), floor 1% of direct",
+            "ab_diff_us": {
+              "mean": 0.17150785,
+              "sd": 0.010574984019837834,
+              "ci95": [
+                0.16755952944532493,
+                0.17545617055467505
+              ],
+              "n": 30
+            },
+            "verdict": "loss detected",
+            "device": "NVIDIA H200",
+            "commit": "5095c83a16f8ff276483404a32edbdbf165f7b91"
+          },
+          {
+            "kind": "overhead",
+            "kernel": "elementwise/residual_add residual_add_f32",
+            "n": 2097152,
+            "launches_per_trial": 2000,
+            "rounds": 30,
+            "same_function": true,
+            "outputs_equal": true,
+            "framework_call": {
+              "launches": 1,
+              "device_allocs": 0,
+              "syncs": 0,
+              "memsets": 0,
+              "h2d": 0,
+              "d2h": 0
+            },
+            "direct_us_per_launch": {
+              "mean": 5.137072683333335,
+              "sd": 0.004364473909686397,
+              "ci95": [
+                5.135443144979837,
+                5.138702221686833
+              ],
+              "n": 30
+            },
+            "framework_us_per_launch": {
+              "mean": 5.138669366666666,
+              "sd": 0.005782473891786707,
+              "ci95": [
+                5.136510397870024,
+                5.140828335463308
+              ],
+              "n": 30
+            },
+            "aa_diff_us": {
+              "mean": 0.0006628166666665732,
+              "sd": 0.0031606687242093775,
+              "ci95": [
+                -0.0005172639147228856,
+                0.001842897248056032
+              ],
+              "n": 30
+            },
+            "margin_us": 0.05137251541666669,
+            "margin_source": "2 x sd(A/A diff), floor 1% of direct",
+            "ab_diff_us": {
+              "mean": 0.0015966833333334485,
+              "sd": 0.0039960588180479525,
+              "ci95": [
+                0.000104697989488817,
+                0.0030886686771780802
+              ],
+              "n": 30
+            },
+            "verdict": "no detectable loss",
+            "device": "NVIDIA H200",
+            "commit": "5095c83a16f8ff276483404a32edbdbf165f7b91"
+          },
+          {
+            "kind": "overhead",
+            "kernel": "elementwise/residual_add residual_add_f32",
+            "n": 16777216,
+            "launches_per_trial": 2000,
+            "rounds": 30,
+            "same_function": true,
+            "outputs_equal": true,
+            "framework_call": {
+              "launches": 1,
+              "device_allocs": 0,
+              "syncs": 0,
+              "memsets": 0,
+              "h2d": 0,
+              "d2h": 0
+            },
+            "direct_us_per_launch": {
+              "mean": 58.31074399999999,
+              "sd": 0.007899807450731199,
+              "ci95": [
+                58.30779449463174,
+                58.31369350536824
+              ],
+              "n": 30
+            },
+            "framework_us_per_launch": {
+              "mean": 58.338114350000005,
+              "sd": 0.009464308376055613,
+              "ci95": [
+                58.334580715979676,
+                58.341647984020334
+              ],
+              "n": 30
+            },
+            "aa_diff_us": {
+              "mean": -0.0028396499999992384,
+              "sd": 0.011630621223179195,
+              "ci95": [
+                -0.007182107705180956,
+                0.0015028077051824794
+              ],
+              "n": 30
+            },
+            "margin_us": 0.58309376325,
+            "margin_source": "2 x sd(A/A diff), floor 1% of direct",
+            "ab_diff_us": {
+              "mean": 0.02737034999999916,
+              "sd": 0.012051399558979648,
+              "ci95": [
+                0.022870788723872437,
+                0.03186991127612588
+              ],
+              "n": 30
+            },
+            "verdict": "no detectable loss",
+            "device": "NVIDIA H200",
+            "commit": "5095c83a16f8ff276483404a32edbdbf165f7b91"
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 16.927986196009442
+      }
+    },
+    "ok": true
   }
 }

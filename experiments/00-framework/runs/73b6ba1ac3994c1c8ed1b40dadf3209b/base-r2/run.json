@@ -1,0 +1,366 @@
+{
+  "kind": "train",
+  "model": "tiny",
+  "experiment": "00-framework",
+  "commit": "1e37e210e621155b26f107d353e443ec5b91e9c4",
+  "finished_utc": "2026-12-20T20:05:26Z",
+  "config": {
+    "model": "tiny",
+    "experiment": "00-framework",
+    "model_config": {
+      "vocab": 8192,
+      "hidden": 256,
+      "layers": 4,
+      "heads": 4,
+      "head_dim": 64,
+      "ffn": 704,
+      "eps": 1e-05,
+      "rope_theta": 10000.0,
+      "init_std": 0.02,
+      "fused_add_rmsnorm": true,
+      "deterministic_embedding": true
+    },
+    "train": {
+      "precision": "bf16",
+      "seed": 0,
+      "batch_size": 4,
+      "seq_len": 2048,
+      "steps": 50,
+      "total_steps": 1000,
+      "warmup_steps": 10,
+      "schedule": "cosine",
+      "lr": 0.001,
+      "weight_decay": 0.1,
+      "beta1": 0.9,
+      "beta2": 0.95,
+      "eps": 1e-08,
+      "grad_clip": 1.0,
+      "log_every": 10,
+      "timing_warmup": 5
+    },
+    "data": {
+      "kind": "synthetic",
+      "seed": 1234
+    }
+  },
+  "config_path": "configs/tiny/base.yaml",
+  "model_describe": {
+    "key": "tiny",
+    "architecture": "LlamaForCausalLM",
+    "vocab_size": 8192,
+    "hidden_size": 256,
+    "num_hidden_layers": 4,
+    "num_attention_heads": 4,
+    "num_key_value_heads": 4,
+    "head_dim": 64,
+    "intermediate_size": 704,
+    "rms_norm_eps": 9.999999747378752e-06,
+    "rope_theta": 10000.0,
+    "max_position_embeddings": 2048,
+    "tie_word_embeddings": false,
+    "fused_add_rmsnorm": true,
+    "deterministic_embedding": true,
+    "compute_dtype": "bf16",
+    "params": 7407872
+  },
+  "data": {
+    "kind": "synthetic",
+    "vocab": 8192,
+    "rows": 200,
+    "seq_len": 2048,
+    "seed": 1234
+  },
+  "device": {
+    "name": "NVIDIA H200",
+    "sm": "9.0",
+    "target": "sm_90",
+    "peak_bf16_tflops": 989.5
+  },
+  "kernel_backend": "nvrtc",
+  "params": 7407872,
+  "steps": 50,
+  "fault": null,
+  "tokens_per_step": 8192,
+  "flops_per_step": 364048809984.0,
+  "timing_ms": {
+    "n": 45,
+    "mean": 7.0093084888888875,
+    "median": 6.762784,
+    "min": 6.741936,
+    "max": 7.894386,
+    "stdev": 0.4715326024829529,
+    "p10": 6.7510308,
+    "p90": 7.881764
+  },
+  "host_issue_ms": {
+    "n": 45,
+    "mean": 1.6578606444444444,
+    "median": 1.477916,
+    "min": 1.462767,
+    "max": 2.38896,
+    "stdev": 0.3439070278253171,
+    "p10": 1.4659018,
+    "p90": 2.2899778000000004
+  },
+  "timing_warmup_steps": 5,
+  "tokens_per_s": 1211335.4500158515,
+  "mfu_percent": 5.4402430237921005,
+  "peak_allocated_gib": 1329740800.0,
+  "peak_reserved_gib": 1.4313650131225586,
+  "allocated_after_gib": 0.1834859848022461,
+  "wall_s": 0.571256863,
+  "compile_ms": 9.842969,
+  "final_loss": 6.062058925628662,
+  "profile": [
+    {
+      "kernel": "rmsnorm_bwd_f32",
+      "launches": 90,
+      "ms": 12.576768048107624
+    },
+    {
+      "kernel": "attn_softmax_fwd_bf16",
+      "launches": 40,
+      "ms": 9.616959944367409
+    },
+    {
+      "kernel": "attn_softmax_bwd_bf16",
+      "launches": 40,
+      "ms": 9.10204802453518
+    },
+    {
+      "kernel": "attn.qk",
+      "launches": 40,
+      "ms": 3.104863978922367
+    },
+    {
+      "kernel": "attn.dp",
+      "launches": 40,
+      "ms": 3.103552006185055
+    },
+    {
+      "kernel": "ce_fwd_bwd_bf16",
+      "launches": 10,
+      "ms": 2.1564800143241882
+    },
+    {
+      "kernel": "attn.dv",
+      "launches": 40,
+      "ms": 1.7737920098006725
+    },
+    {
+      "kernel": "attn.pv",
+      "launches": 40,
+      "ms": 1.7678400091826916
+    },
+    {
+      "kernel": "attn.dq",
+      "launches": 40,
+      "ms": 1.7322239987552166
+    },
+    {
+      "kernel": "attn.dk",
+      "launches": 40,
+      "ms": 1.5038399957120419
+    },
+    {
+      "kernel": "rope_qkv_bwd_bf16",
+      "launches": 40,
+      "ms": 1.3663680031895638
+    },
+    {
+      "kernel": "rope_qkv_fwd_bf16",
+      "launches": 40,
+      "ms": 1.2849279902875423
+    },
+    {
+      "kernel": "add_rmsnorm_fwd_bf16",
+      "launches": 80,
+      "ms": 1.158656002022326
+    },
+    {
+      "kernel": "swiglu_bwd_bf16",
+      "launches": 40,
+      "ms": 1.1485119983553886
+    },
+    {
+      "kernel": "mt_adamw",
+      "launches": 10,
+      "ms": 1.0497280061244965
+    },
+    {
+      "kernel": "rmsnorm_colsum",
+      "launches": 90,
+      "ms": 0.9247039994224906
+    },
+    {
+      "kernel": "swiglu_fwd_bf16",
+      "launches": 40,
+      "ms": 0.7245439980179071
+    },
+    {
+      "kernel": "cast_f32_bf16",
+      "launches": 80,
+      "ms": 0.7196800038218498
+    },
+    {
+      "kernel": "lm_head",
+      "launches": 10,
+      "ms": 0.6749759986996651
+    },
+    {
+      "kernel": "down_proj.dw",
+      "launches": 40,
+      "ms": 0.6569920014590025
+    },
+    {
+      "kernel": "gate_proj.dw",
+      "launches": 40,
+      "ms": 0.6385919991880655
+    },
+    {
+      "kernel": "up_proj.dw",
+      "launches": 40,
+      "ms": 0.6083199959248304
+    },
+    {
+      "kernel": "mt_grad_sumsq",
+      "launches": 10,
+      "ms": 0.5958399958908558
+    },
+    {
+      "kernel": "o_proj.dw",
+      "launches": 40,
+      "ms": 0.5649599973112345
+    },
+    {
+      "kernel": "attn_split_bf16",
+      "launches": 40,
+      "ms": 0.5561600010842085
+    },
+    {
+      "kernel": "q_proj.dw",
+      "launches": 40,
+      "ms": 0.5460800044238567
+    },
+    {
+      "kernel": "attn_merge_bf16",
+      "launches": 40,
+      "ms": 0.544383998028934
+    },
+    {
+      "kernel": "down_proj.dx",
+      "launches": 40,
+      "ms": 0.5337279969826341
+    },
+    {
+      "kernel": "lm_head.dw",
+      "launches": 10,
+      "ms": 0.5280959941446781
+    },
+    {
+      "kernel": "lm_head.dx",
+      "launches": 10,
+      "ms": 0.5271679945290089
+    },
+    {
+      "kernel": "k_proj.dw",
+      "launches": 40,
+      "ms": 0.5210880022495985
+    },
+    {
+      "kernel": "up_proj.dx",
+      "launches": 40,
+      "ms": 0.5203520013019443
+    },
+    {
+      "kernel": "v_proj.dw",
+      "launches": 40,
+      "ms": 0.5193599993363023
+    },
+    {
+      "kernel": "gate_proj.dx",
+      "launches": 40,
+      "ms": 0.4908479982987046
+    },
+    {
+      "kernel": "gate_proj",
+      "launches": 40,
+      "ms": 0.458143999800086
+    },
+    {
+      "kernel": "up_proj",
+      "launches": 40,
+      "ms": 0.4455999992787838
+    },
+    {
+      "kernel": "down_proj",
+      "launches": 40,
+      "ms": 0.43926400132477283
+    },
+    {
+      "kernel": "k_proj.dx",
+      "launches": 40,
+      "ms": 0.4320320012047887
+    },
+    {
+      "kernel": "q_proj.dx",
+      "launches": 40,
+      "ms": 0.4137919982895255
+    },
+    {
+      "kernel": "v_proj.dx",
+      "launches": 40,
+      "ms": 0.4054719991981983
+    },
+    {
+      "kernel": "o_proj.dx",
+      "launches": 40,
+      "ms": 0.3645759979262948
+    },
+    {
+      "kernel": "o_proj",
+      "launches": 40,
+      "ms": 0.3581439992412925
+    },
+    {
+      "kernel": "k_proj",
+      "launches": 40,
+      "ms": 0.3545600017532706
+    },
+    {
+      "kernel": "v_proj",
+      "launches": 40,
+      "ms": 0.3545599998906255
+    },
+    {
+      "kernel": "q_proj",
+      "launches": 40,
+      "ms": 0.35430399887263775
+    },
+    {
+      "kernel": "embed_bwd_sorted",
+      "launches": 10,
+      "ms": 0.1666559986770153
+    },
+    {
+      "kernel": "embed_fwd",
+      "launches": 10,
+      "ms": 0.1294719995930791
+    },
+    {
+      "kernel": "rmsnorm_fwd_bf16",
+      "launches": 10,
+      "ms": 0.12851200066506863
+    },
+    {
+      "kernel": "ce_loss_sum",
+      "launches": 10,
+      "ms": 0.07798400102183223
+    },
+    {
+      "kernel": "mt_grad_norm_finalize",
+      "launches": 10,
+      "ms": 0.05567999882623553
+    }
+  ]
+}

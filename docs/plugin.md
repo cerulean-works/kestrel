@@ -96,6 +96,22 @@ $L run hf --config configs/<key>/base.yaml          # 與 HF Trainer 比步時�
 ΔW=W50−W0、第一步裁切前梯度、AdamW m 與 v；loss 與裁切前 grad norm 每步偏差 ≤ 3 × HF BF16
 對 FP32 的最大偏差。負對照（`skip-update:25`、`drop-row:10`）必須被抓到。
 
+報兩種判定：
+- **strict**：容差只來自一次 HF BF16 執行。
+- **calibrated**（`ok`）：容差取所有 HF BF16 執行（`--hf-reruns N` 次重跑加 eager）的最大偏差，
+  即驗收方法的校準步驟。
+
+小而平均過很多 token 的張量（例如最後一層 norm 權重的 AdamW m/v）在 HF 自己的重跑之間就會差
+3 倍以上，tiny 的 5 次 HF 重跑中有 2 次過不了 strict。要分辨真差異與取樣雜訊，加上：
+
+```bash
+$L run parity --config configs/<key>/base.yaml --hf-reruns 5 \
+    --samples 6 --sample-config configs/<key>/<非逐位元重現的變體>.yaml
+```
+
+`spread` 給每個張量所有 HF 與 Rust 樣本的偏差，以及 Rust/HF 平均偏差比的中位數（約 1 表示
+與 HF BF16 一樣準）。tiny 的變體是 `configs/tiny/atomic_embed.yaml`（embedding 反向用 atomics）。
+
 ## 5. 任務
 
 `src/kestrel/tasks/<name>.py` 定義 `HELP`、`RESOURCES`、`add_arguments(p)`、`run(args) -> dict`

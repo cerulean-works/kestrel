@@ -1,0 +1,51 @@
+{
+  "execution_id": "aeb0c632ac30413497d874a8cab61f3e",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "norm/rmsnorm",
+      "embedding/lookup"
+    ],
+    "bench": [],
+    "dtype": "bf16",
+    "iters": 50,
+    "no_check": false
+  },
+  "experiment": "00-framework",
+  "idempotency_key": "kestrel-ops-7c7c5e9b8e11-e6e2dacc13-r1",
+  "commit": "7c7c5e9b8e11d16e791fd9f224ba38bf3c1cfb47",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T04:09:50+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel",
+    "digest": "sha256:d4bc5fae70bad6668d044358779e544291adbeba8fb25770ba72c048bda67aec",
+    "bytes": 1559776,
+    "archive_bytes": 309322
+  },
+  "status": {
+    "execution_id": "aeb0c632ac30413497d874a8cab61f3e",
+    "state": "PREPARING",
+    "acknowledgement": "ACCEPTED",
+    "attempt": 1,
+    "slurm_job_id": null,
+    "slurm_state": null,
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": false,
+    "exit_code": null,
+    "exit_signal": null,
+    "outcome": null,
+    "build_log_tail": null,
+    "succeeded": false
+  },
+  "updated_at": "2026-12-21T04:09:53+08:00"
+}
