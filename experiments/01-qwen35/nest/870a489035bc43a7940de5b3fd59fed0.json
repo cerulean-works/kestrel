@@ -1,0 +1,1967 @@
+{
+  "execution_id": "870a489035bc43a7940de5b3fd59fed0",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "recurrent/gdn_gate",
+      "norm/gated_rmsnorm",
+      "activation/sigmoid_gate"
+    ],
+    "bench": [
+      "recurrent/gdn_gate",
+      "norm/gated_rmsnorm",
+      "activation/sigmoid_gate"
+    ],
+    "dtype": "bf16",
+    "iters": 50,
+    "no_check": false,
+    "experiment": "01-qwen35"
+  },
+  "experiment": "01-qwen35",
+  "idempotency_key": "kestrel-ops-d8546459e674-7e6d226f5d-r2",
+  "commit": "d8546459e6741fe3ade43e3d0d997d33939c7dca",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T18:54:04+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-01-qwen35",
+    "digest": "sha256:1bb65222eb9aef7ee5033047e3d6baaae908e2e38b66c608c4feaf8a33f50fef",
+    "bytes": 14653262,
+    "archive_bytes": 2524335
+  },
+  "status": {
+    "execution_id": "870a489035bc43a7940de5b3fd59fed0",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1080448,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T18:55:40+08:00",
+  "finished_at": "2026-12-21T18:56:20+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "recurrent/gdn_gate",
+        "norm/gated_rmsnorm",
+        "activation/sigmoid_gate"
+      ],
+      "bench": [
+        "recurrent/gdn_gate",
+        "norm/gated_rmsnorm",
+        "activation/sigmoid_gate"
+      ],
+      "dtype": "bf16",
+      "iters": 50,
+      "no_check": false,
+      "experiment": "01-qwen35"
+    },
+    "commit": "d8546459e6741fe3ade43e3d0d997d33939c7dca",
+    "node": {
+      "hostname": "25a-hgpn012",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:3A:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 45.07142259506509,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/c7fab88bfdf6068bcce3ff01df8e46642af416380d1079ab5a88c610ad591bfd/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/c7fab88bfdf6068bcce3ff01df8e46642af416380d1079ab5a88c610ad591bfd/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "recurrent/gdn_gate",
+          "norm/gated_rmsnorm",
+          "activation/sigmoid_gate"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "recurrent/gdn_gate/gdn_gate.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 98520,
+            "ms": 279.69020300000005
+          },
+          {
+            "module": "norm/gated_rmsnorm/gated_rmsnorm.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 260336,
+            "ms": 591.282333
+          },
+          {
+            "module": "activation/sigmoid_gate/sigmoid_gate.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 110232,
+            "ms": 252.06156299999998
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 1.139380429056473
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "recurrent/gdn_gate",
+          "norm/gated_rmsnorm",
+          "activation/sigmoid_gate"
+        ],
+        "exit_code": 1,
+        "lines": [
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "bf16 T=8192 Hv=16 ld=8224 a@8208 b@8192",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 2.3654133051186834e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "da",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "db",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 9.1552734375e-05,
+                "max_rel": 3.3512597804422154e-06,
+                "atol": 0.023275534421464586
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 9.5367431640625e-06,
+                "max_rel": 4.960227244544163e-06,
+                "atol": 0.023275534421464586
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 1.0707151692072596e-07,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.5362840000003
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "bf16 T=37 Hv=16 ld=8224 a@8208 b@8192",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 2.1066897194700369e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "da",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "db",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 6.293980311350619e-07,
+                "atol": 0.00019448611857008084
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 3.779991634878512e-07,
+                "atol": 0.00019448611857008084
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 9.756573491389823e-08,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.5583279999996
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "bf16 T=129 Hv=16 ld=8224 a@6144 b@8208",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 2.3225046168488653e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "da",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "db",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 1.0939916012076793e-06,
+                "atol": 0.0004593442644862895
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 2.160426036014302e-06,
+                "atol": 0.0004593442644862895
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 1.1409514279862835e-07,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.567699
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "bf16 T=5 Hv=3 ld=11 a@5 b@1",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.2964472483717433e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "da",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "db",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 3.140942639602965e-07,
+                "atol": 7.706439474461554e-06
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 7.68978189471612e-07,
+                "atol": 7.706439474461554e-06
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 6.281883306102416e-08,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.575655
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "bf16 T=1000 Hv=32 ld=64 a@0 b@32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 2.6719223973984026e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "da",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 0.005376344086021506,
+                "atol": 1e-30
+              },
+              {
+                "what": "db",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 2.288818359375e-05,
+                "max_rel": 3.5053681117381926e-06,
+                "atol": 0.004228178749286582
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 5.7220458984375e-06,
+                "max_rel": 7.317236896817097e-06,
+                "atol": 0.004228178749286582
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 1.102751519426181e-07,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.586444
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "f32 T=8192 Hv=16 ld=8224 a@8208 b@8192",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 3.3143681505129705e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.9553564741950628e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "da",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 3.388216415773006e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "db",
+                "max_abs": 5.9517333284020424e-08,
+                "max_rel": 0.00017763522137417002,
+                "atol": 1e-07
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 7.62939453125e-05,
+                "max_rel": 8.512054961393102e-07,
+                "atol": 0.03228213390780497
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 2.288818359375e-05,
+                "max_rel": 1.3246210066126184e-06,
+                "atol": 0.03228213390780497
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 1.0417964571419523e-07,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.594642
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "f32 T=37 Hv=16 ld=8224 a@8208 b@8192",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 2.1673870880731832e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.4812916566988083e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "da",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 3.064986291337981e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "db",
+                "max_abs": 5.8673322200775146e-08,
+                "max_rel": 0.00016877823701158545,
+                "atol": 1e-07
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 3.3829085043004546e-07,
+                "atol": 0.00018812959138847992
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 2.1845093384497455e-07,
+                "atol": 0.00018812959138847992
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 1.0676561989026416e-07,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.6044439999996
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "f32 T=129 Hv=16 ld=8224 a@6144 b@8208",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 2.3720535092574725e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.6112762266424362e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "da",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 2.3822963931675263e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "db",
+                "max_abs": 5.9371814131736755e-08,
+                "max_rel": 0.00017626341173306915,
+                "atol": 1e-07
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 2.9380914745399683e-07,
+                "atol": 0.0006771382174070975
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 1.7219634220529888e-06,
+                "atol": 0.0006771382174070975
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 9.702634624297977e-08,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.614732
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "f32 T=5 Hv=3 ld=11 a@5 b@1",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 1.5935220143074375e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 7.746249595161631e-08,
+                "atol": 1e-07
+              },
+              {
+                "what": "da",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.030287569745317e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "db",
+                "max_abs": 4.1676685214042664e-08,
+                "max_rel": 8.028011031115046e-05,
+                "atol": 1e-07
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 1.2186266102475043e-07,
+                "atol": 1.561473300315841e-05
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.0663679698891809e-07,
+                "atol": 1.561473300315841e-05
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.625701
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "f32 T=1000 Hv=32 ld=64 a@0 b@32",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g (FP32 math)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 2.3758050860997702e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.7255496091198747e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "da",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 2.910188667531316e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "db",
+                "max_abs": 5.954643711447716e-08,
+                "max_rel": 0.00017746345410475238,
+                "atol": 1e-07
+              },
+              {
+                "what": "other gradient columns untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "input matrix untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "d_A_log (+=)",
+                "max_abs": 6.103515625e-05,
+                "max_rel": 9.242150412287608e-06,
+                "atol": 0.004392555244679538
+              },
+              {
+                "what": "d_dt_bias (+=)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 1.0630934128369712e-05,
+                "atol": 0.004392555244679538
+              },
+              {
+                "what": "rerun d_A_log",
+                "max_abs": 3.0517578125e-05,
+                "max_rel": 1.0387979611720175e-07,
+                "atol": 1e-30
+              },
+              {
+                "what": "rerun d_dt_bias",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3005.634763
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "F32 finite differences (a, b, A_log, dt_bias)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "grad vs central FD (h=1e-2)",
+                "max_abs": 0.0001773834228515625,
+                "max_rel": 4.595198905926634e-05,
+                "atol": 0.003
+              }
+            ],
+            "note": "",
+            "ms": 3005.6433180000004
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "HF golden (torch autograd) bf16 T=6 Hv=4",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 1.8326079412949703e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-07
+              },
+              {
+                "what": "da",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-07
+              },
+              {
+                "what": "db",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-07
+              },
+              {
+                "what": "d_A_log",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 9.766166717060087e-08,
+                "atol": 1e-05
+              },
+              {
+                "what": "d_dt_bias",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.1087899210109148e-07,
+                "atol": 1e-05
+              }
+            ],
+            "note": "",
+            "ms": 3005.647044
+          },
+          {
+            "op": "recurrent/gdn_gate",
+            "case": "HF golden (torch autograd) f32 T=6 Hv=4",
+            "passed": true,
+            "errors": [
+              {
+                "what": "g",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 1.5082425075979603e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "beta",
+                "max_abs": 3.725290298461914e-09,
+                "max_rel": 8.700820461267036e-08,
+                "atol": 1e-07
+              },
+              {
+                "what": "da",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.603311800855848e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "db",
+                "max_abs": 3.725290298461914e-09,
+                "max_rel": 1.1277033869443523e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "d_A_log",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 1.9538848016875313e-07,
+                "atol": 1e-05
+              },
+              {
+                "what": "d_dt_bias",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.1087759058560554e-07,
+                "atol": 1e-05
+              }
+            ],
+            "note": "",
+            "ms": 3005.653616
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "bf16 T=8192 H=16 z@6144/8224 dz@6144/8224 v8",
+            "passed": false,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 1.8756704349510928e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0625,
+                "max_rel": 0.007751937984496124,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz",
+                "max_abs": 0.0078125,
+                "max_rel": 0.0078125,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (12510 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 2.0,
+                "max_rel": 0.8068181818181818,
+                "atol": 5e-05
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 0.0003662109375,
+                "max_rel": 1.0348675330750131e-05,
+                "atol": 0.08639684465015254
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.490369
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "bf16 T=37 H=16 z@6144/8224 dz@0/2048 v8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 9.537474453874676e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (52 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 0.001953125,
+                "max_rel": 0.009216589861751152,
+                "atol": 5e-05
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 2.7462230155755378e-05,
+                "atol": 0.00045390710287906446
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.51568
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "bf16 T=5 H=3 z@4/396 dz@8/404 v4",
+            "passed": true,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 8.357136547504764e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (1 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 5e-05
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 1.430511474609375e-06,
+                "max_rel": 5.839884006926102e-06,
+                "atol": 2.6065580572461002e-05
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.5240379999996
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "bf16 T=129 H=2 z@7944/8224 dz@7936/8224 v8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 1.4365518847345245e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0001220703125,
+                "max_rel": 0.005025125628140704,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (37 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 0.00390625,
+                "max_rel": 0.00684931506849315,
+                "atol": 5e-05
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 2.0044469566846303e-05,
+                "atol": 0.00021348202009073542
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.530316
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "f32 T=8192 H=16 z@6144/8224 dz@6144/8224 v8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 1.9109555848059158e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 3.7848863620987536e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dz",
+                "max_abs": 1.1920928955078125e-06,
+                "max_rel": 0.004761777129184898,
+                "atol": 2e-06
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (0 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 0.00018310546875,
+                "max_rel": 0.13465687780146107,
+                "atol": 0.0016600285644531249
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 0.0003662109375,
+                "max_rel": 4.2474969459259825e-05,
+                "atol": 0.08612361368537148
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.5366870000003
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "f32 T=37 H=16 z@6144/8224 dz@0/2048 v8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 1.3835954831695296e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 2.86102294921875e-06,
+                "max_rel": 3.468638263780054e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dz",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 0.00013112122432911428,
+                "atol": 2e-06
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (0 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 0.0001220703125,
+                "max_rel": 0.0011626674224573176,
+                "atol": 0.0015262799072265625
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 9.338636665463865e-06,
+                "atol": 0.0004745911698593187
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.543232
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "f32 T=5 H=3 z@4/396 dz@8/404 v4",
+            "passed": true,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 7.62939453125e-06,
+                "max_rel": 9.064525553214793e-08,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 2.4709077381994184e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dz",
+                "max_abs": 5.960464477539062e-07,
+                "max_rel": 3.9297632909568884e-05,
+                "atol": 2e-06
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (0 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 6.103515625e-05,
+                "max_rel": 1.751522935508652e-05,
+                "atol": 0.00104432421875
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 3.7474203026309566e-06,
+                "atol": 2.7417946431367794e-05
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.550065
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "f32 T=129 H=2 z@7944/8224 dz@7936/8224 v8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "rstd",
+                "max_abs": 1.52587890625e-05,
+                "max_rel": 1.8138457374987937e-07,
+                "atol": 0.0
+              },
+              {
+                "what": "y",
+                "max_abs": 1.9073486328125e-06,
+                "max_rel": 3.366426143934748e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dz",
+                "max_abs": 8.344650268554688e-07,
+                "max_rel": 0.0008571416511219788,
+                "atol": 2e-06
+              },
+              {
+                "what": "dz buffer outside the view untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dx (0 ambiguous dn roundings given r*ulp slack)",
+                "max_abs": 0.00018310546875,
+                "max_rel": 0.004063664174711591,
+                "atol": 0.0014605252685546874
+              },
+              {
+                "what": "dw (+=)",
+                "max_abs": 9.5367431640625e-06,
+                "max_rel": 0.00021904461500718466,
+                "atol": 0.00022284072787035928
+              },
+              {
+                "what": "rerun dw",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              }
+            ],
+            "note": "",
+            "ms": 3994.559034
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "F32 finite differences (x, z, w)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "grad vs central FD (h=1e-2)",
+                "max_abs": 1.634657382965088e-05,
+                "max_rel": 0.00019990004035536202,
+                "atol": 0.003
+              }
+            ],
+            "note": "",
+            "ms": 3994.5679379999997
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "HF golden (Qwen3_5RMSNormGated, autograd) bf16 T=3 H=2",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.221
+              },
+              {
+                "what": "dz",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              },
+              {
+                "what": "dw",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 9.547339738205977e-07,
+                "atol": 6.573851585388184e-05
+              }
+            ],
+            "note": "",
+            "ms": 3994.5712909999997
+          },
+          {
+            "op": "norm/gated_rmsnorm",
+            "case": "HF golden (Qwen3_5RMSNormGated, autograd) f32 T=3 H=2",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 9.5367431640625e-07,
+                "max_rel": 2.764836805507555e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dx",
+                "max_abs": 3.814697265625e-06,
+                "max_rel": 1.96606991578213e-05,
+                "atol": 0.0011048315429687502
+              },
+              {
+                "what": "dz",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.9998465717710138e-05,
+                "atol": 1e-06
+              },
+              {
+                "what": "dw",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 1.4469320447216837e-05,
+                "atol": 6.56948184967041e-05
+              }
+            ],
+            "note": "",
+            "ms": 3994.575389
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "bf16 T=8192 Hq=8 Dh=256",
+            "passed": true,
+            "errors": [
+              {
+                "what": "bf16(sigmoid(gate)) vs f64 (1 BF16 ulp)",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0038910505836575876,
+                "atol": 1e-07
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "datt",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dgate (gate half of dqg)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "q half of dqg untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "qg input untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 2537.424792
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "bf16 T=37 Hq=8 Dh=256",
+            "passed": true,
+            "errors": [
+              {
+                "what": "bf16(sigmoid(gate)) vs f64 (1 BF16 ulp)",
+                "max_abs": 0.001953125,
+                "max_rel": 0.0038456276885193573,
+                "atol": 1e-07
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "datt",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dgate (gate half of dqg)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "q half of dqg untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "qg input untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 2537.444775
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "bf16 T=5 Hq=3 Dh=24",
+            "passed": true,
+            "errors": [
+              {
+                "what": "bf16(sigmoid(gate)) vs f64 (1 BF16 ulp)",
+                "max_abs": 0.0019413232803344727,
+                "max_rel": 0.0037798679909203992,
+                "atol": 1e-07
+              },
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "datt",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "dgate (gate half of dqg)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-30
+              },
+              {
+                "what": "q half of dqg untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "qg input untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 2537.452875
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "f32 T=8192 Hq=8 Dh=256",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 4.76837158203125e-07,
+                "max_rel": 2.541789562191999e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "datt",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 2.3837271528691373e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dgate (gate half of dqg)",
+                "max_abs": 2.577435225248337e-07,
+                "max_rel": 0.00023094223288172566,
+                "atol": 1e-06
+              },
+              {
+                "what": "q half of dqg untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "qg input untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 2537.459668
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "f32 T=37 Hq=8 Dh=256",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 2.366591397227278e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "datt",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 2.303781461447542e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dgate (gate half of dqg)",
+                "max_abs": 2.30385921895504e-07,
+                "max_rel": 0.0002268658263269034,
+                "atol": 1e-06
+              },
+              {
+                "what": "q half of dqg untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "qg input untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 2537.4661619999997
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "f32 T=5 Hq=3 Dh=24",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 2.384185791015625e-07,
+                "max_rel": 1.3544058109968677e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "datt",
+                "max_abs": 1.1920928955078125e-07,
+                "max_rel": 1.7335342846276075e-07,
+                "atol": 1e-06
+              },
+              {
+                "what": "dgate (gate half of dqg)",
+                "max_abs": 1.695007085800171e-07,
+                "max_rel": 0.00020035135793774605,
+                "atol": 1e-06
+              },
+              {
+                "what": "q half of dqg untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "qg input untouched",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 2537.4715810000002
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "F32 finite differences (att, gate)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "grad vs central FD (h=1e-2)",
+                "max_abs": 1.7881393432617188e-06,
+                "max_rel": 2.2278510100116683e-05,
+                "atol": 0.002
+              }
+            ],
+            "note": "",
+            "ms": 2537.476979
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "HF golden (torch autograd) bf16 T=3 Hq=2 Dh=8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-07
+              },
+              {
+                "what": "datt",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-07
+              },
+              {
+                "what": "dqg (q half 0, gate half dgate)",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 2537.483234
+          },
+          {
+            "op": "activation/sigmoid_gate",
+            "case": "HF golden (torch autograd) f32 T=3 Hq=2 Dh=8",
+            "passed": true,
+            "errors": [
+              {
+                "what": "y",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 1.1407611409299736e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "datt",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 1.1759939647989726e-07,
+                "atol": 1e-07
+              },
+              {
+                "what": "dqg (q half 0, gate half dgate)",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 1.6355398892641364e-07,
+                "atol": 1e-06
+              }
+            ],
+            "note": "",
+            "ms": 2537.487869
+          }
+        ],
+        "stderr_tail": "kestrel op check: 1 failing case(s)\n",
+        "seconds": 9.827946249977686
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn_gate",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn_gate",
+              "bench": "forward",
+              "shape": "T=8192 Hv=16 ld=8224 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.006220160024240613,
+                "median": 0.0060800001956522465,
+                "min": 0.0058559998869895935,
+                "max": 0.01071999967098236,
+                "stdev": 0.0006943724074332989,
+                "p10": 0.00595200015231967,
+                "p90": 0.0063680000603199005
+              },
+              "tflops": null,
+              "gbps": 258.69472851740056,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn_gate",
+              "bench": "backward (+ param reduce)",
+              "shape": "T=8192 Hv=16 ld=8224 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.011007359996438027,
+                "median": 0.010912000201642513,
+                "min": 0.01033599954098463,
+                "max": 0.016224000602960587,
+                "stdev": 0.0007994510652955774,
+                "p10": 0.010623999871313572,
+                "p90": 0.011267200112342834
+              },
+              "tflops": null,
+              "gbps": 192.1876797330272,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.62660441105254
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "norm/gated_rmsnorm",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "norm/gated_rmsnorm",
+              "bench": "forward",
+              "shape": "T=8192 H=16 z@6144/8224 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.04448703996837139,
+                "median": 0.04438399896025658,
+                "min": 0.04390399903059006,
+                "max": 0.04527999833226204,
+                "stdev": 0.00040063505331373514,
+                "p10": 0.04399999976158142,
+                "p90": 0.04509120061993599
+              },
+              "tflops": null,
+              "gbps": 2279.8212502349757,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "norm/gated_rmsnorm",
+              "bench": "backward (+ dw reduce)",
+              "shape": "T=8192 H=16 z@6144/8224 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.08096768051385879,
+                "median": 0.0809439979493618,
+                "min": 0.08009599894285202,
+                "max": 0.0817599967122078,
+                "stdev": 0.00041094889962708996,
+                "p10": 0.08048000186681747,
+                "p90": 0.08157120272517204
+              },
+              "tflops": null,
+              "gbps": 2079.17143041644,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.5950228319270536
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "activation/sigmoid_gate",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "activation/sigmoid_gate",
+              "bench": "forward",
+              "shape": "T=8192 Hq=8 Dh=256 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.038501119911670684,
+                "median": 0.0382240004837513,
+                "min": 0.037728000432252884,
+                "max": 0.044224001467227936,
+                "stdev": 0.0009549445527121113,
+                "p10": 0.03788800165057182,
+                "p90": 0.0391744002699852
+              },
+              "tflops": null,
+              "gbps": 2633.510222008058,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "activation/sigmoid_gate",
+              "bench": "backward",
+              "shape": "T=8192 Hq=8 Dh=256 bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.05582784004509449,
+                "median": 0.055776000022888184,
+                "min": 0.05484800040721893,
+                "max": 0.05718399956822395,
+                "stdev": 0.0006514532407543183,
+                "p10": 0.054976001381874084,
+                "p90": 0.05673599988222122
+              },
+              "tflops": null,
+              "gbps": 3007.963280463877,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.49047457694541663
+        }
+      ],
+      "ok": false,
+      "failed_cases": [
+        {
+          "op": "norm/gated_rmsnorm",
+          "case": "bf16 T=8192 H=16 z@6144/8224 dz@6144/8224 v8",
+          "passed": false,
+          "errors": [
+            {
+              "what": "rstd",
+              "max_abs": 1.52587890625e-05,
+              "max_rel": 1.8756704349510928e-07,
+              "atol": 0.0
+            },
+            {
+              "what": "y",
+              "max_abs": 0.0625,
+              "max_rel": 0.007751937984496124,
+              "atol": 1e-30
+            },
+            {
+              "what": "dz",
+              "max_abs": 0.0078125,
+              "max_rel": 0.0078125,
+              "atol": 1e-30
+            },
+            {
+              "what": "dz buffer outside the view untouched",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 0.0
+            },
+            {
+              "what": "dx (12510 ambiguous dn roundings given r*ulp slack)",
+              "max_abs": 2.0,
+              "max_rel": 0.8068181818181818,
+              "atol": 5e-05
+            },
+            {
+              "what": "dw (+=)",
+              "max_abs": 0.0003662109375,
+              "max_rel": 1.0348675330750131e-05,
+              "atol": 0.08639684465015254
+            },
+            {
+              "what": "rerun dw",
+              "max_abs": 0.0,
+              "max_rel": 0.0,
+              "atol": 1e-30
+            }
+          ],
+          "note": "",
+          "ms": 3994.490369
+        }
+      ]
+    },
+    "ok": false
+  }
+}

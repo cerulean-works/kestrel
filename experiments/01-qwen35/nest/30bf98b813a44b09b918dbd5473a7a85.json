@@ -1,0 +1,5012 @@
+{
+  "execution_id": "30bf98b813a44b09b918dbd5473a7a85",
+  "task": "ops",
+  "args": {
+    "ops": [
+      "recurrent/gdn"
+    ],
+    "bench": [
+      "recurrent/gdn:Hk=16,Hv=16,B=4,S=2048,var=0",
+      "recurrent/gdn:Hk=16,Hv=16,B=4,S=2048,var=1",
+      "recurrent/gdn:Hk=16,Hv=16,B=4,S=2048,var=2",
+      "recurrent/gdn:Hk=16,Hv=16,B=8,S=1024,var=1",
+      "recurrent/gdn:Hk=16,Hv=16,B=8,S=1024,var=2",
+      "recurrent/gdn:Hk=16,Hv=16,B=1,S=8192,var=1",
+      "recurrent/gdn:Hk=16,Hv=16,B=1,S=8192,var=2",
+      "recurrent/gdn:Hk=16,Hv=16,docs=1,var=1",
+      "recurrent/gdn:Hk=16,Hv=16,docs=1,var=2"
+    ],
+    "dtype": "bf16",
+    "iters": 50,
+    "no_check": false,
+    "experiment": "01-qwen35"
+  },
+  "experiment": "01-qwen35",
+  "idempotency_key": "kestrel-ops-45d72f22f88d-bf4395fafb",
+  "commit": "45d72f22f88d89454218ee546ca9a40b516ed052",
+  "dirty": false,
+  "resources": {
+    "gpu": 1,
+    "cpu": 8,
+    "time": "0:30:00"
+  },
+  "submitted_at": "2026-12-21T18:49:07+08:00",
+  "reused_existing": false,
+  "source": {
+    "root": "/home/nathan/kestrel-wt/01-integ",
+    "digest": "sha256:7508c2fe3061c12f2aa945f557415dc182050e252633ee4001d36d3069b936b0",
+    "bytes": 15256478,
+    "archive_bytes": 2645034
+  },
+  "status": {
+    "execution_id": "30bf98b813a44b09b918dbd5473a7a85",
+    "state": "SUCCEEDED",
+    "acknowledgement": "CONFIRMED",
+    "attempt": 1,
+    "slurm_job_id": 1080421,
+    "slurm_state": "COMPLETED",
+    "platform": "default",
+    "error_kind": null,
+    "error_message": null,
+    "cancel_requested": false,
+    "evidence": "recorded",
+    "terminal": true,
+    "exit_code": 0,
+    "exit_signal": 0,
+    "outcome": "returned",
+    "build_log_tail": null,
+    "succeeded": true
+  },
+  "updated_at": "2026-12-21T18:51:12+08:00",
+  "finished_at": "2026-12-21T18:51:33+08:00",
+  "result": {
+    "task": "ops",
+    "args": {
+      "ops": [
+        "recurrent/gdn"
+      ],
+      "bench": [
+        "recurrent/gdn:Hk=16,Hv=16,B=4,S=2048,var=0",
+        "recurrent/gdn:Hk=16,Hv=16,B=4,S=2048,var=1",
+        "recurrent/gdn:Hk=16,Hv=16,B=4,S=2048,var=2",
+        "recurrent/gdn:Hk=16,Hv=16,B=8,S=1024,var=1",
+        "recurrent/gdn:Hk=16,Hv=16,B=8,S=1024,var=2",
+        "recurrent/gdn:Hk=16,Hv=16,B=1,S=8192,var=1",
+        "recurrent/gdn:Hk=16,Hv=16,B=1,S=8192,var=2",
+        "recurrent/gdn:Hk=16,Hv=16,docs=1,var=1",
+        "recurrent/gdn:Hk=16,Hv=16,docs=1,var=2"
+      ],
+      "dtype": "bf16",
+      "iters": 50,
+      "no_check": false,
+      "experiment": "01-qwen35"
+    },
+    "commit": "45d72f22f88d89454218ee546ca9a40b516ed052",
+    "node": {
+      "hostname": "25a-hgpn022",
+      "python": "3.14.10",
+      "machine": "x86_64",
+      "slurm_job_id": null,
+      "slurm_partition": null,
+      "cuda_visible_devices": "0",
+      "nvidia_smi": [
+        "NVIDIA H200, 580.196.11, 143771 MiB, 9.0, 00000000:DA:00.0"
+      ],
+      "nvidia_smi_banner": "NVIDIA-SMI 580.196.11 Driver Version: 580.196.11 CUDA Version: 13.0"
+    },
+    "result": {
+      "build": {
+        "build_seconds": 47.25602669303771,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "nvrtc_lib": "/workspace/environments/c7fab88bfdf6068bcce3ff01df8e46642af416380d1079ab5a88c610ad591bfd/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libnvrtc.so.13",
+        "cublas_lib": "/workspace/environments/c7fab88bfdf6068bcce3ff01df8e46642af416380d1079ab5a88c610ad591bfd/runtimes/37fe3e14cb7a69d09b3652dc41f3812e36e49942a782df35a6ec24af6a08a3aa/.venv/lib/python3.14/site-packages/nvidia/cu13/lib/libcublas.so.13"
+      },
+      "compile": {
+        "args": [
+          "op",
+          "compile",
+          "--target",
+          "sm_90",
+          "recurrent/gdn"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "module": "recurrent/gdn/gdn.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 1251240,
+            "ms": 4602.675593
+          },
+          {
+            "module": "recurrent/gdn/tc_fwd.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 2748608,
+            "ms": 7361.646476
+          },
+          {
+            "module": "recurrent/gdn/tc_bwd.cu",
+            "target": "sm_90",
+            "status": "ok",
+            "cubin_bytes": 2967960,
+            "ms": 8640.922016999999
+          }
+        ],
+        "stderr_tail": "",
+        "seconds": 20.630325368023477
+      },
+      "check": {
+        "args": [
+          "op",
+          "check",
+          "recurrent/gdn"
+        ],
+        "exit_code": 0,
+        "lines": [
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 2.8870999813079834e-08,
+                "max_rel": 0.010886899058525678,
+                "atol": 4.6967737376689914e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.818422555923462e-08,
+                "max_rel": 0.010419441862009961,
+                "atol": 3.209033310413361e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 5.448237061500549e-08,
+                "max_rel": 0.0035011609550340207,
+                "atol": 5.083581432700158e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 5.541369318962097e-08,
+                "max_rel": 0.005616596889434706,
+                "atol": 5.064016953110695e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 3.3527612686157227e-08,
+                "max_rel": 0.0040270734025809425,
+                "atol": 4.733756184577942e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.016197730156788732,
+                "atol": 4.280811548233032e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.0954757928848267e-07,
+                "max_rel": 0.005804169518313749,
+                "atol": 1.9440488517284395e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.274793
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.086565554141998e-05,
+                "max_rel": 0.008278338555024519,
+                "atol": 2.3483868688344956e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.818422555923462e-08,
+                "max_rel": 0.010419441862009961,
+                "atol": 3.209033310413361e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.084144115447998e-05,
+                "max_rel": 0.004430693144660499,
+                "atol": 2.5417907163500786e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 6.091222167015076e-05,
+                "max_rel": 0.007996777267886328,
+                "atol": 2.5320084765553475e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.056204438209534e-05,
+                "max_rel": 0.0047107805731595705,
+                "atol": 2.366878092288971e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.016197730156788732,
+                "atol": 4.280811548233032e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.0954757928848267e-07,
+                "max_rel": 0.005804169518313749,
+                "atol": 1.9440488517284395e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.305302
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 linear (C020) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 3.073364496231079e-08,
+                "max_rel": 0.0025774814171004813,
+                "atol": 4.6967737376689914e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.91155481338501e-08,
+                "max_rel": 0.0034235590560528287,
+                "atol": 3.2653078436851506e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 5.587935447692871e-08,
+                "max_rel": 0.004352262500710917,
+                "atol": 5.083904787898064e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 5.774199962615967e-08,
+                "max_rel": 0.0022754628895095457,
+                "atol": 5.074223130941392e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 3.5390257835388184e-08,
+                "max_rel": 0.002920581614782389,
+                "atol": 4.733756184577942e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.014840880244968872,
+                "atol": 4.2586795985698705e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.100132405757904e-07,
+                "max_rel": 0.002547786686891934,
+                "atol": 1.9451804459095e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.317986
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 d=128 linear (C020) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.0886144638061523e-05,
+                "max_rel": 0.004278007795941905,
+                "atol": 2.3483868688344956e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.91155481338501e-08,
+                "max_rel": 0.0034235590560528287,
+                "atol": 3.2653078436851506e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.097555160522461e-05,
+                "max_rel": 0.004115491622043019,
+                "atol": 2.541952393949032e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 6.0984864830970764e-05,
+                "max_rel": 0.004407747681406898,
+                "atol": 2.5371115654706957e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.099417805671692e-05,
+                "max_rel": 0.0051076145096283325,
+                "atol": 2.366878092288971e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.014840880244968872,
+                "atol": 4.2586795985698705e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.100132405757904e-07,
+                "max_rel": 0.002547786686891934,
+                "atol": 1.9451804459095e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.329122
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 5.168840289115906e-08,
+                "max_rel": 0.0038221561002272386,
+                "atol": 5.02099059522152e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.005323722459073536,
+                "atol": 3.044584393501282e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 3.259629011154175e-08,
+                "max_rel": 0.003787648157764761,
+                "atol": 6.62260726094246e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.166496753692627e-08,
+                "max_rel": 0.0060876570185774284,
+                "atol": 6.582219153642654e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 5.2619725465774536e-08,
+                "max_rel": 0.0023483385938569343,
+                "atol": 4.989474266767502e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7974525690078735e-07,
+                "max_rel": 0.01233109592876669,
+                "atol": 4.486270621418953e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.0013175230566534915,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.343001000001
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.099231541156769e-05,
+                "max_rel": 0.00452831076661988,
+                "atol": 2.51049529761076e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.005323722459073536,
+                "atol": 3.044584393501282e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 9.008869528770447e-05,
+                "max_rel": 0.005538320749866277,
+                "atol": 3.3113036304712295e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.00011355429887771606,
+                "max_rel": 0.007996827924308041,
+                "atol": 3.2911095768213276e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.0813501477241516e-05,
+                "max_rel": 0.0046277202898838575,
+                "atol": 2.494737133383751e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7974525690078735e-07,
+                "max_rel": 0.01233109592876669,
+                "atol": 4.486270621418953e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.0013175230566534915,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.354662000002
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 linear (C020) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 5.168840289115906e-08,
+                "max_rel": 0.0063827077117891776,
+                "atol": 5.020486190915108e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.009475196115567667,
+                "atol": 3.0456009507179265e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 3.5157427191734314e-08,
+                "max_rel": 0.004316236411155561,
+                "atol": 6.622608751058579e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.3760443329811096e-08,
+                "max_rel": 0.003697163992283443,
+                "atol": 6.582219153642654e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 5.2619725465774536e-08,
+                "max_rel": 0.002714458791024234,
+                "atol": 4.989474266767502e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7136335372924805e-07,
+                "max_rel": 0.00816346844679708,
+                "atol": 4.444874078035355e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.001134417422458419,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.364702
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 d=128 linear (C020) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.1027705669403076e-05,
+                "max_rel": 0.009597515138347609,
+                "atol": 2.5102430954575538e-05
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.009475196115567667,
+                "atol": 3.0456009507179265e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 9.008124470710754e-05,
+                "max_rel": 0.004531219038842184,
+                "atol": 3.311304375529289e-05
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.00011355429887771606,
+                "max_rel": 0.005538593310343201,
+                "atol": 3.2911095768213276e-05
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.0927122831344604e-05,
+                "max_rel": 0.0038912889986835878,
+                "atol": 2.494737133383751e-05
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7136335372924805e-07,
+                "max_rel": 0.00816346844679708,
+                "atol": 4.444874078035355e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.7124922275543213e-07,
+                "max_rel": 0.001134417422458419,
+                "atol": 2.626965343952179e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.37316
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary S=63 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 0.0003724348243674318,
+                "atol": 4.032794386148453e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.0007451609211659771,
+                "atol": 4.0704989433288575e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.257285475730896e-08,
+                "max_rel": 0.0006082297292625061,
+                "atol": 4.0972698479890826e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.1175870895385742e-08,
+                "max_rel": 0.0006961219799037373,
+                "atol": 5.120444670319558e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 2.421438694000244e-08,
+                "max_rel": 0.0009775123059624679,
+                "atol": 5.012192577123643e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 2.60770320892334e-08,
+                "max_rel": 0.005860102265009335,
+                "atol": 5.050149559974671e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 6.332993507385254e-08,
+                "max_rel": 0.00019098719361887212,
+                "atol": 1.4872246980667115e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.384521
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary S=64 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 1.3504177331924438e-08,
+                "max_rel": 0.0028209085294404464,
+                "atol": 3.3795204013586045e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.001746120684726304,
+                "atol": 2.309628576040268e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 9.313225746154785e-09,
+                "max_rel": 0.0008091581437489252,
+                "atol": 6.164483353495598e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.1175870895385742e-08,
+                "max_rel": 0.0011405836666638807,
+                "atol": 6.441985070705414e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 9.313225746154785e-09,
+                "max_rel": 0.0010638425879469515,
+                "atol": 3.3530142158269886e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 5.21540641784668e-08,
+                "max_rel": 0.0031129064772529103,
+                "atol": 1.5541963279247285e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.842877388000488e-08,
+                "max_rel": 2.818302531635248e-05,
+                "atol": 1.4738632738590242e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.394824
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary S=65 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 1.0244548320770264e-08,
+                "max_rel": 0.002237905430896248,
+                "atol": 4.09780815243721e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 3.725290298461914e-08,
+                "max_rel": 0.001045390277815444,
+                "atol": 3.1047242879867555e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.30385160446167e-08,
+                "max_rel": 0.00046649549535047194,
+                "atol": 5.124925822019577e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.862645149230957e-08,
+                "max_rel": 0.0015798191348581677,
+                "atol": 5.080591887235642e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.1175870895385742e-08,
+                "max_rel": 0.002179473760581384,
+                "atol": 5.337873846292496e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 5.448237061500549e-08,
+                "max_rel": 0.0027041154025743233,
+                "atol": 8.166106790304184e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 1.043081283569336e-07,
+                "max_rel": 0.0004270227400567925,
+                "atol": 1.6549454629421234e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.404131
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary docs=[1,63,2,65,69|130,67,3] S=200 Hk=2 Hv=4 delta (C013) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 2.0489096641540527e-08,
+                "max_rel": 0.0015511416500638582,
+                "atol": 4.629175737500191e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.0003287050341650491,
+                "atol": 3.000704944133759e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.00162560932908765,
+                "atol": 6.850937008857728e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 2.8870999813079834e-08,
+                "max_rel": 0.0013480664077977654,
+                "atol": 9.074900299310685e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 2.7008354663848877e-08,
+                "max_rel": 0.006129866895271897,
+                "atol": 5.197298899292946e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.4901161193847656e-07,
+                "max_rel": 0.0049098453541288,
+                "atol": 8.331307768821716e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 1.4528632164001465e-07,
+                "max_rel": 0.0001255472147501231,
+                "atol": 2.7617788314819337e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.413868
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "chunk boundary docs=[1,63,2,65,69|130,67,3] S=200 Hk=2 Hv=4 linear (C020) vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 2.1420419216156006e-08,
+                "max_rel": 0.0018454093344133554,
+                "atol": 4.600072279572487e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 2.9802322387695312e-08,
+                "max_rel": 0.0018781954578161236,
+                "atol": 2.9666921496391297e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 2.2351741790771484e-08,
+                "max_rel": 0.004483862891269667,
+                "atol": 6.832683086395264e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.073364496231079e-08,
+                "max_rel": 0.0011144797812591932,
+                "atol": 9.19683650135994e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 2.60770320892334e-08,
+                "max_rel": 0.0019688235136660027,
+                "atol": 5.18045797944069e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.4156103134155273e-07,
+                "max_rel": 0.003736490574749085,
+                "atol": 8.510219305753709e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 1.5087425708770752e-07,
+                "max_rel": 9.626156242184002e-05,
+                "atol": 2.7617788314819337e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.425713
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 delta (C013) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.944173946976662e-08,
+                "max_rel": 0.007018146430011532,
+                "atol": 5.474646762013436e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.4156103134155273e-07,
+                "max_rel": 0.01713308115207701,
+                "atol": 2.9750409722328187e-06
+              }
+            ],
+            "note": "",
+            "ms": 10299.435924000001
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen35 Hk=16 Hv=16 linear (C020) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 7.043126970529556e-08,
+                "max_rel": 0.006448815481942777,
+                "atol": 5.469299480319023e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.4156103134155273e-07,
+                "max_rel": 0.010312515514367317,
+                "atol": 2.9750388860702518e-06
+              }
+            ],
+            "note": "",
+            "ms": 10299.441186
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 delta (C013) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 6.05359673500061e-08,
+                "max_rel": 0.007768502251230197,
+                "atol": 5.119115486741066e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.210719347000122e-07,
+                "max_rel": 0.015246163566842944,
+                "atol": 3.013432323932648e-06
+              }
+            ],
+            "note": "",
+            "ms": 10299.446242
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "qwen4 Hk=16 Hv=32 linear (C020) docs=[1,500,499|1000]: chunked = token-by-token GPU",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 5.960464477539063e-08,
+                "max_rel": 0.021600476555475437,
+                "atol": 5.119115114212036e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.210719347000122e-07,
+                "max_rel": 0.052292739590582914,
+                "atol": 3.013563454151154e-06
+              }
+            ],
+            "note": "",
+            "ms": 10299.450085
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "packed YAML T=8192 Hk=1 Hv=2 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 3.3760443329811096e-08,
+                "max_rel": 0.011915946710177905,
+                "atol": 5.382295697927476e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 1.4901161193847656e-08,
+                "max_rel": 0.00028196477151283913,
+                "atol": 1.9283954799175263e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 3.888271749019623e-08,
+                "max_rel": 0.005628398867957405,
+                "atol": 7.299698144197464e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 3.771856427192688e-08,
+                "max_rel": 0.008908709498287523,
+                "atol": 7.358846813440323e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 3.4458935260772705e-08,
+                "max_rel": 0.0059533757888367,
+                "atol": 5.577482283115387e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.8998980522155762e-07,
+                "max_rel": 0.016296011329927567,
+                "atol": 2.258854173123837e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.4959444999694824e-07,
+                "max_rel": 0.001049762882478113,
+                "atol": 2.749423682689667e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.456151999999
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "packed YAML: each document alone = packed (o, dq, dk, dv, dg, dbeta)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 3.934837877750397e-08,
+                "max_rel": 0.012628564146694873,
+                "atol": 5.382295697927476e-07
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 1.9283954799175263e-06
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.705522537231445e-08,
+                "max_rel": 0.006862469531283694,
+                "atol": 7.299698889255524e-07
+              },
+              {
+                "what": "dk",
+                "max_abs": 6.332993507385254e-08,
+                "max_rel": 0.010140754130097166,
+                "atol": 7.358846813440323e-07
+              },
+              {
+                "what": "dv",
+                "max_abs": 3.9814040064811707e-08,
+                "max_rel": 0.00965307388985156,
+                "atol": 5.577480792999268e-07
+              },
+              {
+                "what": "dg",
+                "max_abs": 2.514570951461792e-07,
+                "max_rel": 0.013761870711176346,
+                "atol": 2.258846163749695e-06
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 2.682209014892578e-07,
+                "max_rel": 0.0014714673649139005,
+                "atol": 2.7494242787361146e-05
+              }
+            ],
+            "note": "",
+            "ms": 10299.468420000001
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "packed YAML: replace previous documents, later o/dqkv/dg/dbeta unchanged (bitwise)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dqkv",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 10299.481217
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 qwen35 Hk=16 Hv=16 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0003283762405469634,
+                "max_rel": 0.0003283762405469634,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.2657605111598969e-05,
+                "max_rel": 0.7937016587757154,
+                "atol": 0.00023483868688344955
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.000338330191662252,
+                "max_rel": 0.000338330191662252,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.2114644050598145e-05,
+                "max_rel": 1.2788649269318098,
+                "atol": 0.00025417907163500787
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.00033973218189813754,
+                "max_rel": 0.00033973218189813754,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.268833875656128e-05,
+                "max_rel": 1.4955569586710946,
+                "atol": 0.00025320084765553477
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0002834372229161919,
+                "max_rel": 0.0002834372229161919,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.1472031474113464e-05,
+                "max_rel": 0.5587798384299412,
+                "atol": 0.0002366878092288971
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0002782201101817241,
+                "max_rel": 0.0002782201101817241,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.4515593647956848e-05,
+                "max_rel": 0.19840907479833317,
+                "atol": 0.0008561623096466065
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0002892705256838431,
+                "max_rel": 0.0002892705256838431,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 7.967650890350342e-05,
+                "max_rel": 0.2521824168787678,
+                "atol": 0.0019440488517284394
+              },
+              {
+                "what": "final_state",
+                "max_abs": 9.404122829437256e-05,
+                "max_rel": 3.5728485066637807,
+                "atol": 0.0016045166552066804
+              }
+            ],
+            "note": "rel L2 o=3.28e-4(fp32 3.78e-7) dq=3.38e-4(fp32 4.18e-7) dk=3.40e-4(fp32 4.19e-7) dv=2.83e-4(fp32 3.84e-7) dg=2.78e-4(fp32 3.25e-6) dbeta=2.89e-4(fp32 4.37e-7)",
+            "ms": 10299.494296
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 qwen35 Hk=16 Hv=16 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.001694174456534694,
+                "max_rel": 0.001694174456534694,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 6.834045052528381e-05,
+                "max_rel": 0.7894242337765993,
+                "atol": 0.00023483868688344955
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0016939184750258706,
+                "max_rel": 0.0016939184750258706,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.713904440402985e-05,
+                "max_rel": 1.2750959099185746,
+                "atol": 0.00025417907163500787
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0016923965669553608,
+                "max_rel": 0.0016923965669553608,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 7.109902799129486e-05,
+                "max_rel": 1.4971407702825927,
+                "atol": 0.00025320084765553477
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0016886313720183435,
+                "max_rel": 0.0016886313720183435,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.683170795440674e-05,
+                "max_rel": 0.5583789433708314,
+                "atol": 0.0002366878092288971
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0002782201101817241,
+                "max_rel": 0.0002782201101817241,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.4515593647956848e-05,
+                "max_rel": 0.19840907479833317,
+                "atol": 0.0008561623096466065
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0002892705256838431,
+                "max_rel": 0.0002892705256838431,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 7.967650890350342e-05,
+                "max_rel": 0.2521824168787678,
+                "atol": 0.0019440488517284394
+              },
+              {
+                "what": "final_state",
+                "max_abs": 9.404122829437256e-05,
+                "max_rel": 3.5728485066637807,
+                "atol": 0.0016045166552066804
+              }
+            ],
+            "note": "rel L2 o=1.69e-3(fp32 3.78e-7) dq=1.69e-3(fp32 4.18e-7) dk=1.69e-3(fp32 4.19e-7) dv=1.69e-3(fp32 3.84e-7) dg=2.78e-4(fp32 3.25e-6) dbeta=2.89e-4(fp32 4.37e-7)",
+            "ms": 10299.513893000001
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 qwen35 Hk=16 Hv=16 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.002674178390252153,
+                "max_rel": 0.002674178390252153,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.00010567158460617065,
+                "max_rel": 5.629762780636471,
+                "atol": 0.0014090321213006973
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0026810434179822496,
+                "max_rel": 0.0026810434179822496,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.00010388903319835663,
+                "max_rel": 7.064321127712002,
+                "atol": 0.001525074429810047
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0026925499307277824,
+                "max_rel": 0.0026925499307277824,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 8.756853640079498e-05,
+                "max_rel": 10.011541619092768,
+                "atol": 0.0015192050859332085
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0023322939186063195,
+                "max_rel": 0.0023322939186063195,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00010643713176250458,
+                "max_rel": 4.881951007230079,
+                "atol": 0.0014201268553733824
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0021956999214641174,
+                "max_rel": 0.0021956999214641174,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.00010683014988899231,
+                "max_rel": 4.797606752132908,
+                "atol": 0.004280811548233033
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0023232024023367897,
+                "max_rel": 0.0023232024023367897,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0007759928703308105,
+                "max_rel": 4.525878958924047,
+                "atol": 0.011664293110370635
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0006967931985855103,
+                "max_rel": 22.230795581720663,
+                "atol": 0.009627099931240082
+              }
+            ],
+            "note": "rel L2 o=2.67e-3(fp32 3.78e-7) dq=2.68e-3(fp32 4.18e-7) dk=2.69e-3(fp32 4.19e-7) dv=2.33e-3(fp32 3.84e-7) dg=2.20e-3(fp32 3.25e-6) dbeta=2.32e-3(fp32 4.37e-7)",
+            "ms": 10299.532547
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 qwen35 Hk=16 Hv=16 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0031489836311838844,
+                "max_rel": 0.0031489836311838844,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.00014479272067546844,
+                "max_rel": 5.6272746762115915,
+                "atol": 0.0014090321213006973
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0031461304568099297,
+                "max_rel": 0.0031461304568099297,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.000147305428981781,
+                "max_rel": 7.072905895676711,
+                "atol": 0.001525074429810047
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.00317190487746417,
+                "max_rel": 0.00317190487746417,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.00013698451220989227,
+                "max_rel": 10.027498718348046,
+                "atol": 0.0015192050859332085
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.002859819702515046,
+                "max_rel": 0.002859819702515046,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00014396756887435913,
+                "max_rel": 4.87325251944595,
+                "atol": 0.0014201268553733824
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0021956999214641174,
+                "max_rel": 0.0021956999214641174,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.00010683014988899231,
+                "max_rel": 4.797606752132908,
+                "atol": 0.004280811548233033
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0023232024023367897,
+                "max_rel": 0.0023232024023367897,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0007759928703308105,
+                "max_rel": 4.525878958924047,
+                "atol": 0.011664293110370635
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0006967931985855103,
+                "max_rel": 22.230795581720663,
+                "atol": 0.009627099931240082
+              }
+            ],
+            "note": "rel L2 o=3.15e-3(fp32 3.78e-7) dq=3.15e-3(fp32 4.18e-7) dk=3.17e-3(fp32 4.19e-7) dv=2.86e-3(fp32 3.84e-7) dg=2.20e-3(fp32 3.25e-6) dbeta=2.32e-3(fp32 4.37e-7)",
+            "ms": 10299.549728
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 qwen35 Hk=16 Hv=16 linear (C020) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0003280767089134043,
+                "max_rel": 0.0003280767089134043,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.2657605111598969e-05,
+                "max_rel": 0.7876788867045961,
+                "atol": 0.00023483868688344955
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0003345889266030366,
+                "max_rel": 0.0003345889266030366,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.0691583156585693e-05,
+                "max_rel": 1.2733531485995817,
+                "atol": 0.0002541952393949032
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.00034094135616590193,
+                "max_rel": 0.00034094135616590193,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.1103227734565735e-05,
+                "max_rel": 0.9895641118654769,
+                "atol": 0.0002537111565470696
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.00028353823388566285,
+                "max_rel": 0.00028353823388566285,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.1472031474113464e-05,
+                "max_rel": 0.39674051465447757,
+                "atol": 0.0002366878092288971
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0002999723511173127,
+                "max_rel": 0.0002999723511173127,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7113983631134033e-05,
+                "max_rel": 0.27571786139336574,
+                "atol": 0.000851735919713974
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.000290230784674084,
+                "max_rel": 0.000290230784674084,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 7.966160774230957e-05,
+                "max_rel": 0.2521824168787678,
+                "atol": 0.0019451804459095002
+              },
+              {
+                "what": "final_state",
+                "max_abs": 9.15825366973877e-05,
+                "max_rel": 1.5527170792133542,
+                "atol": 0.0016326539218425751
+              }
+            ],
+            "note": "rel L2 o=3.28e-4(fp32 3.78e-7) dq=3.35e-4(fp32 4.21e-7) dk=3.41e-4(fp32 4.20e-7) dv=2.84e-4(fp32 3.83e-7) dg=3.00e-4(fp32 3.07e-6) dbeta=2.90e-4(fp32 4.35e-7)",
+            "ms": 10299.563843
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 qwen35 Hk=16 Hv=16 linear (C020) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.001690384846401999,
+                "max_rel": 0.001690384846401999,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 6.833858788013458e-05,
+                "max_rel": 0.7878359986724038,
+                "atol": 0.00023483868688344955
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0016893992017237547,
+                "max_rel": 0.0016893992017237547,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.7148357629776e-05,
+                "max_rel": 1.2734616830375367,
+                "atol": 0.0002541952393949032
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0016869090530340929,
+                "max_rel": 0.0016869090530340929,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 6.790459156036377e-05,
+                "max_rel": 0.9895682573991738,
+                "atol": 0.0002537111565470696
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0016874204446737163,
+                "max_rel": 0.0016874204446737163,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.682425737380981e-05,
+                "max_rel": 0.39956837865287603,
+                "atol": 0.0002366878092288971
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0002999723511173127,
+                "max_rel": 0.0002999723511173127,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.7113983631134033e-05,
+                "max_rel": 0.27571786139336574,
+                "atol": 0.000851735919713974
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.000290230784674084,
+                "max_rel": 0.000290230784674084,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 7.966160774230957e-05,
+                "max_rel": 0.2521824168787678,
+                "atol": 0.0019451804459095002
+              },
+              {
+                "what": "final_state",
+                "max_abs": 9.15825366973877e-05,
+                "max_rel": 1.5527170792133542,
+                "atol": 0.0016326539218425751
+              }
+            ],
+            "note": "rel L2 o=1.69e-3(fp32 3.78e-7) dq=1.69e-3(fp32 4.21e-7) dk=1.69e-3(fp32 4.20e-7) dv=1.69e-3(fp32 3.83e-7) dg=3.00e-4(fp32 3.07e-6) dbeta=2.90e-4(fp32 4.35e-7)",
+            "ms": 10299.578592
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 qwen35 Hk=16 Hv=16 linear (C020) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0026663737866159027,
+                "max_rel": 0.0026663737866159027,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.00010564737021923065,
+                "max_rel": 5.118178432004632,
+                "atol": 0.0014090321213006973
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0027078788903638555,
+                "max_rel": 0.0027078788903638555,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.00010388903319835663,
+                "max_rel": 9.094897167920774,
+                "atol": 0.001525171436369419
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0027149683121926805,
+                "max_rel": 0.0027149683121926805,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 8.756853640079498e-05,
+                "max_rel": 7.088771324277381,
+                "atol": 0.0015222669392824172
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.002332382177762787,
+                "max_rel": 0.002332382177762787,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00010645389556884766,
+                "max_rel": 2.322985358768004,
+                "atol": 0.0014201268553733824
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0023291812084733554,
+                "max_rel": 0.0023291812084733554,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 8.758530020713806e-05,
+                "max_rel": 3.7233377252292037,
+                "atol": 0.00425867959856987
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0023219915435174097,
+                "max_rel": 0.0023219915435174097,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0007677823305130005,
+                "max_rel": 4.525878958924047,
+                "atol": 0.011671082675457
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0006965547800064087,
+                "max_rel": 42.832927505228284,
+                "atol": 0.00979592353105545
+              }
+            ],
+            "note": "rel L2 o=2.67e-3(fp32 3.78e-7) dq=2.71e-3(fp32 4.21e-7) dk=2.71e-3(fp32 4.20e-7) dv=2.33e-3(fp32 3.83e-7) dg=2.33e-3(fp32 3.07e-6) dbeta=2.32e-3(fp32 4.35e-7)",
+            "ms": 10299.592231
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 qwen35 Hk=16 Hv=16 linear (C020) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0031440314328148042,
+                "max_rel": 0.0031440314328148042,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.00014105252921581268,
+                "max_rel": 5.114715019200788,
+                "atol": 0.0014090321213006973
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0031743682866241392,
+                "max_rel": 0.0031743682866241392,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.000147305428981781,
+                "max_rel": 9.079168436789816,
+                "atol": 0.001525171436369419
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.003195473959918185,
+                "max_rel": 0.003195473959918185,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.0001360829919576645,
+                "max_rel": 7.091002342291796,
+                "atol": 0.0015222669392824172
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0028634506800581812,
+                "max_rel": 0.0028634506800581812,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00015814043581485748,
+                "max_rel": 2.32521927935287,
+                "atol": 0.0014201268553733824
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0023291812084733554,
+                "max_rel": 0.0023291812084733554,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 8.758530020713806e-05,
+                "max_rel": 3.7233377252292037,
+                "atol": 0.00425867959856987
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0023219915435174097,
+                "max_rel": 0.0023219915435174097,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0007677823305130005,
+                "max_rel": 4.525878958924047,
+                "atol": 0.011671082675457
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0006965547800064087,
+                "max_rel": 42.832927505228284,
+                "atol": 0.00979592353105545
+              }
+            ],
+            "note": "rel L2 o=3.14e-3(fp32 3.78e-7) dq=3.17e-3(fp32 4.21e-7) dk=3.20e-3(fp32 4.20e-7) dv=2.86e-3(fp32 3.83e-7) dg=2.33e-3(fp32 3.07e-6) dbeta=2.32e-3(fp32 4.35e-7)",
+            "ms": 10299.606161
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 qwen4 Hk=16 Hv=32 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0003438597166389409,
+                "max_rel": 0.0003438597166389409,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.4880672097206116e-05,
+                "max_rel": 0.584492631361558,
+                "atol": 0.000251049529761076
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.00034034240808730206,
+                "max_rel": 0.00034034240808730206,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.2701842933893204e-05,
+                "max_rel": 1.9404743110608933,
+                "atol": 0.00033113036304712297
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0003416521273066203,
+                "max_rel": 0.0003416521273066203,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.4916062355041504e-05,
+                "max_rel": 2.8883294739452032,
+                "atol": 0.00032911095768213273
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0002933803409262244,
+                "max_rel": 0.0002933803409262244,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.321546733379364e-05,
+                "max_rel": 0.2317923713531407,
+                "atol": 0.0002494737133383751
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0002658619489487135,
+                "max_rel": 0.0002658619489487135,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.151207834482193e-05,
+                "max_rel": 0.4390750144626638,
+                "atol": 0.0008972541242837906
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.00029282122598949667,
+                "max_rel": 0.00029282122598949667,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 8.662045001983643e-05,
+                "max_rel": 2.2532441221985686,
+                "atol": 0.002626965343952179
+              },
+              {
+                "what": "final_state",
+                "max_abs": 9.517371654510498e-05,
+                "max_rel": 0.6487971920791531,
+                "atol": 0.001522292196750641
+              }
+            ],
+            "note": "rel L2 o=3.44e-4(fp32 3.54e-7) dq=3.40e-4(fp32 3.17e-7) dk=3.42e-4(fp32 3.21e-7) dv=2.93e-4(fp32 3.56e-7) dg=2.66e-4(fp32 3.89e-6) dbeta=2.93e-4(fp32 4.33e-7)",
+            "ms": 10299.61934
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 qwen4 Hk=16 Hv=32 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0017000730401323827,
+                "max_rel": 0.0017000730401323827,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 6.965361535549164e-05,
+                "max_rel": 0.5840318457429197,
+                "atol": 0.000251049529761076
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.00169651134730611,
+                "max_rel": 0.00169651134730611,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 9.008869528770447e-05,
+                "max_rel": 1.945136511625396,
+                "atol": 0.00033113036304712297
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.001696324169907295,
+                "max_rel": 0.001696324169907295,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.00011355429887771606,
+                "max_rel": 2.8840994330962726,
+                "atol": 0.00032911095768213273
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0016904600415154922,
+                "max_rel": 0.0016904600415154922,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 6.881356239318848e-05,
+                "max_rel": 0.2335108093123627,
+                "atol": 0.0002494737133383751
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0002658619489487135,
+                "max_rel": 0.0002658619489487135,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.151207834482193e-05,
+                "max_rel": 0.4390750144626638,
+                "atol": 0.0008972541242837906
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.00029282122598949667,
+                "max_rel": 0.00029282122598949667,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 8.662045001983643e-05,
+                "max_rel": 2.2532441221985686,
+                "atol": 0.002626965343952179
+              },
+              {
+                "what": "final_state",
+                "max_abs": 9.517371654510498e-05,
+                "max_rel": 0.6487971920791531,
+                "atol": 0.001522292196750641
+              }
+            ],
+            "note": "rel L2 o=1.70e-3(fp32 3.54e-7) dq=1.70e-3(fp32 3.17e-7) dk=1.70e-3(fp32 3.21e-7) dv=1.69e-3(fp32 3.56e-7) dg=2.66e-4(fp32 3.89e-6) dbeta=2.93e-4(fp32 4.33e-7)",
+            "ms": 10299.633216
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 qwen4 Hk=16 Hv=32 delta (C013) docs=[1,70,79|150] out=f32 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.002741197746777836,
+                "max_rel": 0.002741197746777836,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.00012281909584999084,
+                "max_rel": 2.4812689226036992,
+                "atol": 0.0015062971785664559
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.002765768960535655,
+                "max_rel": 0.002765768960535655,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.00011477060616016388,
+                "max_rel": 27.052835695619795,
+                "atol": 0.001986782178282738
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0027756113853878283,
+                "max_rel": 0.0027756113853878283,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.0001131892204284668,
+                "max_rel": 19.89124954509277,
+                "atol": 0.001974665746092796
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.002366488452784316,
+                "max_rel": 0.002366488452784316,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00010965019464492798,
+                "max_rel": 4.275386159484033,
+                "atol": 0.0014968422800302505
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.002156981426478064,
+                "max_rel": 0.002156981426478064,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.00012398138642311096,
+                "max_rel": 0.6599480066959742,
+                "atol": 0.004486270621418953
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.002337410686496761,
+                "max_rel": 0.002337410686496761,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0006413459777832031,
+                "max_rel": 11.72396289110062,
+                "atol": 0.015761792063713073
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0006876736879348755,
+                "max_rel": 24.902197582945064,
+                "atol": 0.009133753180503844
+              }
+            ],
+            "note": "rel L2 o=2.74e-3(fp32 3.54e-7) dq=2.77e-3(fp32 3.17e-7) dk=2.78e-3(fp32 3.21e-7) dv=2.37e-3(fp32 3.56e-7) dg=2.16e-3(fp32 3.89e-6) dbeta=2.34e-3(fp32 4.33e-7)",
+            "ms": 10299.646477
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 qwen4 Hk=16 Hv=32 delta (C013) docs=[1,70,79|150] out=bf16 vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.003205573841482962,
+                "max_rel": 0.003205573841482962,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.00016985461115837097,
+                "max_rel": 2.4901806410623237,
+                "atol": 0.0015062971785664559
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.003217826203512618,
+                "max_rel": 0.003217826203512618,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.00015980377793312073,
+                "max_rel": 27.06989087063395,
+                "atol": 0.001986782178282738
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0032282330112359888,
+                "max_rel": 0.0032282330112359888,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.0001637730747461319,
+                "max_rel": 19.938332195346497,
+                "atol": 0.001974665746092796
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.002880680575793269,
+                "max_rel": 0.002880680575793269,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00015161558985710144,
+                "max_rel": 4.280311928547827,
+                "atol": 0.0014968422800302505
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.002156981426478064,
+                "max_rel": 0.002156981426478064,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.00012398138642311096,
+                "max_rel": 0.6599480066959742,
+                "atol": 0.004486270621418953
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.002337410686496761,
+                "max_rel": 0.002337410686496761,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0006413459777832031,
+                "max_rel": 11.72396289110062,
+                "atol": 0.015761792063713073
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0006876736879348755,
+                "max_rel": 24.902197582945064,
+                "atol": 0.009133753180503844
+              }
+            ],
+            "note": "rel L2 o=3.21e-3(fp32 3.54e-7) dq=3.22e-3(fp32 3.17e-7) dk=3.23e-3(fp32 3.21e-7) dv=2.88e-3(fp32 3.56e-7) dg=2.16e-3(fp32 3.89e-6) dbeta=2.34e-3(fp32 4.33e-7)",
+            "ms": 10299.659584
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 chunk boundary S=63 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0003455226511153707,
+                "max_rel": 0.0003455226511153707,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.1140480637550354e-05,
+                "max_rel": 0.2081592471632186,
+                "atol": 0.00020163971930742264
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0003727431168784376,
+                "max_rel": 0.0003727431168784376,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 8.839182555675507e-06,
+                "max_rel": 0.6534490283024393,
+                "atol": 0.00020486349239945412
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0003131278620285592,
+                "max_rel": 0.0003131278620285592,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 8.31112265586853e-06,
+                "max_rel": 0.3536594923386682,
+                "atol": 0.0002560222335159779
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.00029547988671132423,
+                "max_rel": 0.00029547988671132423,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.1039897799491882e-05,
+                "max_rel": 0.4290844420289636,
+                "atol": 0.0002506096288561821
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.00033014281479454044,
+                "max_rel": 0.00033014281479454044,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.0392628610134125e-05,
+                "max_rel": 0.07980690261048391,
+                "atol": 0.0010100299119949342
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.00030810831803972143,
+                "max_rel": 0.00030810831803972143,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 7.453933358192444e-05,
+                "max_rel": 0.015931659443118414,
+                "atol": 0.0014872246980667115
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.00010675191879272461,
+                "max_rel": 0.36573884615289926,
+                "atol": 0.0020352494716644287
+              }
+            ],
+            "note": "rel L2 o=3.46e-4 dq=3.73e-4 dk=3.13e-4 dv=2.95e-4 dg=3.30e-4 dbeta=3.08e-4",
+            "ms": 10299.672509
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 chunk boundary S=63 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0026163341875752757,
+                "max_rel": 0.0026163341875752757,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 7.272791117429733e-05,
+                "max_rel": 2.0314971783225095,
+                "atol": 0.0012098383158445358
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0030033785524562545,
+                "max_rel": 0.0030033785524562545,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 8.861720561981201e-05,
+                "max_rel": 5.676940484633099,
+                "atol": 0.0012291809543967247
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.002848759590429987,
+                "max_rel": 0.002848759590429987,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 7.552513852715492e-05,
+                "max_rel": 3.161701920501335,
+                "atol": 0.001536133401095867
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.002199364027323636,
+                "max_rel": 0.002199364027323636,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 8.046161383390427e-05,
+                "max_rel": 1.9758615458282172,
+                "atol": 0.0015036577731370926
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0023690455430596426,
+                "max_rel": 0.0023690455430596426,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 8.929893374443054e-05,
+                "max_rel": 0.25144953538096504,
+                "atol": 0.005050149559974671
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.00229338541061115,
+                "max_rel": 0.00229338541061115,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0004001324996352196,
+                "max_rel": 0.3729864156219179,
+                "atol": 0.008923348188400269
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0006420612335205078,
+                "max_rel": 3.520275913640114,
+                "atol": 0.012211496829986571
+              }
+            ],
+            "note": "rel L2 o=2.62e-3 dq=3.00e-3 dk=2.85e-3 dv=2.20e-3 dg=2.37e-3 dbeta=2.29e-3",
+            "ms": 10299.685838
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 chunk boundary S=64 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.00033236315998349104,
+                "max_rel": 0.00033236315998349104,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.017749309539795e-05,
+                "max_rel": 0.8926281474785344,
+                "atol": 0.00016897602006793022
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.00028538375660564256,
+                "max_rel": 0.00028538375660564256,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 8.03917646408081e-06,
+                "max_rel": 0.32760170546777423,
+                "atol": 0.0003082241676747799
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.000314892837070912,
+                "max_rel": 0.000314892837070912,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.5482306480407715e-05,
+                "max_rel": 1.0430881856350933,
+                "atol": 0.0003220992535352707
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0002769363394056931,
+                "max_rel": 0.0002769363394056931,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 8.589588105678558e-06,
+                "max_rel": 0.13020453864266104,
+                "atol": 0.00016765071079134943
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0003426188536480036,
+                "max_rel": 0.0003426188536480036,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 6.370246410369873e-06,
+                "max_rel": 0.005052238267737113,
+                "atol": 0.0003108392655849457
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.00028699252428721013,
+                "max_rel": 0.00028699252428721013,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 4.162173718214035e-05,
+                "max_rel": 0.05237117250907237,
+                "atol": 0.0014738632738590242
+              },
+              {
+                "what": "final_state",
+                "max_abs": 5.291402339935303e-05,
+                "max_rel": 0.35015820276548537,
+                "atol": 0.001154814288020134
+              }
+            ],
+            "note": "rel L2 o=3.32e-4 dq=2.85e-4 dk=3.15e-4 dv=2.77e-4 dg=3.43e-4 dbeta=2.87e-4",
+            "ms": 10299.699456999999
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 chunk boundary S=64 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0027141258385820753,
+                "max_rel": 0.0027141258385820753,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 8.51210206747055e-05,
+                "max_rel": 5.568629528212955,
+                "atol": 0.0010138561204075813
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.002133225467182502,
+                "max_rel": 0.002133225467182502,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 6.343703716993332e-05,
+                "max_rel": 4.454994193822421,
+                "atol": 0.0018493450060486792
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0023554956383069468,
+                "max_rel": 0.0023554956383069468,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 7.12517648935318e-05,
+                "max_rel": 7.965792584621419,
+                "atol": 0.001932595521211624
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0024586177517509416,
+                "max_rel": 0.0024586177517509416,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 7.640291005373001e-05,
+                "max_rel": 1.7795126349107944,
+                "atol": 0.0010059042647480964
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0033890143960286006,
+                "max_rel": 0.0033890143960286006,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 6.237009074538946e-05,
+                "max_rel": 0.09483354500679272,
+                "atol": 0.0015541963279247285
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0023761265770474486,
+                "max_rel": 0.0023761265770474486,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0003873854875564575,
+                "max_rel": 0.471631984797491,
+                "atol": 0.008843179643154144
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.00044770538806915283,
+                "max_rel": 6.272710211670597,
+                "atol": 0.006928885728120803
+              }
+            ],
+            "note": "rel L2 o=2.71e-3 dq=2.13e-3 dk=2.36e-3 dv=2.46e-3 dg=3.39e-3 dbeta=2.38e-3",
+            "ms": 10299.713809
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 chunk boundary S=65 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.0003439411191412529,
+                "max_rel": 0.0003439411191412529,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.3574957847595215e-05,
+                "max_rel": 1.8273472224935832,
+                "atol": 0.0002048904076218605
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0003236575660265005,
+                "max_rel": 0.0003236575660265005,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.0496005415916443e-05,
+                "max_rel": 0.6187075426278738,
+                "atol": 0.00025624629110097884
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.00030693509763479694,
+                "max_rel": 0.00030693509763479694,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 8.89530815584294e-06,
+                "max_rel": 2.4974577587433573,
+                "atol": 0.0002540295943617821
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0003091093703916142,
+                "max_rel": 0.0003091093703916142,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.1771917343139648e-05,
+                "max_rel": 1.388304008384121,
+                "atol": 0.00026689369231462477
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.00023726081882689088,
+                "max_rel": 0.00023726081882689088,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 1.4454126358032227e-05,
+                "max_rel": 0.03171460218538259,
+                "atol": 0.0016332213580608369
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0003254943280391405,
+                "max_rel": 0.0003254943280391405,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 6.808340549468994e-05,
+                "max_rel": 0.05529674866831608,
+                "atol": 0.0016549454629421236
+              },
+              {
+                "what": "final_state",
+                "max_abs": 5.103647708892822e-05,
+                "max_rel": 0.5760021637104996,
+                "atol": 0.0015523621439933778
+              }
+            ],
+            "note": "rel L2 o=3.44e-4 dq=3.24e-4 dk=3.07e-4 dv=3.09e-4 dg=2.37e-4 dbeta=3.25e-4",
+            "ms": 10299.727213
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 chunk boundary S=65 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.002673283776872195,
+                "max_rel": 0.002673283776872195,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 9.651295840740204e-05,
+                "max_rel": 12.786559354094226,
+                "atol": 0.001229342445731163
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0026025196402893027,
+                "max_rel": 0.0026025196402893027,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 7.348880171775818e-05,
+                "max_rel": 12.036174377902135,
+                "atol": 0.001537477746605873
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0028201233267438437,
+                "max_rel": 0.0028201233267438437,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 8.492916822433472e-05,
+                "max_rel": 8.971442964097477,
+                "atol": 0.0015241775661706924
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0023100267651325265,
+                "max_rel": 0.0023100267651325265,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 7.858313620090485e-05,
+                "max_rel": 9.764981773674535,
+                "atol": 0.0016013621538877487
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0018828184090307586,
+                "max_rel": 0.0018828184090307586,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.0001373826526105404,
+                "max_rel": 0.3276007069799887,
+                "atol": 0.008166106790304184
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.002136665985874832,
+                "max_rel": 0.002136665985874832,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0003734678030014038,
+                "max_rel": 0.37389504867835927,
+                "atol": 0.00992967277765274
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0005494058132171631,
+                "max_rel": 3.6961859262377663,
+                "atol": 0.009314172863960265
+              }
+            ],
+            "note": "rel L2 o=2.67e-3 dq=2.60e-3 dk=2.82e-3 dv=2.31e-3 dg=1.88e-3 dbeta=2.14e-3",
+            "ms": 10299.740915999999
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 chunk boundary docs=[1,63,2,65,69|130,67,3] S=200 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.00033664044134169765,
+                "max_rel": 0.00033664044134169765,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.4295801520347595e-05,
+                "max_rel": 0.6203830263056336,
+                "atol": 0.00023145878687500955
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.000338297481216637,
+                "max_rel": 0.000338297481216637,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.1136376997455955e-05,
+                "max_rel": 1.3891031282923152,
+                "atol": 0.00034254685044288636
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.00033249782204306633,
+                "max_rel": 0.00033249782204306633,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.4223158359527588e-05,
+                "max_rel": 1.3315529070038303,
+                "atol": 0.0004537450149655342
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.00029086903643885163,
+                "max_rel": 0.00029086903643885163,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.16787850856781e-05,
+                "max_rel": 1.2646983401973557,
+                "atol": 0.0002598649449646473
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0002661574800341864,
+                "max_rel": 0.0002661574800341864,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 2.6300549507141113e-05,
+                "max_rel": 0.0924464632790032,
+                "atol": 0.0016662615537643432
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0002992481247113667,
+                "max_rel": 0.0002992481247113667,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 7.161498069763184e-05,
+                "max_rel": 0.12550436508469634,
+                "atol": 0.0027617788314819335
+              },
+              {
+                "what": "final_state",
+                "max_abs": 5.6393444538116455e-05,
+                "max_rel": 1.7463374623919599,
+                "atol": 0.0015003524720668792
+              }
+            ],
+            "note": "rel L2 o=3.37e-4 dq=3.38e-4 dk=3.32e-4 dv=2.91e-4 dg=2.66e-4 dbeta=2.99e-4",
+            "ms": 10299.753671
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 chunk boundary docs=[1,63,2,65,69|130,67,3] S=200 Hk=2 Hv=4 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.002755829831243271,
+                "max_rel": 0.002755829831243271,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.0001193806529045105,
+                "max_rel": 4.143709425613088,
+                "atol": 0.0013887527212500571
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0025893426561753997,
+                "max_rel": 0.0025893426561753997,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.00011604838073253632,
+                "max_rel": 7.9724211700216125,
+                "atol": 0.002055281102657318
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.002495498595993692,
+                "max_rel": 0.002495498595993692,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 8.251983672380447e-05,
+                "max_rel": 11.618667881497826,
+                "atol": 0.0027224700897932053
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0023608980164989608,
+                "max_rel": 0.0023608980164989608,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.0001135263592004776,
+                "max_rel": 10.694079206078646,
+                "atol": 0.0015591896697878837
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.002188256443090247,
+                "max_rel": 0.002188256443090247,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.00017891358584165573,
+                "max_rel": 1.1174031642542066,
+                "atol": 0.008331307768821716
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0022417950880637516,
+                "max_rel": 0.0022417950880637516,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0005637109279632568,
+                "max_rel": 1.3427904269625328,
+                "atol": 0.016570672988891602
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.00042135268449783325,
+                "max_rel": 6.682782558596777,
+                "atol": 0.009002114832401275
+              }
+            ],
+            "note": "rel L2 o=2.76e-3 dq=2.59e-3 dk=2.50e-3 dv=2.36e-3 dg=2.19e-3 dbeta=2.24e-3",
+            "ms": 10299.766341999999
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 packed YAML T=8192 Hk=Hv=2 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.00033952247290782616,
+                "max_rel": 0.00033952247290782616,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 1.436285674571991e-05,
+                "max_rel": 0.7497368234770444,
+                "atol": 0.00023705894127488137
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.0003405479385230753,
+                "max_rel": 0.0003405479385230753,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 1.344829797744751e-05,
+                "max_rel": 1.9284764557740228,
+                "atol": 0.0002869437634944916
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0003398033619188354,
+                "max_rel": 0.0003398033619188354,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.4103949069976807e-05,
+                "max_rel": 1.9782565655957092,
+                "atol": 0.0002999519929289818
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.00029575448791881024,
+                "max_rel": 0.00029575448791881024,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.3859942555427551e-05,
+                "max_rel": 0.21149837570192506,
+                "atol": 0.00024191409349441528
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.00026175932912386783,
+                "max_rel": 0.00026175932912386783,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 4.67151403427124e-06,
+                "max_rel": 0.1100300207470777,
+                "atol": 0.000496629998087883
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0002898905795419299,
+                "max_rel": 0.0002898905795419299,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 7.634609937667847e-05,
+                "max_rel": 1.5105273901558214,
+                "atol": 0.0025420311093330384
+              },
+              {
+                "what": "final_state",
+                "max_abs": 4.569441080093384e-05,
+                "max_rel": 0.03832061089851898,
+                "atol": 0.0009838514029979705
+              }
+            ],
+            "note": "rel L2 o=3.40e-4(fp32 4.15e-7) dq=3.41e-4(fp32 4.13e-7) dk=3.40e-4(fp32 4.18e-7) dv=2.96e-4(fp32 4.14e-7) dg=2.62e-4(fp32 8.85e-6) dbeta=2.90e-4(fp32 4.65e-7)",
+            "ms": 10299.779408999999
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 packed YAML: each document alone = packed (o, dq, dk, dv, dg, dbeta)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 6.151911693534468e-06,
+                "max_rel": 6.151911693534468e-06,
+                "atol": 0.004
+              },
+              {
+                "what": "o",
+                "max_abs": 8.240342140197754e-06,
+                "max_rel": 0.09344123109578137,
+                "atol": 0.00023695802316069605
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 9.271612703218478e-06,
+                "max_rel": 9.271612703218478e-06,
+                "atol": 0.004
+              },
+              {
+                "what": "dq",
+                "max_abs": 3.3150427043437958e-06,
+                "max_rel": 0.2502168923530524,
+                "atol": 0.00028686035424470903
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 5.721716713752264e-06,
+                "max_rel": 5.721716713752264e-06,
+                "atol": 0.004
+              },
+              {
+                "what": "dk",
+                "max_abs": 1.2716627679765224e-06,
+                "max_rel": 0.2754211801684309,
+                "atol": 0.0002998696267604828
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 3.0367206474540596e-05,
+                "max_rel": 3.0367206474540596e-05,
+                "atol": 0.004
+              },
+              {
+                "what": "dv",
+                "max_abs": 1.2764707207679749e-05,
+                "max_rel": 0.16120627089035783,
+                "atol": 0.00024190640076994898
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 6.251582224921642e-05,
+                "max_rel": 6.251582224921642e-05,
+                "atol": 0.01
+              },
+              {
+                "what": "dg",
+                "max_abs": 3.958528395742178e-06,
+                "max_rel": 0.09675532560866838,
+                "atol": 0.0004966535046696663
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 3.032574776441592e-05,
+                "max_rel": 3.032574776441592e-05,
+                "atol": 0.004
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 5.877111107110977e-05,
+                "max_rel": 0.07616596391818856,
+                "atol": 0.0025425270199775697
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.000983853191137314
+              }
+            ],
+            "note": "rel L2 o=6.15e-6 dq=9.27e-6 dk=5.72e-6 dv=3.04e-5 dg=6.25e-5 dbeta=3.03e-5",
+            "ms": 10299.792421
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc tf32 packed YAML: replace previous documents, later o/dqkv/dg/dbeta unchanged (bitwise)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dqkv",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 10299.804317
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 packed YAML T=8192 Hk=Hv=2 delta vs CPU f64",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 0.002729306646734104,
+                "max_rel": 0.002729306646734104,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 0.00013285130262374878,
+                "max_rel": 3.4046915968940645,
+                "atol": 0.001422353647649288
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 0.002703642835066065,
+                "max_rel": 0.002703642835066065,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 0.0001543387770652771,
+                "max_rel": 14.946210440222998,
+                "atol": 0.0017216625809669494
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 0.0027447310378259115,
+                "max_rel": 0.0027447310378259115,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 0.00013799220323562622,
+                "max_rel": 16.049731287406093,
+                "atol": 0.0017997119575738907
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.002345566625601755,
+                "max_rel": 0.002345566625601755,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00010539032518863678,
+                "max_rel": 3.844898483182823,
+                "atol": 0.0014514845609664916
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0022217438833936082,
+                "max_rel": 0.0022217438833936082,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 7.028691470623016e-05,
+                "max_rel": 0.7376884953234081,
+                "atol": 0.002483149990439415
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.0023231564394529556,
+                "max_rel": 0.0023231564394529556,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0006944090127944946,
+                "max_rel": 12.551524229367322,
+                "atol": 0.015252186655998229
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.00040834397077560425,
+                "max_rel": 0.4568149106227982,
+                "atol": 0.005903108417987823
+              }
+            ],
+            "note": "rel L2 o=2.73e-3(fp32 4.15e-7) dq=2.70e-3(fp32 4.13e-7) dk=2.74e-3(fp32 4.18e-7) dv=2.35e-3(fp32 4.14e-7) dg=2.22e-3(fp32 8.85e-6) dbeta=2.32e-3(fp32 4.65e-7)",
+            "ms": 10299.810902000001
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 packed YAML: each document alone = packed (o, dq, dk, dv, dg, dbeta)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o relL2",
+                "max_abs": 4.4573549086648025e-05,
+                "max_rel": 4.4573549086648025e-05,
+                "atol": 0.03
+              },
+              {
+                "what": "o",
+                "max_abs": 5.709286779165268e-05,
+                "max_rel": 1.8450704225352113,
+                "atol": 0.0014270732179284095
+              },
+              {
+                "what": "dq relL2",
+                "max_abs": 5.680861489971955e-05,
+                "max_rel": 5.680861489971955e-05,
+                "atol": 0.03
+              },
+              {
+                "what": "dq",
+                "max_abs": 2.5156885385513306e-05,
+                "max_rel": 1.1977133224862393,
+                "atol": 0.001730922907590866
+              },
+              {
+                "what": "dk relL2",
+                "max_abs": 4.6206948685815246e-05,
+                "max_rel": 4.6206948685815246e-05,
+                "atol": 0.03
+              },
+              {
+                "what": "dk",
+                "max_abs": 2.0672567188739777e-05,
+                "max_rel": 0.511517525259811,
+                "atol": 0.001801745519042015
+              },
+              {
+                "what": "dv relL2",
+                "max_abs": 0.0001794026681340262,
+                "max_rel": 0.0001794026681340262,
+                "atol": 0.03
+              },
+              {
+                "what": "dv",
+                "max_abs": 0.00011365115642547607,
+                "max_rel": 0.6475903086439312,
+                "atol": 0.0014471726864576338
+              },
+              {
+                "what": "dg relL2",
+                "max_abs": 0.0004987271329868396,
+                "max_rel": 0.0004987271329868396,
+                "atol": 0.06
+              },
+              {
+                "what": "dg",
+                "max_abs": 2.4303211830556393e-05,
+                "max_rel": 0.5908609649704022,
+                "atol": 0.0024885343387722973
+              },
+              {
+                "what": "dbeta relL2",
+                "max_abs": 0.00018372206754996913,
+                "max_rel": 0.00018372206754996913,
+                "atol": 0.03
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0003480307750578504,
+                "max_rel": 1.0884586416993223,
+                "atol": 0.015285955667495727
+              },
+              {
+                "what": "final_state",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0058848014473915095
+              }
+            ],
+            "note": "rel L2 o=4.46e-5 dq=5.68e-5 dk=4.62e-5 dv=1.79e-4 dg=4.99e-4 dbeta=1.84e-4",
+            "ms": 10299.826406
+          },
+          {
+            "op": "recurrent/gdn",
+            "case": "tc bf16 packed YAML: replace previous documents, later o/dqkv/dg/dbeta unchanged (bitwise)",
+            "passed": true,
+            "errors": [
+              {
+                "what": "o",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dqkv",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dg",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              },
+              {
+                "what": "dbeta",
+                "max_abs": 0.0,
+                "max_rel": 0.0,
+                "atol": 0.0
+              }
+            ],
+            "note": "",
+            "ms": 10299.837887000002
+          }
+        ],
+        "stderr_tail": "kestrel op check: 0 failing case(s)\n",
+        "seconds": 10.645350712002255
+      },
+      "bench": [
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,B=4,S=2048,var=0"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 50,
+                "mean": 1.3237132835388183,
+                "median": 1.323360025882721,
+                "min": 1.3163199424743652,
+                "max": 1.330847978591919,
+                "stdev": 0.003891595691195339,
+                "p10": 1.3190720200538635,
+                "p90": 1.3289823532104492
+              },
+              "tflops": 17.85025969198609,
+              "gbps": 101.42193006810278,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 50,
+                "mean": 3.4954694509506226,
+                "median": 3.4953919649124146,
+                "min": 3.486176013946533,
+                "max": 3.503904104232788,
+                "stdev": 0.0036160999876954864,
+                "p10": 3.491414475440979,
+                "p90": 3.499222493171692
+              },
+              "tflops": 16.895329883691538,
+              "gbps": 76.79695401677971,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.7971306641896566,
+                "median": 0.7971306641896566,
+                "min": 0.7971306641896566,
+                "max": 0.7971306641896566,
+                "stdev": 0.0,
+                "p10": 0.7971306641896566,
+                "p90": 0.7971306641896566
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_bwd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.7232960065205892,
+                "median": 0.7232960065205892,
+                "min": 0.7232960065205892,
+                "max": 0.7232960065205892,
+                "stdev": 0.0,
+                "p10": 0.7232960065205892,
+                "p90": 0.7232960065205892
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_scan_fwd_f32 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.5011413196722666,
+                "median": 0.5011413196722666,
+                "min": 0.5011413196722666,
+                "max": 0.5011413196722666,
+                "stdev": 0.0,
+                "p10": 0.5011413196722666,
+                "p90": 0.5011413196722666
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_bwd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.28122666478157043,
+                "median": 0.28122666478157043,
+                "min": 0.28122666478157043,
+                "max": 0.28122666478157043,
+                "stdev": 0.0,
+                "p10": 0.28122666478157043,
+                "p90": 0.28122666478157043
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_chunk_final_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.23465600113073984,
+                "median": 0.23465600113073984,
+                "min": 0.23465600113073984,
+                "max": 0.23465600113073984,
+                "stdev": 0.0,
+                "p10": 0.23465600113073984,
+                "p90": 0.23465600113073984
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tri_fwd x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.2134826680024465,
+                "median": 0.2134826680024465,
+                "min": 0.2134826680024465,
+                "max": 0.2134826680024465,
+                "stdev": 0.0,
+                "p10": 0.2134826680024465,
+                "p90": 0.2134826680024465
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.u x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.16342400014400482,
+                "median": 0.16342400014400482,
+                "min": 0.16342400014400482,
+                "max": 0.16342400014400482,
+                "stdev": 0.0,
+                "p10": 0.16342400014400482,
+                "p90": 0.16342400014400482
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.w x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.1589440032839775,
+                "median": 0.1589440032839775,
+                "min": 0.1589440032839775,
+                "max": 0.1589440032839775,
+                "stdev": 0.0,
+                "p10": 0.1589440032839775,
+                "p90": 0.1589440032839775
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.qk x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.14989866564671198,
+                "median": 0.14989866564671198,
+                "min": 0.14989866564671198,
+                "max": 0.14989866564671198,
+                "stdev": 0.0,
+                "p10": 0.14989866564671198,
+                "p90": 0.14989866564671198
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.kk x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.14439466844002405,
+                "median": 0.14439466844002405,
+                "min": 0.14439466844002405,
+                "max": 0.14439466844002405,
+                "stdev": 0.0,
+                "p10": 0.14439466844002405,
+                "p90": 0.14439466844002405
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dqd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.13470933338006338,
+                "median": 0.13470933338006338,
+                "min": 0.13470933338006338,
+                "max": 0.13470933338006338,
+                "stdev": 0.0,
+                "p10": 0.13470933338006338,
+                "p90": 0.13470933338006338
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dwm x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.1338666727145513,
+                "median": 0.1338666727145513,
+                "min": 0.1338666727145513,
+                "max": 0.1338666727145513,
+                "stdev": 0.0,
+                "p10": 0.1338666727145513,
+                "p90": 0.1338666727145513
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dkd x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.1337279975414276,
+                "median": 0.1337279975414276,
+                "min": 0.1337279975414276,
+                "max": 0.1337279975414276,
+                "stdev": 0.0,
+                "p10": 0.1337279975414276,
+                "p90": 0.1337279975414276
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_qk_final_bf16_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.11231999844312668,
+                "median": 0.11231999844312668,
+                "min": 0.11231999844312668,
+                "max": 0.11231999844312668,
+                "stdev": 0.0,
+                "p10": 0.11231999844312668,
+                "p90": 0.11231999844312668
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_qk_bf16 x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.10829866677522659,
+                "median": 0.10829866677522659,
+                "min": 0.10829866677522659,
+                "max": 0.10829866677522659,
+                "stdev": 0.0,
+                "p10": 0.10829866677522659,
+                "p90": 0.10829866677522659
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.10307199880480766,
+                "median": 0.10307199880480766,
+                "min": 0.10307199880480766,
+                "max": 0.10307199880480766,
+                "stdev": 0.0,
+                "p10": 0.10307199880480766,
+                "p90": 0.10307199880480766
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_to_heads_bf16 x3",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.09553066703180473,
+                "median": 0.09553066703180473,
+                "min": 0.09553066703180473,
+                "max": 0.09553066703180473,
+                "stdev": 0.0,
+                "p10": 0.09553066703180473,
+                "p90": 0.09553066703180473
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk3 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.09164799998203914,
+                "median": 0.09164799998203914,
+                "min": 0.09164799998203914,
+                "max": 0.09164799998203914,
+                "stdev": 0.0,
+                "p10": 0.09164799998203914,
+                "p90": 0.09164799998203914
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk2 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.09052799890438716,
+                "median": 0.09052799890438716,
+                "min": 0.09052799890438716,
+                "max": 0.09052799890438716,
+                "stdev": 0.0,
+                "p10": 0.09052799890438716,
+                "p90": 0.09052799890438716
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dq x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.07965866724650066,
+                "median": 0.07965866724650066,
+                "min": 0.07965866724650066,
+                "max": 0.07965866724650066,
+                "stdev": 0.0,
+                "p10": 0.07965866724650066,
+                "p90": 0.07965866724650066
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dk1 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.07898666461308797,
+                "median": 0.07898666461308797,
+                "min": 0.07898666461308797,
+                "max": 0.07898666461308797,
+                "stdev": 0.0,
+                "p10": 0.07898666461308797,
+                "p90": 0.07898666461308797
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.ptdo x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.07781333227952321,
+                "median": 0.07781333227952321,
+                "min": 0.07781333227952321,
+                "max": 0.07781333227952321,
+                "stdev": 0.0,
+                "p10": 0.07781333227952321,
+                "p90": 0.07781333227952321
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dv x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.07740800082683563,
+                "median": 0.07740800082683563,
+                "min": 0.07740800082683563,
+                "max": 0.07740800082683563,
+                "stdev": 0.0,
+                "p10": 0.07740800082683563,
+                "p90": 0.07740800082683563
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtb x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.07467733075221379,
+                "median": 0.07467733075221379,
+                "min": 0.07467733075221379,
+                "max": 0.07467733075221379,
+                "stdev": 0.0,
+                "p10": 0.07467733075221379,
+                "p90": 0.07467733075221379
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dtw x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.07364266614119212,
+                "median": 0.07364266614119212,
+                "min": 0.07364266614119212,
+                "max": 0.07364266614119212,
+                "stdev": 0.0,
+                "p10": 0.07364266614119212,
+                "p90": 0.07364266614119212
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn.dp x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=fp32",
+              "ms": {
+                "n": 1,
+                "mean": 0.07362133512894313,
+                "median": 0.07362133512894313,
+                "min": 0.07362133512894313,
+                "max": 0.07362133512894313,
+                "stdev": 0.0,
+                "p10": 0.07362133512894313,
+                "p90": 0.07362133512894313
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.9649725689087063
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,B=4,S=2048,var=1"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 0.507311362028122,
+                "median": 0.5076160132884979,
+                "min": 0.5033280253410339,
+                "max": 0.5105599761009216,
+                "stdev": 0.001642335453969227,
+                "p10": 0.5051135897636414,
+                "p90": 0.509145587682724
+              },
+              "tflops": 46.53580562789401,
+              "gbps": 264.40798652212504,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 1.7368704056739808,
+                "median": 1.738095998764038,
+                "min": 1.7244160175323486,
+                "max": 1.7447680234909058,
+                "stdev": 0.00453108939442656,
+                "p10": 1.7302592515945434,
+                "p90": 1.7416032314300538
+              },
+              "tflops": 33.97729490315532,
+              "gbps": 154.4422495597969,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_tf32_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.697493334611257,
+                "median": 0.697493334611257,
+                "min": 0.697493334611257,
+                "max": 0.697493334611257,
+                "stdev": 0.0,
+                "p10": 0.697493334611257,
+                "p90": 0.697493334611257
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_tf32 x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.4601493328809738,
+                "median": 0.4601493328809738,
+                "min": 0.4601493328809738,
+                "max": 0.4601493328809738,
+                "stdev": 0.0,
+                "p10": 0.4601493328809738,
+                "p90": 0.4601493328809738
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_tf32_v32q2_bf16 x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.3959786643584569,
+                "median": 0.3959786643584569,
+                "min": 0.3959786643584569,
+                "max": 0.3959786643584569,
+                "stdev": 0.0,
+                "p10": 0.3959786643584569,
+                "p90": 0.3959786643584569
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_tf32 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.38568533460299176,
+                "median": 0.38568533460299176,
+                "min": 0.38568533460299176,
+                "max": 0.38568533460299176,
+                "stdev": 0.0,
+                "p10": 0.38568533460299176,
+                "p90": 0.38568533460299176
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_tf32_v32q2 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.22348799804846445,
+                "median": 0.22348799804846445,
+                "min": 0.22348799804846445,
+                "max": 0.22348799804846445,
+                "stdev": 0.0,
+                "p10": 0.22348799804846445,
+                "p90": 0.22348799804846445
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.10020266721645991,
+                "median": 0.10020266721645991,
+                "min": 0.10020266721645991,
+                "max": 0.10020266721645991,
+                "stdev": 0.0,
+                "p10": 0.10020266721645991,
+                "p90": 0.10020266721645991
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.7082573469961062
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,B=4,S=2048,var=2"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.45160448014736176,
+                "median": 0.4511999934911728,
+                "min": 0.4453760087490082,
+                "max": 0.4585919976234436,
+                "stdev": 0.002707262438899156,
+                "p10": 0.44875519871711733,
+                "p90": 0.4551423996686935
+              },
+              "tflops": 52.354433663045135,
+              "gbps": 297.4683730854837,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 1.4243020749092101,
+                "median": 1.4241759777069092,
+                "min": 1.417248010635376,
+                "max": 1.4305599927902222,
+                "stdev": 0.002784642456609833,
+                "p10": 1.421398401260376,
+                "p90": 1.427574384212494
+              },
+              "tflops": 41.46664544580143,
+              "gbps": 188.48475202637013,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_bf16_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.5373759865760803,
+                "median": 0.5373759865760803,
+                "min": 0.5373759865760803,
+                "max": 0.5373759865760803,
+                "stdev": 0.0,
+                "p10": 0.5373759865760803,
+                "p90": 0.5373759865760803
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_bf16 x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.4389653305212657,
+                "median": 0.4389653305212657,
+                "min": 0.4389653305212657,
+                "max": 0.4389653305212657,
+                "stdev": 0.0,
+                "p10": 0.4389653305212657,
+                "p90": 0.4389653305212657
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_bf16_v32q2_bf16 x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.34973866244157154,
+                "median": 0.34973866244157154,
+                "min": 0.34973866244157154,
+                "max": 0.34973866244157154,
+                "stdev": 0.0,
+                "p10": 0.34973866244157154,
+                "p90": 0.34973866244157154
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_bf16 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2688106695810954,
+                "median": 0.2688106695810954,
+                "min": 0.2688106695810954,
+                "max": 0.2688106695810954,
+                "stdev": 0.0,
+                "p10": 0.2688106695810954,
+                "p90": 0.2688106695810954
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_bf16_v32q2 x1",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.1992106686035792,
+                "median": 0.1992106686035792,
+                "min": 0.1992106686035792,
+                "max": 0.1992106686035792,
+                "stdev": 0.0,
+                "p10": 0.1992106686035792,
+                "p90": 0.1992106686035792
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=4 S=2048 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.10168533399701118,
+                "median": 0.10168533399701118,
+                "min": 0.10168533399701118,
+                "max": 0.10168533399701118,
+                "stdev": 0.0,
+                "p10": 0.10168533399701118,
+                "p90": 0.10168533399701118
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.6697359330719337
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,B=8,S=1024,var=1"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 0.5096211242675781,
+                "median": 0.5103040039539337,
+                "min": 0.5030400156974792,
+                "max": 0.5170239806175232,
+                "stdev": 0.003282116235731184,
+                "p10": 0.5047296047210693,
+                "p90": 0.5129280090332031
+              },
+              "tflops": 46.290681525070774,
+              "gbps": 263.0152359379021,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 1.7380806350708007,
+                "median": 1.7379840016365051,
+                "min": 1.7310080528259277,
+                "max": 1.7441279888153076,
+                "stdev": 0.0033479360717349575,
+                "p10": 1.7338815808296204,
+                "p90": 1.742755162715912
+              },
+              "tflops": 33.979484428160674,
+              "gbps": 154.45220194618489,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_tf32_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.6967466672261556,
+                "median": 0.6967466672261556,
+                "min": 0.6967466672261556,
+                "max": 0.6967466672261556,
+                "stdev": 0.0,
+                "p10": 0.6967466672261556,
+                "p90": 0.6967466672261556
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_tf32 x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.45959467192490894,
+                "median": 0.45959467192490894,
+                "min": 0.45959467192490894,
+                "max": 0.45959467192490894,
+                "stdev": 0.0,
+                "p10": 0.45959467192490894,
+                "p90": 0.45959467192490894
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_tf32_v32q2_bf16 x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.4026773323615392,
+                "median": 0.4026773323615392,
+                "min": 0.4026773323615392,
+                "max": 0.4026773323615392,
+                "stdev": 0.0,
+                "p10": 0.4026773323615392,
+                "p90": 0.4026773323615392
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_tf32 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.3848960002263387,
+                "median": 0.3848960002263387,
+                "min": 0.3848960002263387,
+                "max": 0.3848960002263387,
+                "stdev": 0.0,
+                "p10": 0.3848960002263387,
+                "p90": 0.3848960002263387
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_tf32_v32q2 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.22682666778564453,
+                "median": 0.22682666778564453,
+                "min": 0.22682666778564453,
+                "max": 0.22682666778564453,
+                "stdev": 0.0,
+                "p10": 0.22682666778564453,
+                "p90": 0.22682666778564453
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.09607466806968053,
+                "median": 0.09607466806968053,
+                "min": 0.09607466806968053,
+                "max": 0.09607466806968053,
+                "stdev": 0.0,
+                "p10": 0.09607466806968053,
+                "p90": 0.09607466806968053
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.6853505079634488
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,B=8,S=1024,var=2"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.4514771217107773,
+                "median": 0.45153599977493286,
+                "min": 0.4455679953098297,
+                "max": 0.4574719965457916,
+                "stdev": 0.0028747097657286095,
+                "p10": 0.44770880937576296,
+                "p90": 0.45485441088676454
+              },
+              "tflops": 52.315474601747134,
+              "gbps": 297.24701478265416,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 1.388597116470337,
+                "median": 1.388159990310669,
+                "min": 1.3802560567855835,
+                "max": 1.3949439525604248,
+                "stdev": 0.0033367241830482546,
+                "p10": 1.384777557849884,
+                "p90": 1.393174397945404
+              },
+              "tflops": 42.54250283267663,
+              "gbps": 193.3750128758029,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_bf16_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.540277342001597,
+                "median": 0.540277342001597,
+                "min": 0.540277342001597,
+                "max": 0.540277342001597,
+                "stdev": 0.0,
+                "p10": 0.540277342001597,
+                "p90": 0.540277342001597
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_bf16 x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.4378880014022191,
+                "median": 0.4378880014022191,
+                "min": 0.4378880014022191,
+                "max": 0.4378880014022191,
+                "stdev": 0.0,
+                "p10": 0.4378880014022191,
+                "p90": 0.4378880014022191
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_bf16_v32q2_bf16 x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.3551679998636246,
+                "median": 0.3551679998636246,
+                "min": 0.3551679998636246,
+                "max": 0.3551679998636246,
+                "stdev": 0.0,
+                "p10": 0.3551679998636246,
+                "p90": 0.3551679998636246
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_bf16 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2681279977162679,
+                "median": 0.2681279977162679,
+                "min": 0.2681279977162679,
+                "max": 0.2681279977162679,
+                "stdev": 0.0,
+                "p10": 0.2681279977162679,
+                "p90": 0.2681279977162679
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_bf16_v32q2 x1",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.16316799819469452,
+                "median": 0.16316799819469452,
+                "min": 0.16316799819469452,
+                "max": 0.16316799819469452,
+                "stdev": 0.0,
+                "p10": 0.16316799819469452,
+                "p90": 0.16316799819469452
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=8 S=1024 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09639466678102811,
+                "median": 0.09639466678102811,
+                "min": 0.09639466678102811,
+                "max": 0.09639466678102811,
+                "stdev": 0.0,
+                "p10": 0.09639466678102811,
+                "p90": 0.09639466678102811
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.662096865940839
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,B=1,S=8192,var=1"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 0.892304003238678,
+                "median": 0.8919360041618347,
+                "min": 0.8891839981079102,
+                "max": 0.8997120261192322,
+                "stdev": 0.002011795237014361,
+                "p10": 0.8901119828224182,
+                "p90": 0.8944512069225311
+              },
+              "tflops": 26.484321764988326,
+              "gbps": 150.47910093743369,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 2.3250822496414183,
+                "median": 2.326032042503357,
+                "min": 2.3065600395202637,
+                "max": 2.338752031326294,
+                "stdev": 0.007148050622090122,
+                "p10": 2.3174689054489135,
+                "p90": 2.33406720161438
+              },
+              "tflops": 25.38907428654426,
+              "gbps": 115.40488312065573,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_tf32_v16q1_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 1.0209600031375885,
+                "median": 1.0209600031375885,
+                "min": 1.0209600031375885,
+                "max": 1.0209600031375885,
+                "stdev": 0.0,
+                "p10": 1.0209600031375885,
+                "p90": 1.0209600031375885
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_tf32_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.6964479883511862,
+                "median": 0.6964479883511862,
+                "min": 0.6964479883511862,
+                "max": 0.6964479883511862,
+                "stdev": 0.0,
+                "p10": 0.6964479883511862,
+                "p90": 0.6964479883511862
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_tf32_v16q1 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.5745706756909689,
+                "median": 0.5745706756909689,
+                "min": 0.5745706756909689,
+                "max": 0.5745706756909689,
+                "stdev": 0.0,
+                "p10": 0.5745706756909689,
+                "p90": 0.5745706756909689
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_tf32 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.4611733357111613,
+                "median": 0.4611733357111613,
+                "min": 0.4611733357111613,
+                "max": 0.4611733357111613,
+                "stdev": 0.0,
+                "p10": 0.4611733357111613,
+                "p90": 0.4611733357111613
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_tf32 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.384853333234787,
+                "median": 0.384853333234787,
+                "min": 0.384853333234787,
+                "max": 0.384853333234787,
+                "stdev": 0.0,
+                "p10": 0.384853333234787,
+                "p90": 0.384853333234787
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.09472000102202098,
+                "median": 0.09472000102202098,
+                "min": 0.09472000102202098,
+                "max": 0.09472000102202098,
+                "stdev": 0.0,
+                "p10": 0.09472000102202098,
+                "p90": 0.09472000102202098
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.7412270050263032
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,B=1,S=8192,var=2"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.7027340793609619,
+                "median": 0.7028320133686066,
+                "min": 0.6974400281906128,
+                "max": 0.7111999988555908,
+                "stdev": 0.002555156096000758,
+                "p10": 0.6994144260883332,
+                "p90": 0.7053632199764251
+              },
+              "tflops": 33.610193728627245,
+              "gbps": 190.9670098217457,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 1.8332665610313414,
+                "median": 1.8331679701805115,
+                "min": 1.8247040510177612,
+                "max": 1.841599941253662,
+                "stdev": 0.004629824394533524,
+                "p10": 1.8266624450683593,
+                "p90": 1.839567983150482
+              },
+              "tflops": 32.215160465729056,
+              "gbps": 146.43254757149572,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_bf16_v16q1_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.7444693346818289,
+                "median": 0.7444693346818289,
+                "min": 0.7444693346818289,
+                "max": 0.7444693346818289,
+                "stdev": 0.0,
+                "p10": 0.7444693346818289,
+                "p90": 0.7444693346818289
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_bf16_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.5387413303057352,
+                "median": 0.5387413303057352,
+                "min": 0.5387413303057352,
+                "max": 0.5387413303057352,
+                "stdev": 0.0,
+                "p10": 0.5387413303057352,
+                "p90": 0.5387413303057352
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_bf16_v16q1 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.4729279975096385,
+                "median": 0.4729279975096385,
+                "min": 0.4729279975096385,
+                "max": 0.4729279975096385,
+                "stdev": 0.0,
+                "p10": 0.4729279975096385,
+                "p90": 0.4729279975096385
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.43835732837518054,
+                "median": 0.43835732837518054,
+                "min": 0.43835732837518054,
+                "max": 0.43835732837518054,
+                "stdev": 0.0,
+                "p10": 0.43835732837518054,
+                "p90": 0.43835732837518054
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.26875733335812885,
+                "median": 0.26875733335812885,
+                "min": 0.26875733335812885,
+                "max": 0.26875733335812885,
+                "stdev": 0.0,
+                "p10": 0.26875733335812885,
+                "p90": 0.26875733335812885
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.09506133198738098,
+                "median": 0.09506133198738098,
+                "min": 0.09506133198738098,
+                "max": 0.09506133198738098,
+                "stdev": 0.0,
+                "p10": 0.09506133198738098,
+                "p90": 0.09506133198738098
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.70387758302968
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,docs=1,var=1"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 0.8919257581233978,
+                "median": 0.8914560079574585,
+                "min": 0.8888959884643555,
+                "max": 0.8968639969825745,
+                "stdev": 0.0019695846731721755,
+                "p10": 0.889660793542862,
+                "p90": 0.8950272262096405
+              },
+              "tflops": 26.498582001959306,
+              "gbps": 150.5601250111324,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 50,
+                "mean": 2.321581449508667,
+                "median": 2.3217920064926147,
+                "min": 2.306272029876709,
+                "max": 2.341792106628418,
+                "stdev": 0.007706910550489539,
+                "p10": 2.3122496366500855,
+                "p90": 2.3288447856903076
+              },
+              "tflops": 25.435439589273066,
+              "gbps": 115.61563449669576,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_tf32_v16q1_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 1.0165333251158397,
+                "median": 1.0165333251158397,
+                "min": 1.0165333251158397,
+                "max": 1.0165333251158397,
+                "stdev": 0.0,
+                "p10": 1.0165333251158397,
+                "p90": 1.0165333251158397
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_tf32_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.6972480018933614,
+                "median": 0.6972480018933614,
+                "min": 0.6972480018933614,
+                "max": 0.6972480018933614,
+                "stdev": 0.0,
+                "p10": 0.6972480018933614,
+                "p90": 0.6972480018933614
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_tf32_v16q1 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.5737066666285197,
+                "median": 0.5737066666285197,
+                "min": 0.5737066666285197,
+                "max": 0.5737066666285197,
+                "stdev": 0.0,
+                "p10": 0.5737066666285197,
+                "p90": 0.5737066666285197
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_tf32 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.46006399889787036,
+                "median": 0.46006399889787036,
+                "min": 0.46006399889787036,
+                "max": 0.46006399889787036,
+                "stdev": 0.0,
+                "p10": 0.46006399889787036,
+                "p90": 0.46006399889787036
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_tf32 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.3834666709105174,
+                "median": 0.3834666709105174,
+                "min": 0.3834666709105174,
+                "max": 0.3834666709105174,
+                "stdev": 0.0,
+                "p10": 0.3834666709105174,
+                "p90": 0.3834666709105174
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=tf32",
+              "ms": {
+                "n": 1,
+                "mean": 0.09420800084869067,
+                "median": 0.09420800084869067,
+                "min": 0.09420800084869067,
+                "max": 0.09420800084869067,
+                "stdev": 0.0,
+                "p10": 0.09420800084869067,
+                "p90": 0.09420800084869067
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.750629871035926
+        },
+        {
+          "args": [
+            "op",
+            "bench",
+            "recurrent/gdn",
+            "--dtype",
+            "bf16",
+            "--iters",
+            "50",
+            "--dims",
+            "Hk=16,Hv=16,docs=1,var=2"
+          ],
+          "exit_code": 0,
+          "lines": [
+            {
+              "op": "recurrent/gdn",
+              "bench": "forward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 0.7032128000259399,
+                "median": 0.7032319903373718,
+                "min": 0.6977599859237671,
+                "max": 0.7088959813117981,
+                "stdev": 0.0023515536307431376,
+                "p10": 0.7001759767532348,
+                "p90": 0.7062079846858978
+              },
+              "tflops": 33.591077272618556,
+              "gbps": 190.85839359442357,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "backward",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 50,
+                "mean": 1.8345497608184815,
+                "median": 1.8342719674110413,
+                "min": 1.8262399435043335,
+                "max": 1.8445119857788086,
+                "stdev": 0.004492792130195904,
+                "p10": 1.8278080344200134,
+                "p90": 1.8397024035453797
+              },
+              "tflops": 32.195771057524,
+              "gbps": 146.34441389783635,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_fwd_bf16_v16q1_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.7458453277746836,
+                "median": 0.7458453277746836,
+                "min": 0.7458453277746836,
+                "max": 0.7458453277746836,
+                "stdev": 0.0,
+                "p10": 0.7458453277746836,
+                "p90": 0.7458453277746836
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_wy_bf16_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.5365973512331644,
+                "median": 0.5365973512331644,
+                "min": 0.5365973512331644,
+                "max": 0.5365973512331644,
+                "stdev": 0.0,
+                "p10": 0.5365973512331644,
+                "p90": 0.5365973512331644
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_scan_bwd_bf16_v16q1 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.47386666138966876,
+                "median": 0.47386666138966876,
+                "min": 0.47386666138966876,
+                "max": 0.47386666138966876,
+                "stdev": 0.0,
+                "p10": 0.47386666138966876,
+                "p90": 0.47386666138966876
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_chunk_bf16 x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.4381866653760274,
+                "median": 0.4381866653760274,
+                "min": 0.4381866653760274,
+                "max": 0.4381866653760274,
+                "stdev": 0.0,
+                "p10": 0.4381866653760274,
+                "p90": 0.4381866653760274
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_tc_dqkw_bf16 x1",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.2688746651013692,
+                "median": 0.2688746651013692,
+                "min": 0.2688746651013692,
+                "max": 0.2688746651013692,
+                "stdev": 0.0,
+                "p10": 0.2688746651013692,
+                "p90": 0.2688746651013692
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            },
+            {
+              "op": "recurrent/gdn",
+              "bench": "profile gdn_prep_g x2",
+              "shape": "B=1 S=8192 Hk=16 Hv=16 d=128 delta bf16 packed var=bf16",
+              "ms": {
+                "n": 1,
+                "mean": 0.0949333334962527,
+                "median": 0.0949333334962527,
+                "min": 0.0949333334962527,
+                "max": 0.0949333334962527,
+                "stdev": 0.0,
+                "p10": 0.0949333334962527,
+                "p90": 0.0949333334962527
+              },
+              "tflops": null,
+              "gbps": null,
+              "device": "NVIDIA H200"
+            }
+          ],
+          "stderr_tail": "",
+          "seconds": 0.7543233979959041
+        }
+      ],
+      "ok": true,
+      "failed_cases": []
+    },
+    "ok": true
+  }
+}

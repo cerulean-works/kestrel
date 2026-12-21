@@ -1,0 +1,7 @@
+[kestrel 18:54:24] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 18:55:09] built in 45.1s
+[kestrel 18:55:10] $ kestrel op compile --target sm_90 recurrent/gdn_gate norm/gated_rmsnorm activation/sigmoid_gate -> exit 0 (1.1s)
+[kestrel 18:55:20] $ kestrel op check recurrent/gdn_gate norm/gated_rmsnorm activation/sigmoid_gate -> exit 1 (9.8s)
+[kestrel 18:55:20] $ kestrel op bench recurrent/gdn_gate --dtype bf16 --iters 50 -> exit 0 (0.6s)
+[kestrel 18:55:21] $ kestrel op bench norm/gated_rmsnorm --dtype bf16 --iters 50 -> exit 0 (0.6s)
+[kestrel 18:55:22] $ kestrel op bench activation/sigmoid_gate --dtype bf16 --iters 50 -> exit 0 (0.5s)
