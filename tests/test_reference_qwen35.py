@@ -71,7 +71,10 @@ def test_packed_attention_isolated(attn):
     for n in lens:
         sep.append(m(input_ids=ids[:, o : o + n], position_ids=torch.arange(n)[None]).logits)
         o += n
-    assert (packed - torch.cat(sep, 1)).abs().max() < 1e-12
+    # HF eager attention takes its softmax in float32 (~3e-8 here even in float64); a
+    # leak across documents would be ~1e-2.
+    tol = 1e-12 if attn == "sdpa" else 1e-6
+    assert (packed - torch.cat(sep, 1)).abs().max() < tol
 
 
 def _write_tokens(d, toks):
@@ -106,11 +109,33 @@ def test_hf_trainer_cpu_documents(tmp_path):
     assert "lm_head.weight" not in w0  # tied: Rust stores only the embedding
     tensors.save(tmp_path / "w0", w0)
 
-    train = dict(batch_size=b, seq_len=s, lr=1e-3, weight_decay=0.1, beta1=0.9, beta2=0.95,
-                 eps=1e-8, grad_clip=1.0, warmup_steps=0, total_steps=2, schedule="cosine")
-    res = run_hf("qwen35", DESC, str(tmp_path / "w0"), str(tmp_path / "data"), train, 2, "fp32",
-                 str(tmp_path / "hf"), eos=eos, doc_masking=True, label_boundary="document",
-                 device="cpu")
+    train = dict(
+        batch_size=b,
+        seq_len=s,
+        lr=1e-3,
+        weight_decay=0.1,
+        beta1=0.9,
+        beta2=0.95,
+        eps=1e-8,
+        grad_clip=1.0,
+        warmup_steps=0,
+        total_steps=2,
+        schedule="cosine",
+    )
+    res = run_hf(
+        "qwen35",
+        DESC,
+        str(tmp_path / "w0"),
+        str(tmp_path / "data"),
+        train,
+        2,
+        "fp32",
+        str(tmp_path / "hf"),
+        eos=eos,
+        doc_masking=True,
+        label_boundary="document",
+        device="cpu",
+    )
     assert res["steps"] == 2 and all(np.isfinite(res["loss"]))
     for k in ("grad1", "w_final", "adam_m", "adam_v"):
         assert set(tensors.load(tmp_path / "hf" / k)) == set(w0)
@@ -121,7 +146,7 @@ def test_hf_trainer_cpu_documents(tmp_path):
     with torch.no_grad():
         for row in torch.from_numpy(toks[:b]):
             ends = [i + 1 for i, t in enumerate(row.tolist()) if t == eos and i + 1 < s]
-            for lo, hi in zip([0, *ends], [*ends, s]):
+            for lo, hi in zip([0, *ends], [*ends, s], strict=True):
                 doc = row[lo:hi][None]
                 if doc.shape[1] < 2:
                     continue
