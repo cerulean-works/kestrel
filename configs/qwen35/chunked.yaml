@@ -1,3 +1,4 @@
-# Head + loss candidate: chunked instead of fused.
+# Head + loss candidate: chunked instead of fused (full model).
+extends: full.yaml
 model_config:
   head_loss: chunked
