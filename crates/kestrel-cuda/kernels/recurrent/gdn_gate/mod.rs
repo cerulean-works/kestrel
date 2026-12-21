@@ -27,6 +27,10 @@
 //! `b = Cols { col: 8192 }`, `a = Cols { col: 8208 }` (ld 8224); `da`/`db` can point into the
 //! same columns of the fused gradient buffer, leaving the other columns untouched.
 
+#[rustfmt::skip]
+#[allow(clippy::excessive_precision)]
+mod golden;
+
 pub use crate::ops::conv::short_conv::Cols;
 
 use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor, round_bf16};
@@ -412,6 +416,39 @@ fn finite_differences(gpu: &Gpu) -> Result<CheckReport> {
     Ok(r)
 }
 
+/// Against torch itself (`hf_values.py` → `golden.rs`: HF's two lines with autocast's dtypes,
+/// autograd gradients; torch CPU). BF16 values may differ by one BF16 ulp (CPU vs CUDA libm).
+fn hf_golden(gpu: &Gpu) -> Result<Vec<CheckReport>> {
+    use golden as h;
+    let mut out = Vec::new();
+    #[allow(clippy::type_complexity)]
+    let sets: [(DType, &[f32], &[f32], [&[f32]; 6]); 2] = [
+        (DType::BF16, h::BF16_A, h::BF16_B, [h::BF16_G, h::BF16_BETA, h::BF16_DA, h::BF16_DB, h::BF16_D_A_LOG, h::BF16_D_DT_BIAS]),
+        (DType::F32, h::F32_A, h::F32_B, [h::F32_G, h::F32_BETA, h::F32_DA, h::F32_DB, h::F32_D_A_LOG, h::F32_D_DT_BIAS]),
+    ];
+    for (dt, a, b, want) in sets {
+        let (t, hv) = (h::T, h::HV);
+        let (ga, gb) = (gpu.upload(a, &[t, hv], dt)?, gpu.upload(b, &[t, hv], dt)?);
+        let (gal, gdb) = (gpu.upload_f32(h::A_LOG, &[hv])?, gpu.upload_f32(h::DT_BIAS, &[hv])?);
+        let (gg, gbeta) = (gpu.empty(&[t, hv], DType::F32)?, gpu.empty(&[t, hv], DType::F32)?);
+        forward(gpu, Cols::all(&ga), Cols::all(&gb), hv, &gal, &gdb, &gg, &gbeta)?;
+        let (gdg, gdbeta) = (gpu.upload_f32(h::DG, &[t, hv])?, gpu.upload_f32(h::DBETA, &[t, hv])?);
+        let (gda, gdbb) = (gpu.empty(&[t, hv], dt)?, gpu.empty(&[t, hv], dt)?);
+        let (gdal, gddt) = (gpu.zeros(&[hv], DType::F32)?, gpu.zeros(&[hv], DType::F32)?);
+        backward(gpu, Cols::all(&ga), Cols::all(&gb), hv, &gal, &gdb, &gdg, &gdbeta, Cols::all(&gda), Cols::all(&gdbb), &gdal, &gddt)?;
+        let rt = if dt == DType::BF16 { 8e-3 } else { 1e-5 };
+        let mut r = CheckReport::new(format!("HF golden (torch autograd) {dt} T={t} Hv={hv}"));
+        r.compare("g", &gpu.to_vec_f32(&gg)?, want[0], 1e-6, 1e-5);
+        r.compare("beta", &gpu.to_vec_f32(&gbeta)?, want[1], 1e-7, rt);
+        r.compare("da", &gpu.to_vec_f32(&gda)?, want[2], 1e-7, rt);
+        r.compare("db", &gpu.to_vec_f32(&gdbb)?, want[3], 1e-7, rt);
+        r.compare("d_A_log", &gpu.to_vec_f32(&gdal)?, want[4], 1e-5, 1e-5);
+        r.compare("d_dt_bias", &gpu.to_vec_f32(&gddt)?, want[5], 1e-5, 1e-5);
+        out.push(r);
+    }
+    Ok(out)
+}
+
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let mut out = Vec::new();
     for (i, dt) in [DType::BF16, DType::F32].into_iter().enumerate() {
@@ -426,6 +463,7 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         out.push(run_case(gpu, &c(1000, 32, 64, 0, 32), s + 4)?); // qwen4 Hv = 32
     }
     out.push(finite_differences(gpu)?);
+    out.extend(hf_golden(gpu)?);
     Ok(out)
 }
 
@@ -456,4 +494,34 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         BenchReport { name: "forward".into(), shape: shape.clone(), samples_ms: fwd, flops: 0.0, bytes: e * (2.0 * es + 8.0) },
         BenchReport { name: "backward (+ param reduce)".into(), shape, samples_ms: bwd, flops: 0.0, bytes: e * (4.0 * es + 8.0) },
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The CPU reference (used by the GPU checks) agrees with torch autograd (`golden.rs`).
+    #[test]
+    fn reference_matches_torch() {
+        use golden as h;
+        for (bf, a, b, want) in [
+            (true, h::BF16_A, h::BF16_B, [h::BF16_G, h::BF16_BETA, h::BF16_DA, h::BF16_DB, h::BF16_D_A_LOG, h::BF16_D_DT_BIAS]),
+            (false, h::F32_A, h::F32_B, [h::F32_G, h::F32_BETA, h::F32_DA, h::F32_DB, h::F32_D_A_LOG, h::F32_D_DT_BIAS]),
+        ] {
+            let r = reference(a, b, h::A_LOG, h::DT_BIAS, h::DG, h::DBETA, h::HV, bf, None);
+            let rt = if bf { 8e-3 } else { 1e-5 };
+            for (got, want, tol, what) in [
+                (&r.g, want[0], 1e-5, "g"),
+                (&r.beta, want[1], rt, "beta"),
+                (&r.da, want[2], rt, "da"),
+                (&r.db, want[3], rt, "db"),
+                (&r.d_a_log, want[4], 1e-5, "d_A_log"),
+                (&r.d_dt_bias, want[5], 1e-5, "d_dt_bias"),
+            ] {
+                for (i, (g, w)) in got.iter().zip(want).enumerate() {
+                    assert!((g - w).abs() as f64 <= 1e-6 + tol * w.abs() as f64, "{what}[{i}] bf16={bf}: {g} vs torch {w}");
+                }
+            }
+        }
+    }
 }
