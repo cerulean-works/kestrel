@@ -48,7 +48,9 @@
 //! not appear in [`SortedIds`] (as `TokenGroups` drops them).
 
 use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor, round_bf16};
-use crate::ops::activation::geglu::{Stats, gelu_f32, gelu_grad_f32};
+use std::collections::HashMap;
+
+use crate::ops::activation::geglu::{Stats, bit_equal, exact, gelu_f32, gelu_grad_f32, tanh_sensitive, torch_golden};
 use crate::ops::embedding::lookup::TokenGroups;
 use crate::registry::{BenchArgs, BenchReport, CheckReport, OpEntry, rand_vec, time_iters};
 
@@ -592,6 +594,7 @@ fn check_gate(gpu: &Gpu, t: usize, layers: usize, p: usize, seed: u64) -> Result
     let mut r = CheckReport::new(format!("gate T={t} L={layers} P={p}: all layers (0 and L-1 included), dple accumulated"));
     let (mut sm, mut sg, mut sp) = (Stats::default(), Stats::default(), Stats::default());
     let mut dple_e = dple0.clone();
+    let mut sens = vec![false; t * wd];
     let mut gates = Vec::new();
     for layer in 0..layers {
         let gate: Vec<f32> = rand_vec(t * p, seed + 10 + layer as u64, 5.0).into_iter().map(round_bf16).collect();
@@ -605,14 +608,21 @@ fn check_gate(gpu: &Gpu, t: usize, layers: usize, p: usize, seed: u64) -> Result
             for j in 0..p {
                 let (g, d, pl) = (gate[tt * p + j], dm[tt * p + j], ple[tt * wd + layer * p + j]);
                 let a = round_bf16(gelu_f32(g));
-                let em = round_bf16(a * pl);
                 let da = round_bf16(d * pl);
-                let edg = round_bf16(gelu_grad_f32(g, da));
-                let ga = 0.5 * g as f64 * (1.0 + ((2.0 / std::f64::consts::PI).sqrt() * (g as f64 + 0.044715 * (g as f64).powi(3))).tanh());
-                sm.add(mv[tt * p + j], em, ga * pl as f64, DType::BF16, 1e-5, 1.6e-2);
-                sg.add(dgv[tt * p + j], edg, edg as f64, DType::BF16, 1e-5, 1.6e-2);
                 let i = tt * wd + layer * p + j;
                 dple_e[i] += d * a;
+                let (xa, xg) = {
+                    let (xh, xg, _) = exact(g as f64, 1.0, 1.0);
+                    (xh, xg)
+                };
+                if tanh_sensitive(g) {
+                    sens[i] = true;
+                    sm.add_exact_only(mv[tt * p + j], xa * pl as f64, 1e-5, 1.6e-2);
+                    sg.add_exact_only(dgv[tt * p + j], xg * da as f64, 1e-5, 1.6e-2);
+                } else {
+                    sm.add(mv[tt * p + j], round_bf16(a * pl), xa * pl as f64, DType::BF16, 1e-5, 1.6e-2);
+                    sg.add(dgv[tt * p + j], round_bf16(gelu_grad_f32(g, da)), xg * da as f64, DType::BF16, 1e-5, 1.6e-2);
+                }
             }
         }
         gates.push((gg, gdm));
@@ -621,10 +631,15 @@ fn check_gate(gpu: &Gpu, t: usize, layers: usize, p: usize, seed: u64) -> Result
     sg.report(&mut r, "dgate", 2, 2e-3, 1e-5);
     let dv = gpu.to_vec_f32(&gdple)?;
     for i in 0..dv.len() {
-        sp.add(dv[i], dple_e[i], dple_e[i] as f64, DType::F32, 1e-6, 1e-6);
+        if sens[i] {
+            // a = bf16(gelu(g)) may differ by its last bit (device tanhf).
+            sp.add_exact_only(dv[i], dple_e[i] as f64, 1e-6, 8e-3);
+        } else {
+            sp.add(dv[i], dple_e[i], dple_e[i] as f64, DType::F32, 1e-6, 1e-6);
+        }
     }
     sp.report(&mut r, "dple (+= onto nonzero, every layer slice)", 1 << 16, 2e-3, 1e-6);
-    // Layer 0 only, on a zero dple: other slices stay zero, slice 0 is exactly dm·a.
+    // Layer L-1 alone, on a zero dple: the other slices stay zero.
     let z = gpu.zeros(&[t, wd], DType::F32)?;
     let dg = gpu.empty(&[t, p], DType::BF16)?;
     gate_backward(gpu, &gates[layers - 1].0, &gple, layers - 1, layers, p, &gates[layers - 1].1, &dg, &z)?;
@@ -677,8 +692,83 @@ fn check_native(gpu: &Gpu, t: usize, layers: usize, seed: u64) -> Result<CheckRe
     Ok(r)
 }
 
+/// Torch golden (`src/kestrel/tasks/gemma_ops.py`): the decoder layer's PLE gate (bit for bit)
+/// and `get_per_layer_inputs` + `project_per_layer_inputs` with autograd.
+fn check_torch(gpu: &Gpu, gd: &HashMap<String, Vec<f32>>) -> Result<Vec<CheckReport>> {
+    let mut out = Vec::new();
+    {
+        let (t, layers, p, layer, sd) = (512usize, 3usize, 256usize, 2usize, 911u64);
+        let gate: Vec<f32> = rand_vec(t * p, sd, 5.0).into_iter().map(round_bf16).collect();
+        let ple = rand_vec(t * layers * p, sd + 1, 2.0);
+        let dm: Vec<f32> = rand_vec(t * p, sd + 2, 1.0).into_iter().map(round_bf16).collect();
+        let (gg, gp, gdm) = (gpu.upload_bf16(&gate, &[t, p])?, gpu.upload_f32(&ple, &[t, layers * p])?, gpu.upload_bf16(&dm, &[t, p])?);
+        let (m, dgate, dple) = (gpu.empty(&[t, p], DType::BF16)?, gpu.empty(&[t, p], DType::BF16)?, gpu.zeros(&[t, layers * p], DType::F32)?);
+        gate_forward(gpu, &gg, &gp, layer, layers, p, &m)?;
+        gate_backward(gpu, &gg, &gp, layer, layers, p, &gdm, &dgate, &dple)?;
+        let (mv, dgv, dpv) = (gpu.to_vec_f32(&m)?, gpu.to_vec_f32(&dgate)?, gpu.to_vec_f32(&dple)?);
+        let (tm, tg, tp) = (&gd["gate.m"], &gd["gate.dgate"], &gd["gate.dple"]);
+        let mut r = CheckReport::new(format!(
+            "torch CUDA golden: PLE gate T={t} L={layers} layer {layer}: bit-equal m {}/{}, dgate {}/{}, dple {}/{}",
+            bit_equal(&mv, tm),
+            mv.len(),
+            bit_equal(&dgv, tg),
+            dgv.len(),
+            bit_equal(&dpv, tp),
+            dpv.len()
+        ));
+        r.compare("m == torch", &mv, tm, 0.0, 0.0);
+        r.compare("dgate == torch", &dgv, tg, 0.0, 0.0);
+        r.compare("dple == torch", &dpv, tp, 0.0, 0.0);
+        out.push(r);
+    }
+    {
+        let d = Dims { t: 256, layers: 3, p: 256, d_model: 1536, eps: 1e-6 };
+        let (v, sd, wd) = (50usize, 921u64, 3 * 256);
+        let ids: Vec<i32> = (0..d.t as i32).map(|i| (i * 7) % 13 * 3).collect();
+        let table = rand_vec(v * wd, sd, 0.1);
+        let proj: Vec<f32> = rand_vec(d.t * wd, sd + 1, 3.0).into_iter().map(round_bf16).collect();
+        let w: Vec<f32> = rand_vec(d.p, sd + 2, 1.0).into_iter().map(|x| 1.0 + 0.5 * x).collect();
+        let dple = rand_vec(d.t * wd, sd + 3, 1.0);
+        let gids = gpu.upload_i32(&ids, &[d.t])?;
+        let (gtab, gproj, gw) = (gpu.upload_f32(&table, &[v, wd])?, gpu.upload_bf16(&proj, &[d.t, wd])?, gpu.upload_f32(&w, &[d.p])?);
+        let (ple, rstd) = combine_forward(gpu, &gids, &gtab, &gproj, &gw, d.layers, d.p, d.d_model, d.eps)?;
+        let (gdple, gdproj, gdw, gtg) = (gpu.upload_f32(&dple, &[d.t, wd])?, gpu.empty(&[d.t, wd], DType::BF16)?, gpu.zeros(&[d.p], DType::F32)?, gpu.zeros(&[v, wd], DType::F32)?);
+        let groups = DevGroups::new(gpu, &ids, v)?;
+        combine_backward(gpu, &groups.sorted(Some(0)), &gtg, &gproj, &gw, &rstd, &gdple, &gdproj, &gdw, d.layers, d.p, d.d_model, d.eps)?;
+        let (pv, rv, dpv) = (gpu.to_vec_f32(&ple)?, gpu.to_vec_f32(&rstd)?, gpu.to_vec_f32(&gdproj)?);
+        let (tp, tr, tdp) = (&gd["comb.ple"], &gd["comb.rstd"], &gd["comb.dproj"]);
+        let mut r = CheckReport::new(format!(
+            "torch CUDA golden: combine T={} L={} P={} V={v} (dup ids, padding 0): bit-equal ple {}/{}, rstd {}/{}, dproj {}/{} (sum orders differ)",
+            d.t,
+            d.layers,
+            d.p,
+            bit_equal(&pv, tp),
+            pv.len(),
+            bit_equal(&rv, tr),
+            rv.len(),
+            bit_equal(&dpv, tdp),
+            dpv.len()
+        ));
+        r.compare("rstd vs torch", &rv, tr, 0.0, 4e-7);
+        let (mut sp, mut sd2) = (Stats::default(), Stats::default());
+        for i in 0..pv.len() {
+            sp.add(pv[i], tp[i], tp[i] as f64, DType::F32, 2e-2, 0.0);
+            sd2.add(dpv[i], tdp[i], tdp[i] as f64, DType::BF16, 1e-2, 1.6e-2);
+        }
+        sp.report(&mut r, "ple vs torch (n moves by a BF16 ulp where rstd's last bit flips it)", u32::MAX, 1e-3, 2e-2);
+        sd2.report(&mut r, "dproj vs torch (BF16 ulps)", 2, 1e-2, 1e-2);
+        r.compare("dw vs torch", &gpu.to_vec_f32(&gdw)?, &gd["comb.dw"], 1e-3, 1e-4);
+        r.compare("table_grad vs torch (padding row 0 zero)", &gpu.to_vec_f32(&gtg)?, &gd["comb.dtable"], 1e-5, 1e-5);
+        out.push(r);
+    }
+    Ok(out)
+}
+
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let mut out = Vec::new();
+    if let Some(gd) = torch_golden() {
+        out.extend(check_torch(gpu, &gd)?);
+    }
     // Duplicate ids (13 distinct over 67 positions), out-of-range ids excluded from the batch.
     let ids67: Vec<i32> = (0..67).map(|i| ((i * 7) % 13) * 3).collect();
     let d = |t, layers, p| Dims { t, layers, p, d_model: 1536, eps: 1e-6 };
@@ -821,6 +911,63 @@ mod tests {
             let fd = (loss(&a) - loss(&b)) / (a[i] as f64 - b[i] as f64);
             assert!((fd - dp[i]).abs() <= 1e-3 * (1.0 + dp[i].abs()), "{i}: fd {fd} vs {}", dp[i]);
         }
+    }
+
+    /// With `KESTREL_TORCH_GOLDEN` pointing at a golden written on the CPU
+    /// (`write_golden(path, "cpu")` of `src/kestrel/tasks/gemma_ops.py`): the emulated dtype
+    /// chain reproduces HF's modules (combine given torch's rstd: bit for bit; gate: except
+    /// where torch's CPU tanh and ours differ in the last bit).
+    #[test]
+    #[ignore]
+    fn emulation_matches_torch_cpu_golden() {
+        let gd = torch_golden().expect("set KESTREL_TORCH_GOLDEN");
+        let d = Dims { t: 256, layers: 3, p: 256, d_model: 1536, eps: 1e-6 };
+        let (v, sd, wd) = (50usize, 921u64, 3 * 256);
+        let ids: Vec<i32> = (0..d.t as i32).map(|i| (i * 7) % 13 * 3).collect();
+        let table = rand_vec(v * wd, sd, 0.1);
+        let proj: Vec<f32> = rand_vec(d.t * wd, sd + 1, 3.0).into_iter().map(round_bf16).collect();
+        let w: Vec<f32> = rand_vec(d.p, sd + 2, 1.0).into_iter().map(|x| 1.0 + 0.5 * x).collect();
+        let dple = rand_vec(d.t * wd, sd + 3, 1.0);
+        let (ple, _) = emulate_forward(d, &ids, &table, v, &proj, &w, Some(&gd["comb.rstd"]));
+        let eq = bit_equal(&ple, &gd["comb.ple"]);
+        assert_eq!(eq, ple.len(), "ple bit-equal {eq}/{}", ple.len());
+        let (dproj, dw) = emulate_backward_rows(d, &proj, &w, &gd["comb.rstd"], &dple);
+        let eq = bit_equal(&dproj, &gd["comb.dproj"]);
+        let far = dproj.iter().zip(&gd["comb.dproj"]).filter(|(a, b)| crate::ops::activation::geglu::ulps(**a, **b, DType::BF16) > 2).count();
+        eprintln!("dproj bit-equal {eq}/{}, > 2 ulp: {far}", dproj.len());
+        assert!(eq as f64 >= 0.99 * dproj.len() as f64 && far == 0);
+        for (j, (a, b)) in dw.iter().zip(&gd["comb.dw"]).enumerate() {
+            assert!((a - *b as f64).abs() <= 1e-3 + 1e-4 * a.abs(), "dw {j}: {a} vs {b}");
+        }
+        let tg = exact_table_grad(d, &ids, v, &dple, Some(0));
+        for (i, (a, b)) in tg.iter().zip(&gd["comb.dtable"]).enumerate() {
+            assert!((a - *b as f64).abs() <= 1e-5 + 1e-5 * a.abs(), "dtable {i}: {a} vs {b}");
+        }
+        // Gate.
+        let (t, layers, p, layer, sd) = (512usize, 3usize, 256usize, 2usize, 911u64);
+        let gate: Vec<f32> = rand_vec(t * p, sd, 5.0).into_iter().map(round_bf16).collect();
+        let plev = rand_vec(t * layers * p, sd + 1, 2.0);
+        let dm: Vec<f32> = rand_vec(t * p, sd + 2, 1.0).into_iter().map(round_bf16).collect();
+        let (mut ok, mut n) = (0, 0);
+        for tt in 0..t {
+            for j in 0..p {
+                let g = gate[tt * p + j];
+                if tanh_sensitive(g) {
+                    continue;
+                }
+                let pl = plev[tt * layers * p + layer * p + j];
+                let a = round_bf16(gelu_f32(g));
+                let m = round_bf16(a * pl);
+                let dg = round_bf16(gelu_grad_f32(g, round_bf16(dm[tt * p + j] * pl)));
+                let dp = dm[tt * p + j] * a;
+                n += 3;
+                ok += (m == gd["gate.m"][tt * p + j]) as usize
+                    + (dg == gd["gate.dgate"][tt * p + j]) as usize
+                    + (dp == gd["gate.dple"][tt * layers * p + layer * p + j]) as usize;
+            }
+        }
+        eprintln!("gate bit-equal {ok}/{n}");
+        assert!(ok as f64 >= 0.995 * n as f64);
     }
 
     #[test]

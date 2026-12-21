@@ -30,7 +30,9 @@
 //! Layout: the vectorized kernel needs `F`, row strides and view offsets in multiples of 8
 //! elements (Gemma: F = 6144 / 12288); other shapes take the scalar kernel.
 
-use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor, round_bf16};
+use std::collections::HashMap;
+
+use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor, f32_from_bf16, round_bf16};
 use crate::registry::{BenchArgs, BenchReport, CheckReport, OpEntry, rand_vec, time_iters};
 
 pub const MODULE: KernelModule = KernelModule {
@@ -266,6 +268,14 @@ pub fn exact(g: f64, u: f64, dh: f64) -> (f64, f64, f64) {
     (a * u, dh * u * da_dg, dh * a)
 }
 
+/// Gate values where torch's own result is dominated by `tanhf`'s last FP32 bit: for
+/// `g < -2`, `1 + tanh(inner)` cancels (×22 at -2, ×400 at -3, all bits at -5), so the device
+/// tanhf (≤ 2 ulp, not reproducible on the CPU) decides the BF16 rounding. These elements are
+/// compared against f64 only; elsewhere against the emulation at the bit level.
+pub fn tanh_sensitive(g: f32) -> bool {
+    g < -2.0
+}
+
 /// Distance in units in the last place of `dt` between two values representable in `dt`.
 pub fn ulps(a: f32, b: f32, dt: DType) -> u32 {
     if a == b || (a.is_nan() && b.is_nan()) {
@@ -287,6 +297,8 @@ pub struct Stats {
     pub max_ulp: u32,
     pub max_abs_exact: f64,
     pub exact_fail: usize,
+    /// Compared against f64 only ([`Stats::add_exact_only`]).
+    pub excluded: usize,
 }
 
 impl Stats {
@@ -304,6 +316,15 @@ impl Stats {
             self.exact_fail += 1;
         }
     }
+    /// f64 comparison only (no bit-level emulation possible for this element).
+    pub fn add_exact_only(&mut self, got: f32, want: f64, atol: f64, rtol: f64) {
+        self.excluded += 1;
+        let e = (got as f64 - want).abs();
+        self.max_abs_exact = self.max_abs_exact.max(e);
+        if e.is_nan() || e > atol + rtol * want.abs() {
+            self.exact_fail += 1;
+        }
+    }
     /// Records into `r`: passes when at most `max_ulp` ulps from the emulation, at most
     /// `max_frac` of the elements differ at all, and all are within the f64 tolerance.
     pub fn report(&self, r: &mut CheckReport, what: &str, max_ulp: u32, max_frac: f64, atol: f64) {
@@ -311,8 +332,8 @@ impl Stats {
         let ok = self.max_ulp <= max_ulp && frac <= max_frac && self.exact_fail == 0;
         r.errors.push((
             format!(
-                "{what}: vs emulation {}/{} differ (max {} ulp; allowed {max_ulp} ulp, {max_frac:e}); vs f64 {} over tolerance",
-                self.differ, self.n, self.max_ulp, self.exact_fail
+                "{what}: vs emulation {}/{} differ (max {} ulp; allowed {max_ulp} ulp, {max_frac:e}); {} more vs f64 only; vs f64 {} over tolerance",
+                self.differ, self.n, self.max_ulp, self.excluded, self.exact_fail
             ),
             self.max_abs_exact,
             frac,
@@ -320,6 +341,62 @@ impl Stats {
         ));
         r.passed &= ok;
     }
+}
+
+/// Torch-CUDA golden records written by the Nest task `gemma_ops`
+/// (`src/kestrel/tasks/gemma_ops.py`: the HF modules under CUDA BF16 autocast on the same GPU),
+/// when `KESTREL_TORCH_GOLDEN` names the file. Panics if it is named but unreadable.
+pub fn torch_golden() -> Option<HashMap<String, Vec<f32>>> {
+    let path = std::env::var_os("KESTREL_TORCH_GOLDEN")?;
+    let b = std::fs::read(&path).unwrap_or_else(|e| panic!("KESTREL_TORCH_GOLDEN {path:?}: {e}"));
+    let mut out = HashMap::new();
+    let mut i = 0;
+    let take = |i: &mut usize, n: usize| -> &[u8] {
+        let s = &b[*i..*i + n];
+        *i += n;
+        s
+    };
+    while i < b.len() {
+        let len = u32::from_le_bytes(take(&mut i, 4).try_into().unwrap()) as usize;
+        let name = String::from_utf8(take(&mut i, len).to_vec()).unwrap();
+        let code = take(&mut i, 1)[0];
+        let n = u64::from_le_bytes(take(&mut i, 8).try_into().unwrap()) as usize;
+        let v: Vec<f32> = match code {
+            0 => take(&mut i, 4 * n).as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect(),
+            1 => take(&mut i, 2 * n).as_chunks::<2>().0.iter().map(|c| f32_from_bf16(u16::from_le_bytes(*c))).collect(),
+            c => panic!("torch golden: dtype code {c}"),
+        };
+        out.insert(name, v);
+    }
+    Some(out)
+}
+
+/// Number of bit-identical elements.
+pub fn bit_equal(a: &[f32], b: &[f32]) -> usize {
+    a.iter().zip(b).filter(|(x, y)| x.to_bits() == y.to_bits()).count()
+}
+
+/// Torch golden of `Gemma4TextMLP`'s `act_fn(gate) * up` and its autograd (seeds 901..903,
+/// `GEGLU_N` elements): bit for bit.
+fn check_torch(gpu: &Gpu, gd: &HashMap<String, Vec<f32>>) -> Result<CheckReport> {
+    let n = 1 << 20;
+    let q = |s: u64, sc: f32| -> Vec<f32> { rand_vec(n, s, sc).into_iter().map(round_bf16).collect() };
+    let (g, u, dh) = (q(901, 6.0), q(902, 2.0), q(903, 1.0));
+    let (gg, gu, gd_) = (gpu.upload_bf16(&g, &[n])?, gpu.upload_bf16(&u, &[n])?, gpu.upload_bf16(&dh, &[n])?);
+    let h = gpu.to_vec_f32(&forward(gpu, &gg, &gu)?)?;
+    let (dg, du) = backward(gpu, &gg, &gu, &gd_)?;
+    let (dg, du) = (gpu.to_vec_f32(&dg)?, gpu.to_vec_f32(&du)?);
+    let (th, tg, tu) = (&gd["geglu.h"], &gd["geglu.dg"], &gd["geglu.du"]);
+    let mut r = CheckReport::new(format!(
+        "torch CUDA golden (HF GELUTanh * up, autograd; n={n} BF16): bit-equal h {}/{n}, dg {}/{n}, du {}/{n}",
+        bit_equal(&h, th),
+        bit_equal(&dg, tg),
+        bit_equal(&du, tu)
+    ));
+    r.compare("h == torch", &h, th, 0.0, 0.0);
+    r.compare("dg == torch", &dg, tg, 0.0, 0.0);
+    r.compare("du == torch", &du, tu, 0.0, 0.0);
+    Ok(r)
 }
 
 /// (T, F, dtype, label).
@@ -356,16 +433,24 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         for t in 0..rows {
             for j in 0..f {
                 let (g, u, d) = (gu[t * 2 * f + j], gu[t * 2 * f + f + j], dh[t * f + j]);
-                let (eh, eg, eu) = emulate(g, u, d, dt == DType::BF16);
                 let (xh, xg, xu) = exact(g as f64, u as f64, d as f64);
-                sh.add(hv[t * f + j], eh, xh, dt, atol, rtol);
-                sg.add(dv[t * 2 * f + j], eg, xg, dt, atol, rtol);
-                su.add(dv[t * 2 * f + f + j], eu, xu, dt, atol, rtol);
+                let (gh, gg, gu_) = (hv[t * f + j], dv[t * 2 * f + j], dv[t * 2 * f + f + j]);
+                if tanh_sensitive(g) {
+                    sh.add_exact_only(gh, xh, atol, rtol);
+                    sg.add_exact_only(gg, xg, atol, rtol);
+                    su.add_exact_only(gu_, xu, atol, rtol);
+                } else {
+                    let (eh, eg, eu) = emulate(g, u, d, dt == DType::BF16);
+                    sh.add(gh, eh, xh, dt, atol, rtol);
+                    sg.add(gg, eg, xg, dt, atol, rtol);
+                    su.add(gu_, eu, xu, dt, atol, rtol);
+                }
             }
         }
-        // BF16: tanhf (≤ 2 FP32 ulp) moves a BF16 rounding of `a` in ~1e-4 of the elements;
-        // h and du follow `a` by ≤ 1 ulp, dg follows `a` and `da` by ≤ 2.
-        let (mu, mf) = if dt == DType::BF16 { (1, 2e-3) } else { (4, 0.05) };
+        // BF16: tanhf (≤ 2 FP32 ulp, amplified ≤ 22x for g ≥ -2) moves a BF16 rounding of `a`
+        // in ~1e-4 of the elements; h and du follow `a` by ≤ 1 ulp, dg follows `a` and `da` by
+        // ≤ 2. F32 has no rounding point to verify: the f64 comparison is the check.
+        let (mu, mf) = if dt == DType::BF16 { (1, 2e-3) } else { (u32::MAX - 1, 1.0) };
         sh.report(&mut r, "h", mu, mf, atol);
         sg.report(&mut r, "dg", mu + 1, mf, atol);
         su.report(&mut r, "du", mu, mf, atol);
@@ -384,6 +469,9 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         backward_packed(gpu, &ggu, &gdh, &ggu)?;
         r.compare("dgu in place == out of place", &gpu.to_vec_f32(&ggu)?, &dv, 0.0, 0.0);
         out.push(r);
+    }
+    if let Some(gd) = torch_golden() {
+        out.push(check_torch(gpu, &gd)?);
     }
     // Rounding points matter: dropping the BF16 rounding of `a` (or of `da`) is detected.
     {
