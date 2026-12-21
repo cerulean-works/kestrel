@@ -616,9 +616,7 @@ impl Model for Gemma {
                 offsets: &batch.tok_offsets,
                 order: &batch.tok_order,
                 n_uniq: batch.n_uniq,
-                // No padding row: packed pretraining has no padding and the main embedding
-                // backward treats every id alike (HF reference: `pad_token_id=None`).
-                padding_idx: None,
+                padding_idx: c.pad_token_id,
             },
             ps.grad(self.ple_table),
             &pmp,
@@ -636,21 +634,10 @@ impl Model for Gemma {
         linear::backward_weight(gpu, "ple_model_proj.dw", &dpmp, &x0b, ps.grad(self.ple_model_proj), true)?;
         linear::backward_input(gpu, "ple_model_proj.dx", &dpmp, ps.w(self.ple_model_proj), &dres, true)?;
         drop((dpmp, x0b));
-        let scale = (d as f64).sqrt() as f32;
-        if c.deterministic_embedding {
-            embedding::backward_sorted(
-                gpu,
-                &batch.tok_uniq,
-                &batch.tok_offsets,
-                &batch.tok_order,
-                batch.n_uniq,
-                &dres,
-                scale,
-                ps.grad(self.embed),
-            )?;
-        } else {
-            embedding::backward(gpu, &batch.tokens, &dres, scale, ps.grad(self.embed))?;
-        }
+        // Main embedding: `+= √D · scatter(dres)`, skipping the padding row (HF
+        // `padding_idx`); the tied head's dW is already in the same gradient.
+        let sorted = c.deterministic_embedding.then_some((&batch.tok_uniq, &batch.tok_offsets, &batch.tok_order, batch.n_uniq));
+        embedding::backward_padded(gpu, &batch.tokens, sorted, &dres, (d as f64).sqrt() as f32, c.pad_token_id, ps.grad(self.embed))?;
         Ok(())
     }
 
@@ -708,7 +695,7 @@ impl Model for Gemma {
             "tie_word_embeddings" => c.tie_word_embeddings,
             "max_position_embeddings" => c.max_positions,
             "initializer_range" => c.init_std,
-            "pad_token_id" => Value::Null,
+            "pad_token_id" => c.pad_token_id,
             "attention" => c.attention.name(),
             "head_loss" => c.head_loss.variant.name(),
             "head_chunk_rows" => c.head_loss.chunk_rows,

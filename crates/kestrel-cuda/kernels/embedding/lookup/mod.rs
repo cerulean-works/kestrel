@@ -119,6 +119,46 @@ pub fn backward_sorted(gpu: &Gpu, uniq: &Tensor, offsets: &Tensor, order: &Tenso
     )
 }
 
+/// [`backward`] / [`backward_sorted`] with a padding row: `padding_idx` (HF
+/// `nn.Embedding(padding_idx=...)`; Gemma 4 `pad_token_id = 0`) receives no gradient; every
+/// other row gets bitwise the same sums. `sorted = None` uses atomics over `ids`.
+#[allow(clippy::too_many_arguments)]
+pub fn backward_padded(
+    gpu: &Gpu,
+    ids: &Tensor,
+    sorted: Option<(&Tensor, &Tensor, &Tensor, usize)>,
+    dout: &Tensor,
+    scale: f32,
+    padding_idx: Option<usize>,
+    dtable: &Tensor,
+) -> Result<()> {
+    let (v, d) = (dtable.dim(0), dtable.dim(1));
+    assert_eq!(dout.dtype(), DType::F32);
+    let pad = padding_idx.map_or(-1, |p| p as i32);
+    match sorted {
+        Some((uniq, offsets, order, n_uniq)) => {
+            let f = gpu.function(&MODULE, "embed_bwd_sorted_pad")?;
+            gpu.launch(
+                &f,
+                (n_uniq as u32, 1, 1),
+                (threads(d), 1, 1),
+                0,
+                &Args::new().ptr(uniq).ptr(offsets).ptr(order).ptr(dout).ptr(dtable).i32(d as i32).f32(scale).i32(pad),
+            )
+        }
+        None => {
+            let f = gpu.function(&MODULE, "embed_bwd_pad")?;
+            gpu.launch(
+                &f,
+                (ids.numel() as u32, 1, 1),
+                (threads(d), 1, 1),
+                0,
+                &Args::new().ptr(ids).ptr(dout).ptr(dtable).i32(d as i32).i32(v as i32).f32(scale).i32(pad),
+            )
+        }
+    }
+}
+
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let (v, d, t) = (50usize, 96usize, 300usize);
     let table = rand_vec(v * d, 1, 1.0);
@@ -157,6 +197,22 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     }
     r.compare("dtable (sorted)", &runs[0], &dwant, 1e-5, 1e-5);
     r.compare("sorted run-to-run", &runs[1], &runs[0], 0.0, 0.0);
+    // Padding row (Gemma 4 `padding_idx = 0`; id 0 occurs in `ids`): row `pad` keeps its old
+    // value, every other row equals the unpadded result bitwise (sorted and atomic).
+    let pad = ids.iter().copied().find(|&i| i >= 0 && (i as usize) < v).unwrap() as usize;
+    let mut want_pad = runs[0].clone();
+    want_pad[pad * d..(pad + 1) * d].fill(0.0);
+    let dt = gpu.zeros(&[v, d], DType::F32)?;
+    backward_padded(gpu, &gi, Some((&gu, &go, &gord, groups.uniq.len())), &gdo, 2.0, Some(pad), &dt)?;
+    r.compare(&format!("sorted padding_idx={pad}"), &gpu.to_vec_f32(&dt)?, &want_pad, 0.0, 0.0);
+    let dt = gpu.zeros(&[v, d], DType::F32)?;
+    backward_padded(gpu, &gi, Some((&gu, &go, &gord, groups.uniq.len())), &gdo, 2.0, None, &dt)?;
+    r.compare("sorted padding_idx=None", &gpu.to_vec_f32(&dt)?, &runs[0], 0.0, 0.0);
+    let dt = gpu.zeros(&[v, d], DType::F32)?;
+    backward_padded(gpu, &gi, None, &gdo, 2.0, Some(pad), &dt)?;
+    let mut want_atomic = dwant.clone();
+    want_atomic[pad * d..(pad + 1) * d].fill(0.0);
+    r.compare(&format!("atomic padding_idx={pad}"), &gpu.to_vec_f32(&dt)?, &want_atomic, 1e-5, 1e-5);
     Ok(vec![r])
 }
 

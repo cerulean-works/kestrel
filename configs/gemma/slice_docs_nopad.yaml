@@ -1,0 +1,7 @@
+# slice_docs.yaml with Rust ignoring padding_idx (row 0 gets the lookup gradients): a
+# deliberate mismatch with HF, sampled with `parity --samples 1 --sample-config` to show
+# the parity check sees the padding row (embed_tokens / embed_tokens_per_layer).
+# The HF reference is built from slice_docs's describe (pad 0) in that run.
+extends: slice_docs.yaml
+model_config:
+  pad_token_id: null

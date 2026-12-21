@@ -1,9 +1,13 @@
 # slice.yaml with packed documents of unequal length (C154): synthetic data with an
-# end-of-document token (Gemma's eos id 1; geometric lengths, mean 512, so many documents
-# are shorter and many longer than the 512-key window). Attention never crosses a
-# document in either layer type; RoPE positions restart per document.
+# end-of-document token (geometric lengths, mean 512, so many documents are shorter and
+# many longer than the 512-key window). Attention never crosses a document in either
+# layer type; RoPE positions restart per document.
+# The end-of-document id is 0, Gemma 4's pad_token_id, on purpose: plain synthetic data
+# never emits token 0 (checked for seed 1234, 200 x 2048), so this is the run that
+# exercises padding_idx (row 0 gets no lookup gradient in either embedding, ~64 tokens
+# per step). slice_docs_nopad.yaml is the same run without the padding row.
 extends: slice.yaml
 data:
-  eos: 1
+  eos: 0
   mean_doc: 512
   doc_masking: true

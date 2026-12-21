@@ -77,6 +77,9 @@ pub struct Config {
     pub softcap: Option<f32>,
     pub eps: f32,
     pub tie_word_embeddings: bool,
+    /// `pad_token_id`: both embeddings are `nn.Embedding(padding_idx=pad)` in HF, so that
+    /// row gets no lookup gradient (the tied head's dW still reaches it). `None`: no pad.
+    pub pad_token_id: Option<usize>,
     pub init_std: f64,
     pub max_positions: usize,
     pub attention: AttnImpl,
@@ -157,6 +160,11 @@ impl Config {
             softcap: head_loss.softcap,
             eps: v.f64_or("eps", 1e-6)? as f32,
             tie_word_embeddings: v.bool_or("tie_word_embeddings", true)?,
+            pad_token_id: match v.get("pad_token_id") {
+                None => Some(0),
+                Some(Value::Null) => None,
+                Some(x) => Some(x.as_i64().filter(|&i| i >= 0).ok_or_else(|| cfg_err("pad_token_id: a token id or null"))? as usize),
+            },
             init_std: v.f64_or("init_std", 0.02)?,
             max_positions: v.usize_or("max_positions", ctx.seq_len)?,
             attention: match v.str_or("attention", "flash")? {
@@ -203,6 +211,9 @@ impl Config {
                     self.layer_types[i].hf_name()
                 )));
             }
+        }
+        if self.pad_token_id.is_some_and(|p| p >= self.vocab) {
+            return Err(cfg_err("pad_token_id >= vocab"));
         }
         if self.sliding_window == 0 {
             return Err(cfg_err("sliding_window must be > 0"));
@@ -292,6 +303,9 @@ mod tests {
         assert_eq!((c.head_dim_of(13), c.head_dim_of(14)), (256, 512));
         assert_eq!(c.global_rope_pairs(), 64);
         assert_eq!(c.head_loss.softcap, Some(30.0));
+        assert_eq!(c.pad_token_id, Some(0));
+        let nopad = Config::from_value(&parse_yaml("layers: 35\npad_token_id: null\n").unwrap(), &ctx()).unwrap();
+        assert_eq!(nopad.pad_token_id, None);
     }
 
     #[test]

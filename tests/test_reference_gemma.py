@@ -29,6 +29,7 @@ DESCRIBE = {
     "rms_norm_eps": 1e-6,
     "tie_word_embeddings": True,
     "max_position_embeddings": 64,
+    "pad_token_id": 0,
 }
 
 
@@ -44,7 +45,24 @@ def test_names_shapes_and_sharing():
     assert names["model.layers.1.mlp.gate_proj.weight"].shape == (96, 64)
     assert names["model.layers.2.mlp.gate_proj.weight"].shape == (192, 64)
     assert names["model.embed_tokens_per_layer.weight"].shape == (512, 7 * 16)
-    assert m.model.embed_tokens.padding_idx is None
+    assert m.model.embed_tokens.padding_idx == 0
+    assert m.model.embed_tokens_per_layer.padding_idx == 0
+
+
+def test_padding_row_gets_only_the_head_gradient():
+    """Gemma 4 pad id 0: the lookups give row 0 no gradient (Rust: `backward_padded`,
+    `SortedIds.padding_idx`); the tied head still does."""
+    torch.manual_seed(0)
+    m = gemma.build(DESCRIBE, attn_implementation="eager")
+    ids = torch.tensor([[0, 5, 0, 7, 9, 0, 3, 4]])
+    m(input_ids=ids, labels=ids).loss.backward()
+    assert m.model.embed_tokens_per_layer.weight.grad[0].abs().max() == 0
+    head_only = m.model.embed_tokens.weight.grad[0].clone()
+    assert head_only.abs().max() > 0
+    m.zero_grad()
+    m.model.embed_tokens.padding_idx = None
+    m(input_ids=ids, labels=ids).loss.backward()
+    assert not torch.allclose(m.model.embed_tokens.weight.grad[0], head_only)
 
 
 @pytest.mark.parametrize("attn", ["eager", "sdpa"])

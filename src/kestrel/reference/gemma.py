@@ -6,8 +6,8 @@ Choices that keep HF Trainer equivalent to the Rust step (docs/03-gemma-model.md
 - `use_cache=False`: with a cache, `masking_utils` skips packed-sequence detection from
   `position_ids`, so packed documents would attend across boundaries (and the shared-KV
   layers would go through `DynamicCache`).
-- `pad_token_id=None`: `nn.Embedding(padding_idx=0)` gives token 0 a zero gradient in both
-  embeddings; packed pretraining has no padding and Rust treats every id as a token.
+- `pad_token_id` from `describe` (Gemma 4: 0): both embeddings are
+  `nn.Embedding(padding_idx=0)`, so row 0 gets no lookup gradient; Rust skips it too.
 - `layer_scalar` (a constant-1 buffer, not trained) is made non-persistent so the strict
   name check of `hf_trainer` sees parameters only.
 """
@@ -57,7 +57,7 @@ def config(describe: dict, attn_implementation: str = "sdpa"):
         attention_dropout=0.0,
         attention_k_eq_v=False,
         enable_moe_block=False,
-        pad_token_id=None,
+        pad_token_id=describe.get("pad_token_id"),
         use_cache=False,
     )
     cfg._attn_implementation = attn_implementation
