@@ -47,6 +47,10 @@ __device__ __forceinline__ unsigned smem_addr(const void* p) {
 __device__ __forceinline__ void cp_async16(unsigned dst, const void* src, bool valid) {
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\n" ::"r"(dst), "l"(src), "r"(valid ? 16 : 0));
 }
+// 4-byte async copy (scalars: LSE, Di, doc_start) so no thread stalls on a global load.
+__device__ __forceinline__ void cp_async4(unsigned dst, const void* src, bool valid) {
+    asm volatile("cp.async.ca.shared.global [%0], [%1], 4, %2;\n" ::"r"(dst), "l"(src), "r"(valid ? 4 : 0));
+}
 __device__ __forceinline__ void cp_commit() { asm volatile("cp.async.commit_group;\n" ::: "memory"); }
 template <int N>
 __device__ __forceinline__ void cp_wait() {
@@ -254,7 +258,7 @@ __device__ __forceinline__ void gemm_pv(float (&acc)[128], const unsigned (&a)[4
 // the CTA covers positions [16 t, 16 t + 16). K/V tiles of 64 keys start at the first key the
 // CTA's first position sees and are double-buffered (cp.async). CL = 2: cluster rank c owns
 // columns [256c, 256c + 256) and swaps partial scores with its peer.
-template <int CL>
+template <int CL, int dbg>
 __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                          const bf16_t* __restrict__ V, bf16_t* __restrict__ O,
                                          float* __restrict__ LSE, const int* __restrict__ doc_start, int S,
@@ -319,12 +323,16 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
         cp_wait<0>();
         fence_async();
         __syncthreads();
-        if (it + 1 < ntile) load_kv(it + 1, st ^ 1);
+        if (it + 1 < ntile && !(dbg & 2)) load_kv(it + 1, st ^ 1);
         cp_commit();
 
         fence_regs(s);
-        gemm_qk<128, BN>(s, sQ + wgi * 64 * 128, sK + st * KB);
-        wg_wait<0>();
+        if constexpr (!(dbg & 1)) {
+            gemm_qk<128, BN>(s, sQ + wgi * 64 * 128, sK + st * KB);
+            wg_wait<0>();
+        } else {
+            zero(s);
+        }
         fence_regs(s);
         if constexpr (CL > 1) {
             const unsigned region = sX + wgi * 16384;
@@ -381,8 +389,10 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
         unsigned a[4][4];
         to_afrag(s, a);
         fence_regs(o);
-        gemm_pv(o, a, sV + st * KB);
-        wg_wait<0>();
+        if constexpr (!(dbg & 1)) {
+            gemm_pv(o, a, sV + st * KB);
+            wg_wait<0>();
+        }
         fence_regs(o);
     }
     cp_wait<0>();
@@ -459,13 +469,13 @@ __device__ __forceinline__ i64 band_offset(int rt, int nw) {
 // V dO^T, dS^T = P^T (dP^T - Di) -> dK += dS^T Q, and dS^T (BF16) to the scratch for dQ.
 // flags: 1 = accumulate into dK/dV. CL = 2: rank c owns columns [256c, +256); the S^T and
 // dP^T partials are exchanged with the peer; rank 0 writes the dS scratch.
-template <int CL, typename TG>
+template <int CL, typename TG, int dbg>
 __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                          const bf16_t* __restrict__ V, const bf16_t* __restrict__ dO,
                                          const float* __restrict__ LSE, const float* __restrict__ Di,
                                          const int* __restrict__ doc_start, TG* __restrict__ dK, TG* __restrict__ dV,
-                                         bf16_t* __restrict__ dS, int S, int window, float scale, int flags, int nw,
-                                         i64 per_batch) {
+                                         bf16_t* __restrict__ dS, int* __restrict__ kqend, int S, int window,
+                                         float scale, int flags, int nw, i64 per_batch) {
     constexpr int D = DH * CL, NT = 256;
     constexpr unsigned TB = 64 * 256 * 2;  // bytes of a 64-row image
     extern __shared__ __align__(1024) unsigned char smem_raw[];
@@ -493,6 +503,7 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
     const int klast = min(n0 + BN - 1, S - 1);
     const int qend = last_query(ds, klast, S, window);
     const int rt0 = n0 / 8, nrt = qend / 8 - rt0 + 1;
+    if (tid == 0 && rank == 0) kqend[(i64)b * gridDim.x / CL + kt] = qend;  // visit rule for dQ
     const int col0 = rank * DH;
 
     load_tile<64, NT>(sK, tid, K, [&](int r) { return n0 + r < S ? K + ((i64)b * S + n0 + r) * D + col0 : nullptr; });
@@ -508,11 +519,13 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
             return pos < S ? dO + (((i64)b * S + pos) * HQ + h) * D + col0 : nullptr;
         });
         if (tid < 64) {
+            // Raw LSE, Di and doc_start (zero-filled past S; masked at use).
             const int pos = p0 + (tid & 7), h = tid >> 3;
             const bool ok = pos < S;
-            sL[st * 64 + tid] = ok ? LSE[((i64)b * HQ + h) * S + pos] * LOG2E : 0.0f;
-            sDi[st * 64 + tid] = ok ? Di[((i64)b * HQ + h) * S + pos] : 0.0f;
-            if (tid < 8) sLo[st * 8 + tid] = ok ? lower_bound(ds, pos, window) : BIG;
+            const i64 o = ((i64)b * HQ + h) * S + (ok ? pos : 0);
+            cp_async4(smem_addr(sL + st * 64 + tid), LSE + o, ok);
+            cp_async4(smem_addr(sDi + st * 64 + tid), Di + o, ok);
+            if (tid < 8) cp_async4(smem_addr(sLo + st * 8 + tid), ds + (ok ? pos : 0), ok);
         }
     };
     issue(0, 0);
@@ -540,16 +553,20 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
         cp_wait<0>();
         fence_async();
         __syncthreads();
-        if (it + 1 < nrt) issue(it + 1, st ^ 1);
+        if (it + 1 < nrt && !(dbg & 2)) issue(it + 1, st ^ 1);
         cp_commit();
 
         fence_regs(s);
-        if (wgi == 0) {
-            gemm_qk<64, 64>(s, sK, sQ + st * TB);  // S^T [keys x rows]
+        if constexpr ((dbg & 1) != 0) {
+            zero(s);
         } else {
-            gemm_qk<64, 64>(s, sV, sdO + st * TB);  // dP^T
+            if (wgi == 0) {
+                gemm_qk<64, 64>(s, sK, sQ + st * TB);  // S^T [keys x rows]
+            } else {
+                gemm_qk<64, 64>(s, sV, sdO + st * TB);  // dP^T
+            }
+            wg_wait<0>();
         }
-        wg_wait<0>();
         fence_regs(s);
         if constexpr (CL > 1) {
             // wg 0 receives into X0, which also carries P^T to wg 1 until the next iteration's
@@ -568,6 +585,13 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
         const float* cD = sDi + st * 64;
         const int* cLo = sLo + st * 8;
         if (wgi == 0) {
+            // Lower bound of visible keys of this thread's two positions (BIG past S).
+            int lo2[2];
+#pragma unroll
+            for (int e = 0; e < 2; ++e) {
+                const int pl = 2 * tig + e, q = p0 + pl;
+                lo2[e] = q < S ? (window > 0 ? max(cLo[pl], q - window + 1) : cLo[pl]) : BIG;
+            }
             // P^T: column n = 8 j + 2 tig + (e & 1) is head j, position p0 + 2 tig + (e & 1).
 #pragma unroll
             for (int j = 0; j < 8; ++j) {
@@ -575,8 +599,8 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
                 for (int e = 0; e < 4; ++e) {
                     const int pl = 2 * tig + (e & 1), n = 8 * j + pl, q = p0 + pl;
                     const int key = e < 2 ? key0 : key1;
-                    const float v = exp2f(s[4 * j + e] * sl2 - cL[n]);
-                    s[4 * j + e] = (key <= q && key >= cLo[pl]) ? v : 0.0f;
+                    const float v = exp2f(s[4 * j + e] * sl2 - cL[n] * LOG2E);
+                    s[4 * j + e] = (key <= q && key >= lo2[e & 1]) ? v : 0.0f;
                 }
             }
 #pragma unroll
@@ -611,7 +635,7 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
         }
         // (after the dS stores: a wgmma in flight owns its A registers)
         fence_regs(acc);
-        gemm_pv(acc, a, (wgi == 0 ? sdO : sQ) + st * TB);
+        if constexpr (!(dbg & 1)) gemm_pv(acc, a, (wgi == 0 ? sdO : sQ) + st * TB);
         wg_wait<0>();
         fence_regs(acc);
     }
@@ -635,16 +659,16 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
 // Grid (ceil(S/16), B, CL): warpgroup w owns row tile rt = 2 t + w (8 heads x 8 positions) and
 // 256 columns (column half blockIdx.z). Loops over the key tiles whose dS block the dK/dV kernel
 // wrote (same visit rule), three stages of K tile + both dS blocks.
-template <int CL>
+template <int CL, int dbg>
 __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ K, const bf16_t* __restrict__ dS,
-                                        const int* __restrict__ doc_start, bf16_t* __restrict__ dQ, int S, int window,
+                                        const int* __restrict__ kqend, const int* __restrict__ doc_start, bf16_t* __restrict__ dQ, int S, int window,
                                         float scale, int nw, i64 per_batch) {
     constexpr int D = DH * CL, NT = 256, NS = 3;
     constexpr unsigned KB = 64 * 256 * 2, SB = 8192, STG = KB + 2 * SB;
     extern __shared__ __align__(1024) unsigned char smem_raw[];
     const unsigned sraw = smem_addr(smem_raw);
     const unsigned sbase = (sraw + 1023) & ~1023u;
-    const unsigned sVis = sbase + NS * STG;  // [NS][2] visit flags
+    const unsigned sVis = sbase + NS * STG;  // [NS] last query of the stage's key tile
     int* vis = (int*)(smem_raw + (sVis - sraw));
 
     const int tid = threadIdx.x, wgi = tid >> 7, t = tid & 127, warp = t >> 5, lane = tid & 31;
@@ -655,20 +679,15 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ K, const bf16
     const int* ds = doc_start + (i64)b * S;
     const int q0 = pt * 16, qlast = min(q0 + 15, S - 1);
     const int kt0 = lower_bound(ds, q0, window) / BN, nk = qlast / BN - kt0 + 1;
-    const int rt = 2 * pt + wgi;
+    const int rt = 2 * pt + wgi, nkt = (S + BN - 1) / BN;
     const bf16_t* gK = K + (i64)b * S * D + col0;
 
     auto issue = [&](int it, int st) {
         const int kt = kt0 + it, n0 = kt * BN;
         const unsigned base = sbase + st * STG;
         load_tile<64, NT>(base, tid, gK, [&](int r) { return n0 + r < S ? gK + (i64)(n0 + r) * D : nullptr; });
-        if (tid < 2) {
-            // Visited iff the dK/dV kernel of key tile kt looped over row tile r.
-            const int r = 2 * pt + tid;
-            const int qe = last_query(ds, min(n0 + BN - 1, S - 1), S, window);
-            const int j0 = r / 8 - kt;
-            vis[st * 2 + tid] = (r * 8 < S) && (r >= kt * 8) && (r <= qe / 8) && (j0 < nw);
-        }
+        // Last query of key tile kt (written by the dK/dV kernel): the visit rule.
+        if (tid == 0) cp_async4(smem_addr(vis + st), kqend + (i64)b * nkt + kt, true);
         // dS blocks are contiguous 8 KiB images: plain 16-byte copies.
         for (int i = tid; i < 2 * 512; i += NT) {
             const int w = i >> 9, c = i & 511;
@@ -691,9 +710,12 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ K, const bf16
         cp_wait<NS - 2>();
         fence_async();
         __syncthreads();
-        if (it + NS - 1 < nk) issue(it + NS - 1, (it + NS - 1) % NS);
+        if (it + NS - 1 < nk && !(dbg & 2)) issue(it + NS - 1, (it + NS - 1) % NS);
         cp_commit();
-        if (vis[st * 2 + wgi]) {
+        const int kt = kt0 + it, j0 = rt / 8 - kt;
+        // Visited iff the dK/dV kernel of key tile kt looped over row tile rt.
+        const bool visited = (rt * 8 < S) && (rt >= kt * 8) && (rt <= vis[st] / 8) && (j0 < nw);
+        if (visited && !(dbg & 1)) {
             const unsigned base = sbase + st * STG;
             fence_regs(acc);
             wg_fence();
@@ -720,6 +742,46 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ K, const bf16
             *(unsigned*)(d1 + c) = pack_bf16(acc[4 * j + 2] * scale, acc[4 * j + 3] * scale);
         }
     }
+}
+
+// ----- wgmma throughput microbenchmark (bench only) -------------------------------------------
+// 256 threads, `iters` groups per warpgroup of: mode 0: 16 x SS m64n64k16 (the score GEMM);
+// mode 1: 4 x RS m64n256k16 (P V); mode 2: 4 x SS m64n256k16, MN-major A and B (dS K);
+// mode 3: 16 x SS m64n128k16. Each group is committed and waited, as in the kernels.
+__device__ __forceinline__ void wgbench_impl(float* out, int mode, int iters) {
+    extern __shared__ __align__(1024) unsigned char smem_raw[];
+    const unsigned sbase = (smem_addr(smem_raw) + 1023) & ~1023u;
+    const int wgi = threadIdx.x >> 7;
+    const unsigned sA = sbase + wgi * 65536, sB = sA + 32768;
+    float acc[128];
+    zero(acc);
+    unsigned a[4][4] = {};
+    for (int i = 0; i < iters; ++i) {
+        fence_regs(acc);
+        wg_fence();
+        if (mode == 0) {
+            float(&s)[32] = *reinterpret_cast<float(*)[32]>(&acc[0]);
+#pragma unroll
+            for (int k = 0; k < 16; ++k) wg::SS<64, 0, 0>::run(s, desc(sA + k * 32, 16, 1024), desc(sB + k * 32, 16, 1024), 1);
+        } else if (mode == 1) {
+#pragma unroll
+            for (int k = 0; k < 4; ++k) wg::RS<256, 1>::run(acc, a[k], desc(sB + k * 2048, 8192, 1024), 1);
+        } else if (mode == 2) {
+#pragma unroll
+            for (int k = 0; k < 4; ++k) wg::SS<256, 1, 1>::run(acc, desc(sA + k * 2048, 8192, 1024), desc(sB + k * 2048, 8192, 1024), 1);
+        } else {
+            float(&s)[64] = *reinterpret_cast<float(*)[64]>(&acc[0]);
+#pragma unroll
+            for (int k = 0; k < 16; ++k) wg::SS<128, 0, 0>::run(s, desc(sA + k * 32, 16, 1024), desc(sB + k * 32, 16, 1024), 1);
+        }
+        wg_commit();
+        wg_wait<0>();
+        fence_regs(acc);
+    }
+    float x = 0.0f;
+#pragma unroll
+    for (int i = 0; i < 128; ++i) x += acc[i];
+    if (x == 12345.0f) out[threadIdx.x] = x;  // keep the work
 }
 
 // ----- layout probe (check only) -------------------------------------------------------------

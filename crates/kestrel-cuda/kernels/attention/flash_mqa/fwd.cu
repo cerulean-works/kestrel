@@ -1,20 +1,29 @@
 // flash_mqa forward entry points (see mqa.cuh). KESTREL_SM90A: compiled for sm_90a (wgmma).
 #include "attention/flash_mqa/mqa.cuh"
 
-extern "C" __global__ void __launch_bounds__(256, 1)
-    mqa_fwd_d256(const bf16_t* Q, const bf16_t* K, const bf16_t* V, bf16_t* O, float* LSE, const int* ds, int S,
-                 int window, float scale) {
-    mqa::fwd_impl<1>(Q, K, V, O, LSE, ds, S, window, scale);
-}
-extern "C" __global__ void __cluster_dims__(2, 1, 1) __launch_bounds__(256, 1)
-    mqa_fwd_d512(const bf16_t* Q, const bf16_t* K, const bf16_t* V, bf16_t* O, float* LSE, const int* ds, int S,
-                 int window, float scale) {
-    mqa::fwd_impl<2>(Q, K, V, O, LSE, ds, S, window, scale);
-}
-
+// dbg (bench only): 1 = no wgmma, 2 = no K/V loads after the first tile.
+#define MQA_FWD(D, CL, CLATTR, SUF, DBG)                                                                        \
+    extern "C" __global__ void CLATTR __launch_bounds__(256, 1) mqa_fwd_d##D##SUF(                              \
+        const bf16_t* Q, const bf16_t* K, const bf16_t* V, bf16_t* O, float* LSE, const int* ds, int S,         \
+        int window, float scale) {                                                                             \
+        mqa::fwd_impl<CL, DBG>(Q, K, V, O, LSE, ds, S, window, scale);                                         \
+    }
+#define MQA_NOCLUSTER
+#define MQA_CLUSTER2 __cluster_dims__(2, 1, 1)
+MQA_FWD(256, 1, MQA_NOCLUSTER, , 0)
+MQA_FWD(512, 2, MQA_CLUSTER2, , 0)
+MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg1, 1)
+MQA_FWD(512, 2, MQA_CLUSTER2, _dbg1, 1)
+MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg2, 2)
+MQA_FWD(512, 2, MQA_CLUSTER2, _dbg2, 2)
 // Layout probe for the check (one warpgroup).
 extern "C" __global__ void __launch_bounds__(128, 1)
     mqa_probe(const bf16_t* A, const bf16_t* B, const bf16_t* P, const bf16_t* V, const bf16_t* T, float* C1,
               float* C2, float* C3) {
     mqa::probe_impl(A, B, P, V, T, C1, C2, C3);
+}
+
+// wgmma throughput microbenchmark (bench only).
+extern "C" __global__ void __launch_bounds__(256, 1) mqa_wgbench(float* out, int mode, int iters) {
+    mqa::wgbench_impl(out, mode, iters);
 }

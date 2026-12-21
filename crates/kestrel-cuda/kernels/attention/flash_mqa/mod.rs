@@ -98,6 +98,13 @@ fn dq_smem() -> u32 {
 
 thread_local! {
     static SMEM_SET: std::cell::RefCell<Vec<(usize, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Bench-only kernel variants: 1 = no wgmma, 2 = no loads after the first tile.
+    static DBG: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Kernel name for the current bench variant (`DBG`).
+fn variant(names: [&'static str; 3]) -> &'static str {
+    names[DBG.with(|d| d.get()).min(2)]
 }
 
 /// Looks up a kernel and raises its dynamic shared memory limit once.
@@ -156,7 +163,12 @@ pub fn forward_into(
     }
     let cl = cluster(g.dh);
     let smem = fwd_smem(cl);
-    let f = func(gpu, &FWD, if cl > 1 { "mqa_fwd_d512" } else { "mqa_fwd_d256" }, smem)?;
+    let name = if cl > 1 {
+        variant(["mqa_fwd_d512", "mqa_fwd_d512_dbg1", "mqa_fwd_d512_dbg2"])
+    } else {
+        variant(["mqa_fwd_d256", "mqa_fwd_d256_dbg1", "mqa_fwd_d256_dbg2"])
+    };
+    let f = func(gpu, &FWD, name, smem)?;
     gpu.launch(
         &f,
         ((cl * g.s.div_ceil(16)) as u32, g.b as u32, 1),
@@ -272,11 +284,12 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
 
     let (nw, per_batch) = scratch_layout(g.s, cfg.window);
     let ds = gpu.empty(&[g.b * per_batch, 4096], DType::BF16)?;
+    let kqend = gpu.empty(&[g.b * g.s.div_ceil(64)], DType::I32)?;
     let name = match (d512, gdt == DType::F32) {
         (false, false) => "mqa_dkv_d256_bf16",
-        (false, true) => "mqa_dkv_d256_f32",
+        (false, true) => variant(["mqa_dkv_d256_f32", "mqa_dkv_d256_f32_dbg1", "mqa_dkv_d256_f32_dbg2"]),
         (true, false) => "mqa_dkv_d512_bf16",
-        (true, true) => "mqa_dkv_d512_f32",
+        (true, true) => variant(["mqa_dkv_d512_f32", "mqa_dkv_d512_f32_dbg1", "mqa_dkv_d512_f32_dbg2"]),
     };
     let smem = dkv_smem(cl);
     let f = func(gpu, &BWD, name, smem)?;
@@ -296,6 +309,7 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
             .ptr(t.dk)
             .ptr(t.dv)
             .ptr(&ds)
+            .ptr(&kqend)
             .i32(g.s as i32)
             .i32(cfg.window as i32)
             .f32(cfg.scale)
@@ -305,7 +319,12 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
     )?;
 
     let smem = dq_smem();
-    let f = func(gpu, &BWD, if d512 { "mqa_dq_d512" } else { "mqa_dq_d256" }, smem)?;
+    let name = if d512 {
+        variant(["mqa_dq_d512", "mqa_dq_d512_dbg1", "mqa_dq_d512_dbg2"])
+    } else {
+        variant(["mqa_dq_d256", "mqa_dq_d256_dbg1", "mqa_dq_d256_dbg2"])
+    };
+    let f = func(gpu, &BWD, name, smem)?;
     gpu.launch(
         &f,
         (g.s.div_ceil(16) as u32, g.b as u32, cl as u32),
@@ -314,6 +333,7 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
         &Args::new()
             .ptr(&saved.k)
             .ptr(&ds)
+            .ptr(&kqend)
             .ptr(&saved.doc_start)
             .ptr(t.dq)
             .i32(g.s as i32)
@@ -806,9 +826,54 @@ fn unsupported_checks(gpu: &Gpu) -> Result<CheckReport> {
 // ----- benchmark ---------------------------------------------------------------------------
 
 /// Dims: `B`, `S`, `D` (256 or 512), `W` (window, 0 = none), `packed` (1 = YAML document
-/// lengths, B=1 S=8192), `flash` (1 = also time attention/flash on the same inputs, default 1).
+/// lengths, B=1 S=8192), `flash` (1 = also time attention/flash on the same inputs, default 1),
+/// `dbg` (kernel variants without wgmma (1) or without loads (2), per-kernel times only; the
+/// results are wrong), `wgbench` (1 = wgmma throughput of the instruction shapes used).
 /// Hq = 8, Hkv = 1, scale 1 (Gemma 4). Default: local base (B=4 S=2048 D=256 W=512).
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
+    if args.get("wgbench", 0) == 1 {
+        return wgbench(gpu, args);
+    }
+    let dbg = args.get("dbg", 0);
+    if dbg > 0 {
+        DBG.with(|d| d.set(dbg));
+        let r = bench_main(gpu, args);
+        DBG.with(|d| d.set(0));
+        return r;
+    }
+    bench_main(gpu, args)
+}
+
+/// wgmma throughput: one CTA per SM, two warpgroups, each issuing `iters` committed-and-waited
+/// groups of the kernels' instruction shapes from shared memory.
+fn wgbench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
+    let sms = gpu.info().multiprocessors.max(1) as u32;
+    let iters = 2000;
+    let smem = 1024 + 2 * 65536;
+    let f = func(gpu, &FWD, "mqa_wgbench", smem)?;
+    let out = gpu.zeros(&[256], DType::F32)?;
+    let mut rep = Vec::new();
+    for (mode, what, per_group) in [
+        (0, "16 x SS m64n64k16 (scores)", 16.0 * 64.0 * 64.0 * 16.0 * 2.0),
+        (1, "4 x RS m64n256k16 (P V)", 4.0 * 64.0 * 256.0 * 16.0 * 2.0),
+        (2, "4 x SS m64n256k16 MN-major (dS K)", 4.0 * 64.0 * 256.0 * 16.0 * 2.0),
+        (3, "16 x SS m64n128k16", 16.0 * 64.0 * 128.0 * 16.0 * 2.0),
+    ] {
+        let ms = time_iters(gpu, args.warmup, args.iters.min(20), || {
+            gpu.launch(&f, (sms, 1, 1), (256, 1, 1), smem, &Args::new().ptr(&out).i32(mode).i32(iters))
+        })?;
+        rep.push(BenchReport {
+            name: format!("wgmma {what}, 2 warpgroups/SM, wait per group"),
+            shape: format!("{sms} CTAs x {iters} groups"),
+            samples_ms: ms,
+            flops: per_group * 2.0 * iters as f64 * sms as f64,
+            bytes: 0.0,
+        });
+    }
+    Ok(rep)
+}
+
+fn bench_main(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let g = heads(args.get("B", 4), args.get("S", 2048), args.get("D", 256));
     let window = args.get("W", if g.dh == 256 { 512 } else { 0 });
     let cfg = Config::new(g).window(window).scale(1.0);
@@ -835,8 +900,9 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     let dv = gpu.empty(&[g.b, 1, g.s, g.dh], DType::F32)?;
     let t = Targets { dq: &dq, dk: &dk, dv: &dv, accumulate: true, dsinks: None };
     let mut out = Vec::new();
+    let dbg = DBG.with(|d| d.get());
     for (tag, mqa) in [("flash_mqa", true), ("flash", false)] {
-        if !mqa && args.get("flash", 1) == 0 {
+        if !mqa && (args.get("flash", 1) == 0 || dbg > 0) {
             continue;
         }
         let fwd_fn = |gpu: &Gpu| if mqa { forward(gpu, &cfg, &q, &k, &v, &ds, None) } else { flash::forward(gpu, &cfg, &q, &k, &v, &ds, None) };
@@ -857,6 +923,7 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         gpu.profile_collect()?;
         let kernels = gpu.profile_take();
         gpu.set_profiling(false);
+        let tag = if dbg > 0 { format!("{tag} dbg={dbg}") } else { tag.to_string() };
         out.push(BenchReport { name: format!("{tag} forward"), shape: shape.clone(), samples_ms: fwd, flops: fl, bytes: 0.0 });
         out.push(BenchReport { name: format!("{tag} backward (2.5x fwd FLOPs, F32 dK/dV accumulate)"), shape: shape.clone(), samples_ms: bwd, flops: fl * 2.5, bytes: 0.0 });
         out.push(BenchReport { name: format!("{tag} forward+backward"), shape: shape.clone(), samples_ms: both, flops: fl * 3.5, bytes: 0.0 });
