@@ -133,23 +133,46 @@ __device__ __forceinline__ void mbar_init(unsigned addr, unsigned count) {
 __device__ __forceinline__ void mbar_arrive_cluster(unsigned addr) {
     asm volatile("mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%0];\n" ::"r"(addr) : "memory");
 }
-__device__ __forceinline__ void mbar_wait_cluster(unsigned addr, unsigned parity) {
+// Waits trap after ~2^32 cycles (> 1 s) instead of hanging: a synchronization bug becomes a
+// launch error, not a Run that sits until its time limit.
+__device__ __noinline__ void mbar_timeout() { __trap(); }
+__device__ __forceinline__ bool mbar_try_cluster(unsigned addr, unsigned parity) {
+    unsigned ok;
     asm volatile(
-        "{\n.reg .pred p;\nWAIT_%=:\n"
-        "mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 p, [%0], %1;\n"
-        "@!p bra WAIT_%=;\n}\n" ::"r"(addr),
-        "r"(parity)
+        "{\n.reg .pred p;\n"
+        "mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 p, [%1], %2;\n"
+        "selp.u32 %0, 1, 0, p;\n}\n"
+        : "=r"(ok)
+        : "r"(addr), "r"(parity)
         : "memory");
+    return ok != 0;
+}
+__device__ __forceinline__ void mbar_wait_cluster(unsigned addr, unsigned parity) {
+    if (mbar_try_cluster(addr, parity)) return;
+    const long long t0 = clock64();
+    while (!mbar_try_cluster(addr, parity)) {
+        if (clock64() - t0 > (1ll << 32)) mbar_timeout();
+    }
 }
 
 // CTA-scope mbarrier wait / arrive, cp.async completion arrive, register reallocation.
-__device__ __forceinline__ void mbar_wait(unsigned addr, unsigned parity) {
+__device__ __forceinline__ bool mbar_try(unsigned addr, unsigned parity) {
+    unsigned ok;
     asm volatile(
-        "{\n.reg .pred p;\nWAIT_%=:\n"
-        "mbarrier.try_wait.parity.shared::cta.b64 p, [%0], %1;\n"
-        "@!p bra WAIT_%=;\n}\n" ::"r"(addr),
-        "r"(parity)
+        "{\n.reg .pred p;\n"
+        "mbarrier.try_wait.parity.shared::cta.b64 p, [%1], %2;\n"
+        "selp.u32 %0, 1, 0, p;\n}\n"
+        : "=r"(ok)
+        : "r"(addr), "r"(parity)
         : "memory");
+    return ok != 0;
+}
+__device__ __forceinline__ void mbar_wait(unsigned addr, unsigned parity) {
+    if (mbar_try(addr, parity)) return;
+    const long long t0 = clock64();
+    while (!mbar_try(addr, parity)) {
+        if (clock64() - t0 > (1ll << 32)) mbar_timeout();
+    }
 }
 __device__ __forceinline__ void mbar_arrive(unsigned addr) {
     asm volatile("mbarrier.arrive.shared::cta.b64 _, [%0];\n" ::"r"(addr) : "memory");
