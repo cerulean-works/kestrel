@@ -74,6 +74,9 @@ __device__ __forceinline__ float quad_sum(float v) {
 }
 // Named barrier over `n` threads (ids 1.. ; 0 is __syncthreads).
 __device__ __forceinline__ void bar_sync(int id, int n) { asm volatile("bar.sync %0, %1;\n" ::"r"(id), "r"(n) : "memory"); }
+__device__ __forceinline__ void bar_arrive(int id, int n) {
+    asm volatile("bar.arrive %0, %1;\n" ::"r"(id), "r"(n) : "memory");
+}
 
 __device__ __forceinline__ void wg_fence() { asm volatile("wgmma.fence.sync.aligned;\n" ::: "memory"); }
 __device__ __forceinline__ void wg_commit() { asm volatile("wgmma.commit_group.sync.aligned;\n" ::: "memory"); }
@@ -952,6 +955,224 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
         const int c = 8 * j + 2 * tig;
         if (key0 < S) store2<TG>(r0 + c, __fmul_rn(acc[4 * j], mul), __fmul_rn(acc[4 * j + 1], mul), accumulate);
         if (key1 < S) store2<TG>(r1 + c, __fmul_rn(acc[4 * j + 2], mul), __fmul_rn(acc[4 * j + 3], mul), accumulate);
+    }
+    if constexpr (CL > 1) cluster_sync();
+}
+
+// ----- backward: dK, dV, warp-specialized -----------------------------------------------------
+// 384 threads: warpgroup 0 loads (K, V once; Q, dO, LSE, Di, doc_start per row tile into a
+// 2-slot ring with mbarriers), warpgroup 1 = dkv_impl's wg 0 (S^T, P^T, dV), warpgroup 2 =
+// dkv_impl's wg 1 (dP^T, dS^T, dK, dS stores). The consumers meet only through named barriers
+// for the P^T hand-off. Same arithmetic and order as dkv_impl (results are bitwise equal).
+constexpr int DKV_PRODUCER_REGS = 24, DKV_CONSUMER_REGS = 240;
+template <int CL, typename TG, int dbg>
+__device__ __forceinline__ void dkv_ws_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
+                                            const bf16_t* __restrict__ V, const bf16_t* __restrict__ dO,
+                                            const float* __restrict__ LSE, const float* __restrict__ Di,
+                                            const int* __restrict__ doc_start, TG* __restrict__ dK,
+                                            TG* __restrict__ dV, bf16_t* __restrict__ dS, int* __restrict__ kqend, int S,
+                                            int window, float scale, int flags, int nw, i64 per_batch) {
+    constexpr int D = DH * CL;
+    constexpr unsigned TB = 64 * 256 * 2;
+    extern __shared__ __align__(1024) unsigned char smem_raw[];
+    const unsigned sraw = smem_addr(smem_raw);
+    const unsigned sbase = (sraw + 1023) & ~1023u;
+    const unsigned sK = sbase, sV = sK + TB, sQ = sV + TB, sdO = sQ + 2 * TB;
+    const unsigned sX = sdO + 2 * TB;
+    const unsigned sLD = sX + (CL > 1 ? 2 : 1) * 16384;  // [2][64] lse, [2][64] Di, [2][8] doc_start
+    const unsigned sBar = sLD + 2 * 64 * 4 * 2 + 2 * 8 * 4;
+    // Barriers: [0] K/V full, [1..2] slot full, [3..4] slot empty, CL = 2: exchange [5..8].
+    const unsigned bKV = sBar, bF = bKV + 8, bE = bF + 16, bX = bE + 16;
+    auto ptr = [&](unsigned a) { return smem_raw + (a - sraw); };
+    float* sL = (float*)ptr(sLD);
+    float* sDi = sL + 2 * 64;
+    int* sLo = (int*)(sDi + 2 * 64);
+    const unsigned char* x0 = ptr(sX);
+
+    const int tid = threadIdx.x, wg = tid >> 7, t = tid & 127;
+    const unsigned rank = CL > 1 ? cluster_rank() : 0;
+    const int kt = blockIdx.x / CL;
+    const int b = blockIdx.y;
+    const int n0 = kt * BN;
+    const int* ds = doc_start + (i64)b * S;
+    const int klast = min(n0 + BN - 1, S - 1);
+    const int qend = last_query(ds, klast, S, window);
+    const int rt0 = n0 / 8, nrt = qend / 8 - rt0 + 1;
+    const int col0 = rank * DH;
+
+    if (tid == 0) {
+        mbar_init(bKV, 128);
+        mbar_init(bF, 128);
+        mbar_init(bF + 8, 128);
+        mbar_init(bE, 8);
+        mbar_init(bE + 8, 8);
+        if constexpr (CL > 1) {
+            mbar_init(bX + 0, 128);
+            mbar_init(bX + 8, 128);
+            mbar_init(bX + 16, 128);
+            mbar_init(bX + 24, 128);
+        }
+        asm volatile("fence.mbarrier_init.release.cluster;\n" ::: "memory");
+    }
+    if constexpr (CL > 1) {
+        cluster_sync();
+    } else {
+        __syncthreads();
+    }
+
+    if (wg == 0) {
+        // ---- producer ----
+        reg_dealloc<DKV_PRODUCER_REGS>();
+        if (t == 0 && rank == 0) kqend[(i64)b * gridDim.x / CL + kt] = qend;  // visit rule for dQ
+        load_tile<64, 128>(sK, t, K, [&](int r) { return n0 + r < S ? K + ((i64)b * S + n0 + r) * D + col0 : nullptr; });
+        load_tile<64, 128>(sV, t, V, [&](int r) { return n0 + r < S ? V + ((i64)b * S + n0 + r) * D + col0 : nullptr; });
+        cp_async_arrive(bKV);
+        const int nload = (dbg & 2) ? min(nrt, 2) : nrt;
+        for (int it = 0; it < nrt; ++it) {
+            const int st = it & 1, n = it >> 1, p0 = (rt0 + it) * 8;
+            mbar_wait(bE + 8 * st, (n & 1) ^ 1);
+            if (it < nload) {
+                load_tile<64, 128>(sQ + st * TB, t, Q, [&](int r) {
+                    const int pos = p0 + (r & 7), h = r >> 3;
+                    return pos < S ? Q + (((i64)b * HQ + h) * S + pos) * D + col0 : nullptr;
+                });
+                load_tile<64, 128>(sdO + st * TB, t, dO, [&](int r) {
+                    const int pos = p0 + (r & 7), h = r >> 3;
+                    return pos < S ? dO + (((i64)b * S + pos) * HQ + h) * D + col0 : nullptr;
+                });
+                if (t < 64) {
+                    const int pos = p0 + (t & 7), h = t >> 3;
+                    const bool ok = pos < S;
+                    const i64 o = ((i64)b * HQ + h) * S + (ok ? pos : 0);
+                    cp_async4(smem_addr(sL + st * 64 + t), LSE + o, ok);
+                    cp_async4(smem_addr(sDi + st * 64 + t), Di + o, ok);
+                    if (t < 8) cp_async4(smem_addr(sLo + st * 8 + t), ds + (ok ? pos : 0), ok);
+                }
+                cp_async_arrive(bF + 8 * st);
+            } else {
+                mbar_arrive(bF + 8 * st);
+            }
+        }
+        cp_wait<0>();
+    } else {
+        // ---- consumers: c = 0 (S^T, P^T, dV), c = 1 (dP^T, dS^T, dK) ----
+        reg_alloc<DKV_CONSUMER_REGS>();
+        const int c = wg - 1, warp = t >> 5, lane = tid & 31;
+        const int g = lane >> 2, tig = lane & 3;
+        const float sl2 = scale * LOG2E;
+        const int kr0 = 16 * warp + g;
+        const int key0 = n0 + kr0, key1 = key0 + 8;
+        float acc[128];
+        zero(acc);
+        float s[32];
+
+        mbar_wait(bKV, 0);
+        for (int it = 0; it < nrt; ++it) {
+            const int st = it & 1, n = it >> 1, rt = rt0 + it, p0 = rt * 8;
+            mbar_wait(bF + 8 * st, n & 1);
+            fence_async();
+            fence_regs(s);
+            if constexpr ((dbg & 1) != 0) {
+                zero(s);
+            } else {
+                if (c == 0) {
+                    gemm_qk<64, 64>(s, sK, sQ + st * TB);  // S^T [keys x rows]
+                } else {
+                    gemm_qk<64, 64>(s, sV, sdO + st * TB);  // dP^T
+                }
+                wg_wait<0>();
+            }
+            fence_regs(s);
+            // X0 is free once consumer 1 has read the previous P^T (named barrier 2).
+            if (c == 0 && it > 0) bar_sync(2, 256);
+            if constexpr (CL > 1 && !(dbg & 8)) {
+                const unsigned region = sX + c * 16384;
+                const unsigned full = bX + c * 8, empty = bX + 16 + c * 8;
+                if (c == 0 && it > 0) mbar_arrive_cluster(peer_addr(empty, rank ^ 1));
+                mbar_wait_cluster(empty, (it & 1) ^ 1);
+                send_partial(s, region, full, rank ^ 1, t);
+                mbar_wait_cluster(full, it & 1);
+                add_partial(s, ptr(region), t);
+                if (c == 1) mbar_arrive_cluster(peer_addr(empty, rank ^ 1));
+                if (c == 0) bar_sync(3, 128);  // all of consumer 0 has read X0 before P^T overwrites it
+            }
+            const float* cL = sL + st * 64;
+            const float* cD = sDi + st * 64;
+            const int* cLo = sLo + st * 8;
+            if (c == 0) {
+                int lo2[2];
+#pragma unroll
+                for (int e = 0; e < 2; ++e) {
+                    const int pl = 2 * tig + e, q = p0 + pl;
+                    lo2[e] = q < S ? (window > 0 ? max(cLo[pl], q - window + 1) : cLo[pl]) : BIG;
+                }
+#pragma unroll
+                for (int j = 0; j < 8; ++j) {
+#pragma unroll
+                    for (int e = 0; e < 4; ++e) {
+                        const int pl = 2 * tig + (e & 1), nn = 8 * j + pl, q = p0 + pl;
+                        const int key = e < 2 ? key0 : key1;
+                        if constexpr (!(dbg & 4)) {
+                            const float v = exp2f(s[4 * j + e] * sl2 - cL[nn] * LOG2E);
+                            s[4 * j + e] = (key <= q && key >= lo2[e & 1]) ? v : 0.0f;
+                        }
+                    }
+                }
+#pragma unroll
+                for (int j = 0; j < 8; ++j)
+                    *(float4*)(ptr(sX) + xoff(j, t)) = make_float4(s[4 * j], s[4 * j + 1], s[4 * j + 2], s[4 * j + 3]);
+                bar_arrive(1, 256);  // P^T ready
+            } else {
+                bar_sync(1, 256);
+#pragma unroll
+                for (int j = 0; j < 8; ++j) {
+                    const float4 p4 = *(const float4*)(x0 + xoff(j, t));
+                    if constexpr (!(dbg & 4)) {
+                        const float d0 = cD[8 * j + 2 * tig], d1 = cD[8 * j + 2 * tig + 1];
+                        s[4 * j] = p4.x * (s[4 * j] - d0);
+                        s[4 * j + 1] = p4.y * (s[4 * j + 1] - d1);
+                        s[4 * j + 2] = p4.z * (s[4 * j + 2] - d0);
+                        s[4 * j + 3] = p4.w * (s[4 * j + 3] - d1);
+                    } else {
+                        s[4 * j] += p4.x;
+                        s[4 * j + 1] += p4.y;
+                        s[4 * j + 2] += p4.z;
+                        s[4 * j + 3] += p4.w;
+                    }
+                }
+                if (it + 1 < nrt) bar_arrive(2, 256);  // X0 read
+            }
+            unsigned a[4][4];
+            to_afrag(s, a);
+            if (c == 1 && rank == 0 && !(dbg & 16)) {
+                const int j0 = rt / 8 - kt;
+                if (j0 < nw) {
+                    unsigned char* blk = (unsigned char*)(dS + ((i64)b * per_batch + band_offset(rt, nw) + j0) * 4096);
+#pragma unroll
+                    for (int j = 0; j < 8; ++j) {
+                        *(unsigned*)(blk + kr0 * 128 + ((j ^ (kr0 & 7)) << 4) + tig * 4) = a[j >> 1][(j & 1) * 2];
+                        *(unsigned*)(blk + (kr0 + 8) * 128 + ((j ^ (kr0 & 7)) << 4) + tig * 4) = a[j >> 1][(j & 1) * 2 + 1];
+                    }
+                }
+            }
+            fence_regs(acc);
+            if constexpr (!(dbg & 1)) gemm_pv(acc, a, (c == 0 ? sdO : sQ) + st * TB);
+            wg_wait<0>();
+            fence_regs(acc);
+            __syncwarp();
+            if (lane == 0) mbar_arrive(bE + 8 * st);  // this warp is done with the slot
+        }
+        const bool accumulate = flags & 1;
+        TG* out = c == 0 ? dV : dK;
+        const float mul = c == 0 ? 1.0f : scale;
+        TG* r0 = out + ((i64)b * S + key0) * D + col0;
+        TG* r1 = r0 + 8 * D;
+#pragma unroll
+        for (int j = 0; j < 32; ++j) {
+            const int cc = 8 * j + 2 * tig;
+            if (key0 < S) store2<TG>(r0 + cc, __fmul_rn(acc[4 * j], mul), __fmul_rn(acc[4 * j + 1], mul), accumulate);
+            if (key1 < S) store2<TG>(r1 + cc, __fmul_rn(acc[4 * j + 2], mul), __fmul_rn(acc[4 * j + 3], mul), accumulate);
+        }
     }
     if constexpr (CL > 1) cluster_sync();
 }
