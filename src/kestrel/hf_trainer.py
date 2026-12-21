@@ -53,6 +53,7 @@ def run_hf(
     eos: int | None = None,
     doc_masking: bool = False,
     label_boundary: str = "row",
+    device: str = "cuda",
 ) -> dict:
     import numpy as np
     import torch
@@ -77,7 +78,8 @@ def run_hf(
         missing = [k for k in missing if k not in tied]
     if missing or unexpected:
         raise RuntimeError(f"weight names differ: missing={missing} unexpected={unexpected}")
-    model = model.to("cuda", dtype=torch.float32)
+    model = model.to(device, dtype=torch.float32)
+    cuda = device.startswith("cuda")
 
     toks, _meta = tensors.load_tokens(data_dir)
     b, s = int(train["batch_size"]), int(train["seq_len"])
@@ -150,11 +152,13 @@ def run_hf(
         t0 = 0.0
 
         def on_step_begin(self, args, state, control, **kw):
-            torch.cuda.synchronize()
+            if cuda:
+                torch.cuda.synchronize()
             Timer.t0 = time.perf_counter()
 
         def on_step_end(self, args, state, control, **kw):
-            torch.cuda.synchronize()
+            if cuda:
+                torch.cuda.synchronize()
             rec["step_ms"].append((time.perf_counter() - Timer.t0) * 1e3)
             rec["lr"].append(opt.param_groups[0]["lr"])
             if state.global_step >= steps:
@@ -179,6 +183,7 @@ def run_hf(
         remove_unused_columns=False,
         seed=seed,
         disable_tqdm=True,
+        use_cpu=not cuda,
     )
     trainer = Rec(
         model=model, args=args, train_dataset=Rows(), optimizers=(opt, sched), callbacks=[Timer()]
@@ -211,9 +216,9 @@ def run_hf(
         "lr": used_lr,
         "step_ms": rec["step_ms"],
         "wall_s": wall,
-        "peak_allocated_gib": torch.cuda.max_memory_allocated() / 2**30,
+        "peak_allocated_gib": (torch.cuda.max_memory_allocated() / 2**30 if cuda else 0.0),
         "torch": torch.__version__,
-        "device": torch.cuda.get_device_name(0),
+        "device": (torch.cuda.get_device_name(0) if cuda else device),
     }
     (out / "hf.json").write_text(json.dumps(result) + "\n")
     return result
