@@ -481,32 +481,33 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
 }
 
 // ----- forward, warp-specialized ------------------------------------------------------------
-// 384 threads: warpgroup 0 is the producer (cp.async into a K ring and a V ring of NSTG slots,
+// 384 threads: warpgroup 0 is the producer (cp.async into a K ring of NK and a V ring of NV slots,
 // completion signalled through mbarriers), warpgroups 1 and 2 consume 64 rows each with the
 // same software pipeline as fwd_impl (S = Q K_it overlaps P_{it-1} V_{it-1}) but without any
 // CTA-wide barrier, so the two consumers drift apart and the producer runs ahead by up to
-// NSTG tiles. Same grid, tiles, masks and arithmetic as fwd_impl (results are bitwise equal).
+// a few tiles (order K0, then K_{i+1}, V_i). Same grid, tiles, masks and arithmetic as fwd_impl (results are bitwise equal).
 constexpr int WS_THREADS = 384, WS_PRODUCER_REGS = 40, WS_CONSUMER_REGS = 232;
-// K / V ring slots (shared memory: 1024 + 64K Q + 2 NSTG x 32K + CL 2: 32K exchange + 256).
+// K / V ring slots (shared memory: 1024 + 64K Q + (NK + NV) x 32K + CL 2: 32K exchange + 256
+// <= 227 KiB): D = 256: 3 K + 2 V slots; D = 512: 2 + 2.
 template <int CL>
-__device__ constexpr int ws_stages() { return CL > 1 ? 2 : 3; }
+__device__ constexpr int ws_kslots() { return CL > 1 ? 2 : 3; }
 
 template <int CL, int dbg>
 __device__ __forceinline__ void fwd_ws_impl(const bf16_t* __restrict__ Q, const bf16_t* __restrict__ K,
                                             const bf16_t* __restrict__ V, bf16_t* __restrict__ O,
                                             float* __restrict__ LSE, const int* __restrict__ doc_start, int S,
                                             int window, float scale) {
-    constexpr int D = DH * CL, NSTG = ws_stages<CL>();
+    constexpr int D = DH * CL, NK = ws_kslots<CL>(), NV = 2;
     constexpr unsigned QB = 128 * 256 * 2, KB = BN * 256 * 2;
     extern __shared__ __align__(1024) unsigned char smem_raw[];
     const unsigned sbase = (smem_addr(smem_raw) + 1023) & ~1023u;
-    const unsigned sQ = sbase, sK = sQ + QB, sV = sK + NSTG * KB;
-    const unsigned sX = sV + NSTG * KB;
-    // Barriers: [0] Q full, [1..NSTG] K full, then K empty, V full, V empty; CL = 2: exchange
+    const unsigned sQ = sbase, sK = sQ + QB, sV = sK + NK * KB;
+    const unsigned sX = sV + NV * KB;
+    // Barriers: Q full, K full[NK], K empty[NK], V full[NV], V empty[NV]; CL = 2: exchange
     // full[2] and empty[2] (per consumer warpgroup).
     const unsigned sBar = sX + (CL > 1 ? 2 * 64 * 64 * 4 : 0);
-    const unsigned bQ = sBar, bKF = bQ + 8, bKE = bKF + 8 * NSTG, bVF = bKE + 8 * NSTG, bVE = bVF + 8 * NSTG;
-    const unsigned bX = bVE + 8 * NSTG;
+    const unsigned bQ = sBar, bKF = bQ + 8, bKE = bKF + 8 * NK, bVF = bKE + 8 * NK, bVE = bVF + 8 * NV;
+    const unsigned bX = bVE + 8 * NV;
 
     const int tid = threadIdx.x, wg = tid >> 7, t = tid & 127;
     const unsigned rank = CL > 1 ? cluster_rank() : 0;
@@ -522,9 +523,11 @@ __device__ __forceinline__ void fwd_ws_impl(const bf16_t* __restrict__ Q, const 
 
     if (tid == 0) {
         mbar_init(bQ, 128);
-        for (int i = 0; i < NSTG; ++i) {
+        for (int i = 0; i < NK; ++i) {
             mbar_init(bKF + 8 * i, 128);  // producer threads (cp.async arrivals)
             mbar_init(bKE + 8 * i, 8);    // consumer warps
+        }
+        for (int i = 0; i < NV; ++i) {
             mbar_init(bVF + 8 * i, 128);
             mbar_init(bVE + 8 * i, 8);
         }
@@ -552,28 +555,34 @@ __device__ __forceinline__ void fwd_ws_impl(const bf16_t* __restrict__ Q, const 
             return pos < S ? Q + (((i64)b * HQ + h) * S + pos) * D + col0 : nullptr;
         });
         cp_async_arrive(bQ);
-        const int nload = (dbg & 2) ? min(ntile, NSTG) : ntile;
-        for (int it = 0; it < nload; ++it) {
-            const int slot = it % NSTG, n = it / NSTG, n0 = kstart + it * BN;
-            auto row = [&](const bf16_t* g) {
-                return [=](int r) { return n0 + r < S ? g + (i64)(n0 + r) * D : nullptr; };
-            };
+        // dbg & 2: only the first tiles are loaded; later ones just turn the barriers over.
+        const int nload = (dbg & 2) ? min(ntile, 2) : ntile;
+        auto put_k = [&](int it) {
+            const int slot = it % NK, n = it / NK, n0 = kstart + it * BN;
             mbar_wait(bKE + 8 * slot, (n & 1) ^ 1);
-            load_tile<BN, 128>(sK + slot * KB, t, gK, row(gK));
-            cp_async_arrive(bKF + 8 * slot);
-            mbar_wait(bVE + 8 * slot, (n & 1) ^ 1);
-            load_tile<BN, 128>(sV + slot * KB, t, gV, row(gV));
-            cp_async_arrive(bVF + 8 * slot);
-        }
-        if constexpr ((dbg & 2) != 0) {
-            // Variant without loads: keep the barriers turning over (data is stale).
-            for (int it = nload; it < ntile; ++it) {
-                const int slot = it % NSTG, n = it / NSTG;
-                mbar_wait(bKE + 8 * slot, (n & 1) ^ 1);
+            if (it < nload) {
+                load_tile<BN, 128>(sK + slot * KB, t, gK,
+                                   [&](int r) { return n0 + r < S ? gK + (i64)(n0 + r) * D : nullptr; });
+                cp_async_arrive(bKF + 8 * slot);
+            } else {
                 mbar_arrive(bKF + 8 * slot);
-                mbar_wait(bVE + 8 * slot, (n & 1) ^ 1);
+            }
+        };
+        auto put_v = [&](int it) {
+            const int slot = it % NV, n = it / NV, n0 = kstart + it * BN;
+            mbar_wait(bVE + 8 * slot, (n & 1) ^ 1);
+            if (it < nload) {
+                load_tile<BN, 128>(sV + slot * KB, t, gV,
+                                   [&](int r) { return n0 + r < S ? gV + (i64)(n0 + r) * D : nullptr; });
+                cp_async_arrive(bVF + 8 * slot);
+            } else {
                 mbar_arrive(bVF + 8 * slot);
             }
+        };
+        put_k(0);
+        for (int it = 0; it < ntile; ++it) {
+            if (it + 1 < ntile) put_k(it + 1);
+            put_v(it);
         }
         cp_wait<0>();
     } else {
@@ -592,8 +601,8 @@ __device__ __forceinline__ void fwd_ws_impl(const bf16_t* __restrict__ Q, const 
 
         mbar_wait(bQ, 0);
         for (int it = 0; it < ntile; ++it) {
-            const int slot = it % NSTG, n = it / NSTG, n0 = kstart + it * BN;
-            const int pslot = (it + NSTG - 1) % NSTG, pn = (it - 1) / NSTG;
+            const int slot = it % NK, n = it / NK, n0 = kstart + it * BN;
+            const int pslot = (it + NV - 1) % NV, pn = (it - 1) / NV;
             mbar_wait(bKF + 8 * slot, n & 1);
             if (it > 0) mbar_wait(bVF + 8 * pslot, pn & 1);
             fence_async();
@@ -678,7 +687,7 @@ __device__ __forceinline__ void fwd_ws_impl(const bf16_t* __restrict__ Q, const 
         }
         // Epilogue: the last tile's P V.
         {
-            const int pslot = (ntile - 1) % NSTG, pn = (ntile - 1) / NSTG;
+            const int pslot = (ntile - 1) % NV, pn = (ntile - 1) / NV;
             mbar_wait(bVF + 8 * pslot, pn & 1);
             fence_async();
             fence_regs(o);

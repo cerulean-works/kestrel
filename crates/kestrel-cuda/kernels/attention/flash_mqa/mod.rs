@@ -103,10 +103,11 @@ fn cluster(dh: usize) -> usize {
 fn fwd_smem(cl: usize) -> u32 {
     (1024 + 65536 + 4 * 32768 + if cl > 1 { 32768 + 32 } else { 0 }) as u32
 }
-/// Warp-specialized forward: Q, K/V rings of 3 (D=256) or 2 (D=512) slots, exchange, barriers.
+/// Warp-specialized forward: Q, K ring of 3 (D=256) or 2 (D=512) slots, V ring of 2, exchange,
+/// barriers.
 fn fwd_ws_smem(cl: usize) -> u32 {
-    let stages = if cl > 1 { 2 } else { 3 };
-    (1024 + 65536 + 2 * stages * 32768 + if cl > 1 { 32768 } else { 0 } + 256) as u32
+    let kslots = if cl > 1 { 2 } else { 3 };
+    (1024 + 65536 + (kslots + 2) * 32768 + if cl > 1 { 32768 } else { 0 } + 256) as u32
 }
 fn dkv_smem(cl: usize) -> u32 {
     (1024 + 6 * 32768 + if cl > 1 { 32768 + 32 } else { 16384 } + 1088) as u32
@@ -114,6 +115,16 @@ fn dkv_smem(cl: usize) -> u32 {
 fn dq_smem() -> u32 {
     (1024 + 3 * (32768 + 16384) + 24) as u32
 }
+/// Warp-specialized dK/dV: as `dkv_smem` plus the ring barriers.
+fn dkv_ws_smem(cl: usize) -> u32 {
+    dkv_smem(cl) + 128
+}
+/// Warp-specialized dQ: 4-slot ring of K tile + two dS blocks, visit bounds, barriers.
+fn dq_ws_smem() -> u32 {
+    (1024 + 4 * (32768 + 16384) + 128) as u32
+}
+/// Hopper: at most 227 KiB of dynamic shared memory per block.
+pub const MAX_SMEM: u32 = 227 * 1024;
 
 thread_local! {
     static SMEM_SET: std::cell::RefCell<Vec<(usize, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -421,7 +432,7 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
         (true, true, false) => "mqa_dkvws_d512_bf16",
         (true, true, true) => variant("mqa_dkvws_d512_f32"),
     };
-    let smem = dkv_smem(cl) + if ws { 128 } else { 0 };
+    let smem = if ws { dkv_ws_smem(cl) } else { dkv_smem(cl) };
     let f = func(gpu, &BWD, name, smem)?;
     gpu.launch(
         &f,
@@ -448,8 +459,7 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
             .i64(per_batch as i64),
     )?;
 
-    // Warp-specialized dQ: 4-slot ring of K tile + two dS blocks, visit bounds, barriers.
-    let smem = if ws { (1024 + 4 * (32768 + 16384) + 128) as u32 } else { dq_smem() };
+    let smem = if ws { dq_ws_smem() } else { dq_smem() };
     let name = match (ws, d512) {
         (true, true) => variant("mqa_dqws_d512"),
         (true, false) => variant("mqa_dqws_d256"),
@@ -1141,6 +1151,17 @@ mod tests {
 
     /// The host band layout covers every (row tile, key tile) pair the kernels visit: for each
     /// row tile, every key tile from its first visible key to its last query is inside the band.
+    /// Every kernel's dynamic shared memory fits the Hopper per-block limit.
+    #[test]
+    fn shared_memory_fits() {
+        for cl in [1, 2] {
+            for (what, b) in [("fwd", fwd_smem(cl)), ("fwd ws", fwd_ws_smem(cl)), ("dkv", dkv_smem(cl)), ("dkv ws", dkv_ws_smem(cl))] {
+                assert!(b <= MAX_SMEM, "{what} cl={cl}: {b} bytes");
+            }
+        }
+        assert!(dq_smem() <= MAX_SMEM && dq_ws_smem() <= MAX_SMEM);
+    }
+
     #[test]
     fn scratch_band_covers_visited_tiles() {
         for &(s, w) in &[(2048usize, 512usize), (2048, 0), (513, 512), (511, 512), (150, 1), (200, 17), (8192, 512), (700, 0)] {
