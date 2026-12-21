@@ -71,7 +71,9 @@ impl ParamSet {
             let n = prm.p.numel();
             table.extend_from_slice(&(n as i64).to_le_bytes());
             table.extend_from_slice(&(prm.decay as i32).to_le_bytes());
-            table.extend_from_slice(&0i32.to_le_bytes());
+            // 16-byte F32 arrays (and an 8-byte BF16 copy) take the float4 path.
+            let vec = [prm.p, prm.g, prm.m, prm.v].iter().all(|t| t.ptr() % 16 == 0) && prm.low_precision.is_none_or(|l| l.ptr() % 8 == 0);
+            table.extend_from_slice(&(vec as i32).to_le_bytes());
             let mut start = 0;
             while start < n {
                 let len = CHUNK.min(n - start);
@@ -148,18 +150,27 @@ pub fn step(gpu: &Gpu, set: &ParamSet, h: &Hyper) -> Result<()> {
 }
 
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
-    let sizes = [1000usize, 70_000, 3];
+    // The last tensor's arrays start one element into their buffers: not 16-byte
+    // aligned, so it takes the scalar path; the others the float4 path (with tails).
+    let sizes = [1000usize, 70_000, 3, 70_001];
     let mut host: Vec<(Vec<f32>, Vec<f32>)> = Vec::new();
     let mut dev = Vec::new();
     for (i, &n) in sizes.iter().enumerate() {
         let p = rand_vec(n, 10 + i as u64, 1.0);
         let g = rand_vec(n, 20 + i as u64, 3.0);
+        let o = usize::from(i == 3);
+        let up = |x: &[f32]| -> Result<Tensor> {
+            let mut b = vec![0.0f32; o];
+            b.extend_from_slice(x);
+            Ok(gpu.upload_f32(&b, &[n + o])?.narrow0(o, n))
+        };
+        let zf = gpu.zeros(&[n + o], DType::F32)?;
         dev.push((
-            gpu.upload_f32(&p, &[n])?,
-            gpu.upload_f32(&g, &[n])?,
-            gpu.zeros(&[n], DType::F32)?,
-            gpu.zeros(&[n], DType::F32)?,
-            gpu.zeros(&[n], DType::BF16)?,
+            up(&p)?,
+            up(&g)?,
+            zf.narrow0(o, n),
+            gpu.zeros(&[n + o], DType::F32)?.narrow0(o, n),
+            gpu.zeros(&[n + o], DType::BF16)?.narrow0(o, n),
         ));
         host.push((p, g));
     }
@@ -197,7 +208,7 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
             }
         }
     }
-    let mut r = CheckReport::new("3 tensors (1000, 70000, 3; last without decay), 2 steps, clip 1.0");
+    let mut r = CheckReport::new("4 tensors (1000, 70000, 3 without decay, 70001 unaligned), 2 steps, clip 1.0");
     r.compare("norm", &gpu.to_vec_f32(&set.norm)?[..1], &[norm as f32], 0.0, 1e-5);
     for (i, ((p, _g, m, v, lp), (rp, rm, rv))) in dev.iter().zip(&ref_state).enumerate() {
         let f = |x: &[f64]| x.iter().map(|&v| v as f32).collect::<Vec<f32>>();
