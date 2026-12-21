@@ -287,16 +287,21 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
 
     const bf16_t* gK = K + (i64)b * S * D + col0;
     const bf16_t* gV = V + (i64)b * S * D + col0;
-    auto load_kv = [&](int it, int st) {
+    auto load_k = [&](int it) {
         const int n0 = kstart + it * BN;
-        load_tile<BN, NT>(sK + st * KB, tid, gK, [&](int r) { return n0 + r < S ? gK + (i64)(n0 + r) * D : nullptr; });
-        load_tile<BN, NT>(sV + st * KB, tid, gV, [&](int r) { return n0 + r < S ? gV + (i64)(n0 + r) * D : nullptr; });
+        load_tile<BN, NT>(sK + (it & 1) * KB, tid, gK,
+                          [&](int r) { return n0 + r < S ? gK + (i64)(n0 + r) * D : nullptr; });
+    };
+    auto load_v = [&](int it) {
+        const int n0 = kstart + it * BN;
+        load_tile<BN, NT>(sV + (it & 1) * KB, tid, gV,
+                          [&](int r) { return n0 + r < S ? gV + (i64)(n0 + r) * D : nullptr; });
     };
     load_tile<128, NT>(sQ, tid, Q, [&](int r) {
         const int pos = q0 + 8 * (r >> 6) + (r & 7), h = (r >> 3) & 7;
         return pos < S ? Q + (((i64)b * HQ + h) * S + pos) * D + col0 : nullptr;
     });
-    load_kv(0, 0);
+    load_k(0);
     cp_commit();
 
     if constexpr (CL > 1) {
@@ -317,19 +322,34 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
     float o[128];
     zero(o);
     float s[32];
+    unsigned a[4][4];  // P of the previous tile (A fragments), consumed by the in-flight P V
 
+    // Software pipeline: iteration it computes S = Q K_it while P_{it-1} V_{it-1} runs, then the
+    // softmax of S overlaps the tail of that GEMM. Stage it & 1 of K holds K_it; V_it lands in
+    // stage it & 1 of V during iteration it (its previous tenant V_{it-2} finished in it - 1).
     for (int it = 0; it < ntile; ++it) {
-        const int st = it & 1, n0 = kstart + it * BN;
-        cp_wait<0>();
+        const int n0 = kstart + it * BN;
+        cp_wait<0>();  // K_it and V_{it-1}
         fence_async();
         __syncthreads();
-        if (it + 1 < ntile && !(dbg & 2)) load_kv(it + 1, st ^ 1);
+        if constexpr (!(dbg & 2)) {
+            if (it + 1 < ntile) load_k(it + 1);
+            load_v(it);
+        } else {
+            if (it == 0) load_v(0);
+        }
         cp_commit();
 
         fence_regs(s);
+        fence_regs(o);
         if constexpr (!(dbg & 1)) {
-            gemm_qk<128, BN>(s, sQ + wgi * 64 * 128, sK + st * KB);
-            wg_wait<0>();
+            gemm_qk<128, BN>(s, sQ + wgi * 64 * 128, sK + (it & 1) * KB);
+            if (it > 0) {
+                gemm_pv(o, a, sV + ((it - 1) & 1) * KB);
+                wg_wait<1>();
+            } else {
+                wg_wait<0>();
+            }
         } else {
             zero(s);
         }
@@ -379,23 +399,31 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
         l1 = l1 * al1 + ps1;
         m0 = mn0;
         m1 = mn1;
-#pragma unroll
-        for (int j = 0; j < 32; ++j) {
-            o[4 * j] *= al0;
-            o[4 * j + 1] *= al0;
-            o[4 * j + 2] *= al1;
-            o[4 * j + 3] *= al1;
-        }
-        unsigned a[4][4];
+        if constexpr (!(dbg & 1)) wg_wait<0>();  // P_{it-1} V_{it-1} done: O and a are free
+        fence_regs(o);
         to_afrag(s, a);
-        fence_regs(o);
-        if constexpr (!(dbg & 1)) {
-            gemm_pv(o, a, sV + st * KB);
-            wg_wait<0>();
+        // O is rescaled only when some row's running max moved (warp-uniform branch).
+        if (__any_sync(0xffffffffu, al0 != 1.0f || al1 != 1.0f)) {
+#pragma unroll
+            for (int j = 0; j < 32; ++j) {
+                o[4 * j] *= al0;
+                o[4 * j + 1] *= al0;
+                o[4 * j + 2] *= al1;
+                o[4 * j + 3] *= al1;
+            }
         }
-        fence_regs(o);
     }
+    // Epilogue: the last tile's P V.
     cp_wait<0>();
+    fence_async();
+    __syncthreads();
+    fence_regs(o);
+    if constexpr (!(dbg & 1)) {
+        wg_fence();
+        gemm_pv(o, a, sV + ((ntile - 1) & 1) * KB);
+        wg_wait<0>();
+    }
+    fence_regs(o);
     l0 = quad_sum(l0);
     l1 = quad_sum(l1);
     const float inv0 = l0 > 0.0f ? 1.0f / l0 : 0.0f, inv1 = l1 > 0.0f ? 1.0f / l1 : 0.0f;
