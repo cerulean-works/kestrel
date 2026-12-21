@@ -1,0 +1,9 @@
+# Gemma 4 E2B text model, all 35 layers (google/gemma-4-E2B text_config): the formal MFU
+# configuration. Layer types: every 5th layer full (4, 9, ..., 34); layers 15-34 reuse
+# the K/V of layer 13 (sliding) / 14 (full) and have the 12288-wide MLP. 5.1 B parameters
+# (2.35 B of them the PLE table).
+extends: slice.yaml
+model_config:
+  layers: 35
+  layer_types: null
+  num_kv_shared_layers: 20

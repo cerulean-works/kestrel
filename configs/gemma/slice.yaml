@@ -1,0 +1,55 @@
+# Gemma 4 E2B representative slice: the 50-update HF parity config (docs/03-plan.md §2).
+# 7 layers with the types of original layers 13-19 [S, F, S, S, S, S, F]; the last 5 reuse
+# the K/V of layer 0 (sliding, = original 13) and layer 1 (full, = original 14) and have
+# the double-wide (12288) MLP. Vocabulary, widths, heads, head dims, window, RoPE,
+# softcap and PLE rows are native; the PLE width is layers x 256 (HF packs one table).
+model: gemma
+experiment: 03-gemma
+
+model_config:
+  vocab: 262144
+  hidden: 1536
+  layers: 7
+  layer_types: SFSSSSF
+  num_kv_shared_layers: 5
+  heads: 8
+  kv_heads: 1
+  head_dim: 256
+  global_head_dim: 512
+  sliding_window: 512
+  rope_local_theta: 10000.0
+  rope_global_theta: 1000000.0
+  rope_global_partial: 0.25
+  ffn: 6144
+  double_wide_mlp: true
+  ple_dim: 256
+  final_logit_softcap: 30.0
+  eps: 1.0e-6
+  tie_word_embeddings: true
+  init_std: 0.02
+  attention: flash
+  head_loss: fused
+  fused_add_rmsnorm: true
+  deterministic_embedding: true
+
+train:
+  precision: bf16
+  seed: 0
+  batch_size: 4          # 4 independent documents
+  seq_len: 2048          # x 2048 tokens
+  steps: 50              # updates compared with HF
+  total_steps: 1000      # schedule length (HF max_steps); training stops at `steps`
+  warmup_steps: 10
+  schedule: cosine
+  lr: 1.0e-3
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  log_every: 10
+  timing_warmup: 5
+
+data:
+  kind: synthetic
+  seed: 1234

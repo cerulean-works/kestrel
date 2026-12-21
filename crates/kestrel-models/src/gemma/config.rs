@@ -316,4 +316,24 @@ mod tests {
         let f32ctx = BuildContext { compute: DType::F32, ..ctx() };
         assert!(Config::from_value(&parse_yaml("layers: 2\nlayer_types: SF\n").unwrap(), &f32ctx).is_err());
     }
+
+    #[test]
+    fn repo_configs() {
+        use kestrel_engine::config::RunConfig;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/gemma");
+        let mut seen = 0;
+        for e in std::fs::read_dir(&dir).unwrap() {
+            let path = e.unwrap().path();
+            let rc = RunConfig::load(&path, &[]).unwrap();
+            let c = Config::from_value(&rc.model_config, &ctx()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+            if name == "e2b" {
+                assert_eq!((c.layers(), c.first_shared(), c.kv_source(34)), (35, 15, Some(14)));
+            } else {
+                assert_eq!((c.layers(), c.first_shared(), c.kv_source(6)), (7, 2, Some(1)), "{name}");
+            }
+            seen += 1;
+        }
+        assert!(seen >= 3);
+    }
 }

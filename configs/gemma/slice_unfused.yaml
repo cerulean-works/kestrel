@@ -1,0 +1,5 @@
+# slice.yaml with residual adds and RMSNorms as separate kernels: must match slice.yaml
+# bitwise (parity --candidates compares gradients and final weights).
+extends: slice.yaml
+model_config:
+  fused_add_rmsnorm: false
