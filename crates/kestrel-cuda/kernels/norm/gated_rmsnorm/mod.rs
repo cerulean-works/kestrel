@@ -26,6 +26,10 @@
 //! Layout: `D = 128` fixed; `x`, `y`, `dy`, `dx` dense. The `z`/`dz` views need `ld` and `col`
 //! multiples of 4 elements (8: 16-byte vector path, chosen automatically when every view allows).
 
+#[rustfmt::skip]
+#[allow(clippy::excessive_precision)]
+mod golden;
+
 pub use crate::ops::conv::short_conv::Cols;
 
 use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor, round_bf16};
@@ -428,6 +432,38 @@ fn finite_differences(gpu: &Gpu) -> Result<CheckReport> {
     Ok(r)
 }
 
+/// Against `Qwen3_5RMSNormGated` itself (`hf_values.py` → `golden.rs`, autograd; torch CPU).
+/// BF16 values may differ by one BF16 ulp (CPU vs CUDA libm and reduction order).
+fn hf_golden(gpu: &Gpu) -> Result<Vec<CheckReport>> {
+    use golden as h;
+    let (t, heads) = (h::T, h::H);
+    let wd = heads * D;
+    let mut out = Vec::new();
+    for (dt, x, z, dy, want) in [
+        (DType::BF16, h::BF16_X, h::BF16_Z, h::BF16_DY, [h::BF16_Y, h::BF16_DX, h::BF16_DZ, h::BF16_DW]),
+        (DType::F32, h::F32_X, h::F32_Z, h::F32_DY, [h::F32_Y, h::F32_DX, h::F32_DZ, h::F32_DW]),
+    ] {
+        let (gx, gz, gdy) = (gpu.upload(x, &[t, wd], dt)?, gpu.upload(z, &[t, wd], dt)?, gpu.upload(dy, &[t, wd], dt)?);
+        let gw = gpu.upload_f32(h::W, &[D])?;
+        let (gy, grstd) = (gpu.empty(&[t, wd], dt)?, gpu.empty(&[t * heads], DType::F32)?);
+        forward(gpu, t, heads, &gx, Cols::all(&gz), &gw, 1e-6, &gy, &grstd)?;
+        let (gdx, gdz, gdw) = (gpu.empty(&[t, wd], dt)?, gpu.empty(&[t, wd], dt)?, gpu.zeros(&[D], DType::F32)?);
+        backward(gpu, t, heads, &gdy, &gx, Cols::all(&gz), &gw, &grstd, &gdx, Cols::all(&gdz), &gdw)?;
+        let bf = dt == DType::BF16;
+        let rt = if bf { 8e-3 } else { 1e-5 };
+        let mut r = CheckReport::new(format!("HF golden (Qwen3_5RMSNormGated, autograd) {dt} T={t} H={heads}"));
+        r.compare("y", &gpu.to_vec_f32(&gy)?, want[0], 1e-6, rt);
+        // dx: BF16 cancellation in dn·r − x·c and one-ulp flips of dn; scale-relative atol.
+        let dx_max = want[1].iter().fold(0f64, |m, v| m.max(v.abs() as f64));
+        r.compare("dx", &gpu.to_vec_f32(&gdx)?, want[1], if bf { 2e-3 * dx_max } else { 1e-5 * dx_max }, rt);
+        r.compare("dz", &gpu.to_vec_f32(&gdz)?, want[2], 1e-6, rt);
+        let dw_max = want[3].iter().fold(0f64, |m, v| m.max(v.abs() as f64));
+        r.compare("dw", &gpu.to_vec_f32(&gdw)?, want[3], 1e-5 * dw_max, 1e-4);
+        out.push(r);
+    }
+    Ok(out)
+}
+
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let mut out = Vec::new();
     // qwen35 fused in_proj output [qkv 6144 | z 2048 | b 16 | a 16] (ld 8224): z at 6144.
@@ -441,6 +477,7 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         out.push(run_case(gpu, &c(129, 2, 8224, 8208 - 256 - 8, 8224, 8192 - 256), s + 3)?); // odd T, other 8-aligned offsets
     }
     out.push(finite_differences(gpu)?);
+    out.extend(hf_golden(gpu)?);
     Ok(out)
 }
 
@@ -472,4 +509,36 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         BenchReport { name: "forward".into(), shape: shape.clone(), samples_ms: fwd, flops: 0.0, bytes: 3.0 * es + rs },
         BenchReport { name: "backward (+ dw reduce)".into(), shape, samples_ms: bwd, flops: 0.0, bytes: 5.0 * es + rs },
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The CPU reference (used by the GPU checks) agrees with `Qwen3_5RMSNormGated` + autograd.
+    #[test]
+    fn reference_matches_torch() {
+        use golden as h;
+        for (bf, x, z, dy, want) in [
+            (true, h::BF16_X, h::BF16_Z, h::BF16_DY, [h::BF16_Y, h::BF16_DX, h::BF16_DZ, h::BF16_DW]),
+            (false, h::F32_X, h::F32_Z, h::F32_DY, [h::F32_Y, h::F32_DX, h::F32_DZ, h::F32_DW]),
+        ] {
+            let r = reference(x, z, h::W, dy, 1e-6, bf, None);
+            let rt = if bf { 8e-3 } else { 1e-5 };
+            let dx_max = want[1].iter().fold(0f64, |m, v| m.max(v.abs() as f64));
+            let dw_max = want[3].iter().fold(0f64, |m, v| m.max(v.abs() as f64));
+            let dx_at = if bf { 1e-2 * dx_max } else { 1e-5 * dx_max };
+            for (got, want, at, what) in
+                [(&r.y, want[0], 1e-6, "y"), (&r.dx, want[1], dx_at, "dx"), (&r.dz, want[2], 1e-6, "dz"), (&r.dw, want[3], 1e-5 * dw_max, "dw")]
+            {
+                let mut worst = 0f64;
+                for (i, (g, w)) in got.iter().zip(want).enumerate() {
+                    let e = (g - w).abs() as f64;
+                    worst = worst.max(e / (at + rt * w.abs() as f64));
+                    assert!(e <= at + rt * w.abs() as f64, "{what}[{i}] bf16={bf}: {g} vs torch {w}");
+                }
+                eprintln!("{what} bf16={bf}: worst error / tolerance {worst:.3}");
+            }
+        }
+    }
 }

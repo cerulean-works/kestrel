@@ -19,6 +19,10 @@
 //!
 //! Needs `Dh % 8 == 0` (16-byte vectors). One elementwise kernel each way.
 
+#[rustfmt::skip]
+#[allow(clippy::excessive_precision)]
+mod golden;
+
 use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor, round_bf16};
 use crate::registry::{BenchArgs, BenchReport, CheckReport, OpEntry, rand_vec, time_iters};
 
@@ -236,6 +240,30 @@ fn finite_differences(gpu: &Gpu) -> Result<CheckReport> {
     Ok(r)
 }
 
+/// Against torch itself (`hf_values.py` → `golden.rs`: HF's chunk + `att * torch.sigmoid(gate)`
+/// with autograd; torch CPU). BF16 values may differ by one BF16 ulp (CPU vs CUDA libm).
+fn hf_golden(gpu: &Gpu) -> Result<Vec<CheckReport>> {
+    use golden as h;
+    let (t, hq, dh) = (h::T, h::HQ, h::DH);
+    let mut out = Vec::new();
+    for (dt, qg, att, dy, want) in [
+        (DType::BF16, h::BF16_QG, h::BF16_ATT, h::BF16_DY, [h::BF16_Y, h::BF16_DATT, h::BF16_DQG]),
+        (DType::F32, h::F32_QG, h::F32_ATT, h::F32_DY, [h::F32_Y, h::F32_DATT, h::F32_DQG]),
+    ] {
+        let (gqg, gatt, gdy) = (gpu.upload(qg, &[t, 2 * hq * dh], dt)?, gpu.upload(att, &[t, hq * dh], dt)?, gpu.upload(dy, &[t, hq * dh], dt)?);
+        let (gy, gdatt, gdqg) = (gpu.empty(&[t, hq * dh], dt)?, gpu.empty(&[t, hq * dh], dt)?, gpu.zeros(&[t, 2 * hq * dh], dt)?);
+        forward(gpu, t, hq, dh, &gatt, &gqg, &gy)?;
+        backward(gpu, t, hq, dh, &gdy, &gatt, &gqg, &gdatt, &gdqg)?;
+        let rt = if dt == DType::BF16 { 8e-3 } else { 1e-5 };
+        let mut r = CheckReport::new(format!("HF golden (torch autograd) {dt} T={t} Hq={hq} Dh={dh}"));
+        r.compare("y", &gpu.to_vec_f32(&gy)?, want[0], 1e-7, rt);
+        r.compare("datt", &gpu.to_vec_f32(&gdatt)?, want[1], 1e-7, rt);
+        r.compare("dqg (q half 0, gate half dgate)", &gpu.to_vec_f32(&gdqg)?, want[2], 1e-6, rt);
+        out.push(r);
+    }
+    Ok(out)
+}
+
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
     let mut out = Vec::new();
     for (i, dt) in [DType::BF16, DType::F32].into_iter().enumerate() {
@@ -245,6 +273,7 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         out.push(run_case(gpu, dt, 5, 3, 24, s + 2)?); // odd shape
     }
     out.push(finite_differences(gpu)?);
+    out.extend(hf_golden(gpu)?);
     Ok(out)
 }
 
@@ -267,4 +296,31 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         BenchReport { name: "forward".into(), shape: shape.clone(), samples_ms: fwd, flops: 0.0, bytes: 3.0 * es },
         BenchReport { name: "backward".into(), shape, samples_ms: bwd, flops: 0.0, bytes: 5.0 * es },
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The CPU reference (used by the GPU checks) agrees with torch autograd (`golden.rs`).
+    #[test]
+    fn reference_matches_torch() {
+        use golden as h;
+        for (bf, qg, att, dy, want) in [
+            (true, h::BF16_QG, h::BF16_ATT, h::BF16_DY, [h::BF16_Y, h::BF16_DATT, h::BF16_DQG]),
+            (false, h::F32_QG, h::F32_ATT, h::F32_DY, [h::F32_Y, h::F32_DATT, h::F32_DQG]),
+        ] {
+            let (_, gate) = split(qg, h::DH);
+            let s: Vec<f32> = gate.iter().map(|&g| round_bf16((1.0 / (1.0 + (-(g as f64)).exp())) as f32)).collect();
+            let (y, da, dg) = reference(att, &gate, dy, bf.then_some(&s[..]));
+            let (dq_w, dg_w) = split(want[2], h::DH);
+            assert!(dq_w.iter().all(|&v| v == 0.0));
+            let rt = if bf { 8e-3 } else { 1e-5 };
+            for (got, want, what) in [(&y, want[0], "y"), (&da, want[1], "datt"), (&dg, &dg_w[..], "dgate")] {
+                for (i, (g, w)) in got.iter().zip(want).enumerate() {
+                    assert!((g - w).abs() as f64 <= 1e-6 + rt * w.abs() as f64, "{what}[{i}] bf16={bf}: {g} vs torch {w}");
+                }
+            }
+        }
+    }
 }
