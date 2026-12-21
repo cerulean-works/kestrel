@@ -455,9 +455,25 @@ fn kernel_cache_dir() -> Option<PathBuf> {
         .map(|h| PathBuf::from(h).join(".cache/kestrel/kernels"))
 }
 
+/// Marker a kernel source contains when it needs the architecture-specific Hopper target
+/// (`sm_90a`: `wgmma`, `setmaxnreg`, ...). Such modules are compiled for `sm_90a` when the
+/// device target is `sm_90`; every other module keeps the plain target.
+pub const SM90A_MARKER: &str = "KESTREL_SM90A";
+
+/// The NVRTC target for `source` on a device whose plain target is `target` (see
+/// [`SM90A_MARKER`]).
+pub fn module_target(source: &str, target: &str) -> String {
+    if target == "sm_90" && source.contains(SM90A_MARKER) {
+        "sm_90a".to_string()
+    } else {
+        target.to_string()
+    }
+}
+
 /// Compiles (or loads from the disk cache) the CUBIN of `module` for `target`.
 /// Returns the image and whether NVRTC actually ran.
 pub fn compile_module(module: &KernelModule, target: &str) -> Result<(Vec<u8>, bool)> {
+    let target = &module_target(module.source, target);
     let (maj, min) = crate::nvrtc::version()?;
     let headers = crate::kernels::HEADERS;
     let mut parts: Vec<&[u8]> = vec![

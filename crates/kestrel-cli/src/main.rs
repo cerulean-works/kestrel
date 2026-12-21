@@ -197,6 +197,8 @@ fn op(args: &[String]) -> CliResult {
                         continue;
                     }
                     let t0 = std::time::Instant::now();
+                    let target = kestrel_cuda::gpu::module_target(m.source, target);
+                    let target = target.as_str();
                     let r = nvrtc::compile(m.source, &m.path(), kernels::HEADERS, target, &[]);
                     let ms = t0.elapsed().as_secs_f64() * 1e3;
                     match r {

@@ -354,7 +354,18 @@ fn build_with_nvcc(
             let out = out_dir.join(format!("{}.fatbin", unique(src)));
             let mut cmd = Command::new(&nvcc);
             cmd.args(["--fatbin", "-O3", "-std=c++17", "-lineinfo"]);
-            gencode(&mut cmd);
+            // Sources marked `KESTREL_SM90A` (wgmma etc.) need the arch-specific Hopper
+            // target, as in `gpu::module_target` for NVRTC.
+            let sm90a = fs::read_to_string(src).is_ok_and(|t| t.contains("KESTREL_SM90A"));
+            if sm90a {
+                cmd.arg("-gencode=arch=compute_90a,code=sm_90a");
+                if let Some(ccbin) = env::var_os("NVCC_CCBIN") {
+                    cmd.arg("-ccbin").arg(ccbin);
+                }
+                cmd.arg("-I").arg(root);
+            } else {
+                gencode(&mut cmd);
+            }
             cmd.arg("-o").arg(&out).arg(src);
             run(&mut cmd).map_err(|e| format!("nvcc failed on {}: {e}", src.display()))?;
             fatbins.push((
