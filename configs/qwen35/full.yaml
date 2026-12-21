@@ -4,6 +4,6 @@ extends: base.yaml
 model_config:
   layers: 24
 train:
-  steps: 30
+  steps: 40
   log_every: 5
   timing_warmup: 10
