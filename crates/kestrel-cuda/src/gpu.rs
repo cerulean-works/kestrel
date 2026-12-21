@@ -173,7 +173,7 @@ impl Func {
 }
 
 /// Most kernel parameters a launch may take.
-pub const MAX_ARGS: usize = 24;
+pub const MAX_ARGS: usize = 32;
 
 /// Kernel arguments, each at most 8 bytes (pointers and scalars). Lives on the stack:
 /// building and launching allocates nothing.
