@@ -5,7 +5,8 @@
 //! `tokens.bin` (little-endian i32, `rows * seq_len`) and `meta.yaml`
 //! (`rows`, `seq_len`, `vocab`, `generator`). Row `r` of batch `i` is row
 //! `(i * batch_size + r) mod rows`, so every consumer (Rust, the HF reference) reads
-//! the same batches in the same order.
+//! the same batches in the same order. With gradient accumulation, update `u` consumes
+//! batches `u * grad_accum .. (u + 1) * grad_accum` (HF Trainer's sequential order).
 
 use std::fs;
 use std::path::Path;
@@ -339,7 +340,7 @@ pub fn open(train: &TrainConfig, data: &DataConfig, vocab: usize) -> Result<Box<
     match data.kind.as_str() {
         "synthetic" => {
             // Enough rows for the whole schedule without repeats.
-            let rows = train.batch_size * train.steps.max(1);
+            let rows = train.batch_size * train.grad_accum * train.steps.max(1);
             let toks = synth_docs(
                 vocab,
                 rows,

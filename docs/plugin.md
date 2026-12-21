@@ -32,7 +32,8 @@ pub fn build(gpu: &Gpu, cfg: &Value, ctx: &BuildContext) -> Result<Box<dyn Model
   decay, low_precision)`）。引擎持有 FP32 master、梯度、AdamW m/v，`low_precision`
   參數另有 BF16 copy 給 GEMM 用。
 - `forward_backward(gpu, batch, loss_scale, loss)`：前向 + 反向，把 loss 寫入 `loss`
-  （F32 `[1]`），把梯度累加到 `ps.grad(p)`（引擎每步先歸零）。批次已在裝置上：
+  （F32 `[1]`），把梯度累加到 `ps.grad(p)`（引擎每次更新先歸零一次；`train.grad_accum > 1` 時同一次更新的
+  多個 microbatch 連續呼叫，所以每個梯度都必須累加、不可覆寫，見 `docs/03-engine.md`）。批次已在裝置上：
   `tokens`、`targets`（下一個 token，-1 忽略）、`positions`（文件內位置）、`doc_start`
   （注意力不跨文件）。
 - `flops(b, s, doc_lengths)`：一次前向的有效 FLOPs（dense 矩陣乘 + 可見 attention 對）。

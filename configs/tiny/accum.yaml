@@ -1,0 +1,12 @@
+# Gradient accumulation (train.grad_accum, HF gradient_accumulation_steps): 4 microbatches
+# of 1 x 2048 per update (the same 8192 tokens per update as base). Packed documents with
+# labels that never cross a document, so the microbatches hold different target counts and
+# the loss normalisation (1 / targets over the whole update, HF num_items_in_batch) differs
+# from averaging the microbatch means.
+extends: docs.yaml
+experiment: 03-gemma
+train:
+  batch_size: 1
+  grad_accum: 4
+data:
+  label_boundary: document

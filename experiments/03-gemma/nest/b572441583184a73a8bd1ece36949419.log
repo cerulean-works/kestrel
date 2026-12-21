@@ -1,0 +1,16 @@
+[kestrel 09:45:49] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 09:46:30] built in 41.7s
+[kestrel 09:46:30] build base = 00bc28d4394b (5 files differ)
+[kestrel 09:46:32] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 09:47:12] built in 40.4s
+[kestrel 09:47:12] build pre = 3ced993041da (2 files differ)
+[kestrel 09:47:13] $ /work/u9216411/nest-release/home/.cache/kestrel/cargo/bin/cargo build --locked --release -p kestrel-cli
+[kestrel 09:47:54] built in 40.8s
+[kestrel 09:47:54] $ kestrel op compile --target sm_90 optim/adamw -> exit 0 (0.3s)
+[kestrel 09:47:55] $ kestrel op check optim/adamw -> exit 0 (0.3s)
+[kestrel 09:47:56] $ kestrel train --config configs/tiny/base.yaml --out /tmp/kestrel-engine-yqobx11u/t0-head --quiet -> exit 0 (1.0s)
+[kestrel 09:47:57] $ kestrel train --config configs/tiny/base.yaml --out /tmp/kestrel-engine-yqobx11u/t0-base --quiet -> exit 0 (0.9s)
+[kestrel 09:47:58] $ kestrel train --config configs/tiny/base.yaml --out /tmp/kestrel-engine-yqobx11u/t0-pre --quiet -> exit 0 (1.0s)
+[kestrel 09:48:00] $ kestrel op bench optim/adamw --iters 20 -> exit 0 (2.5s)
+[kestrel 09:48:00] $ kestrel op bench optim/adamw --iters 20 -> exit 2 (0.0s)
+[kestrel 09:48:03] $ kestrel op bench optim/adamw --iters 20 -> exit 0 (2.8s)

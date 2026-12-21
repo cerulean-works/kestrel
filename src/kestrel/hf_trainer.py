@@ -10,6 +10,11 @@ Matching choices (see the project's acceptance method):
   stopped after `steps` updates by a callback (`should_training_stop`);
 - sequential batches; labels = input ids with labels[:, 0] = -100 (HF shifts), so the
   token count is B x (S - 1) as in Rust;
+- gradient accumulation (`train.grad_accum`, default 1) is Trainer's
+  `gradient_accumulation_steps`: update u takes batches u*A .. u*A+A-1 in order; the
+  model accepts loss kwargs, so each microbatch loss is sum / `num_items_in_batch`
+  (targets over the whole update) and the recorded loss of an update is the F32 sum of
+  its microbatch losses, as Trainer accumulates `tr_loss`;
 - FP32 runs disable TF32; BF16 runs use Trainer's autocast over FP32 parameters;
 - documents (`eos` with `doc_masking`): `position_ids` restart after each eos as in
   `HostBatch::from_rows`, and no attention mask is passed, so transformers detects
@@ -81,7 +86,12 @@ def run_hf(
 
     toks, _meta = tensors.load_tokens(data_dir)
     b, s = int(train["batch_size"]), int(train["seq_len"])
-    rows = toks[: b * steps, :s].astype(np.int64)
+    accum = int(train.get("grad_accum", 1) or 1)
+    rows = toks[: b * accum * steps, :s].astype(np.int64)
+    if rows.shape[0] < b * accum * steps:
+        raise RuntimeError(
+            f"data has {rows.shape[0]} rows, {steps} updates need {b * accum * steps}"
+        )
 
     class Rows(torch.utils.data.Dataset):
         def __len__(self):
@@ -128,13 +138,20 @@ def run_hf(
         **kw,
     )
 
-    rec: dict = {"loss": [], "grad_norm": [], "lr": [], "step_ms": []}
+    rec: dict = {"loss": [], "grad_norm": [], "lr": [], "step_ms": [], "num_items": []}
+    pending: list = []  # microbatch losses of the current update
     grad1: dict = {}
 
     class Rec(Trainer):
         def training_step(self, model, inputs, num_items_in_batch=None):
+            if accum > 1 and not self.model_accepts_loss_kwargs:
+                # Without loss kwargs Trainer averages microbatch means instead.
+                raise RuntimeError("grad_accum > 1 needs a model that accepts loss kwargs")
             loss = super().training_step(model, inputs, num_items_in_batch)
-            rec["loss"].append(float(loss))
+            if not pending:
+                n = num_items_in_batch
+                rec["num_items"].append(int(n.item()) if torch.is_tensor(n) else n)
+            pending.append(float(loss))
             return loss
 
         def _clip_grad_norm(self, model):
@@ -156,6 +173,11 @@ def run_hf(
         def on_step_end(self, args, state, control, **kw):
             torch.cuda.synchronize()
             rec["step_ms"].append((time.perf_counter() - Timer.t0) * 1e3)
+            total = np.float32(0.0)
+            for x in pending:
+                total = np.float32(total + np.float32(x))
+            rec["loss"].append(float(total))
+            pending.clear()
             rec["lr"].append(opt.param_groups[0]["lr"])
             if state.global_step >= steps:
                 control.should_training_stop = True
@@ -163,7 +185,7 @@ def run_hf(
     args = TrainingArguments(
         output_dir=str(out / "hf_trainer"),
         per_device_train_batch_size=b,
-        gradient_accumulation_steps=1,
+        gradient_accumulation_steps=accum,
         max_steps=int(train["total_steps"]),
         learning_rate=float(train["lr"]),
         weight_decay=float(train["weight_decay"]),
@@ -206,6 +228,9 @@ def run_hf(
         "precision": precision,
         "attn": attn,
         "steps": len(rec["loss"]),
+        "grad_accum": accum,
+        "model_accepts_loss_kwargs": bool(trainer.model_accepts_loss_kwargs),
+        "num_items": rec["num_items"],
         "loss": rec["loss"],
         "grad_norm": rec["grad_norm"],
         "lr": used_lr,
