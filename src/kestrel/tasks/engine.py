@@ -6,7 +6,9 @@ commits ("--build NAME=COMMIT"), then, on every build,
   head's bitwise (a refactor that must not change numerics);
 - run each `--bench OP[:K=V,..]` op benchmark (before/after numbers from one node);
 
-and on head, compile and check the `--check` ops.
+and on head, compile and check the `--check` ops and run the 50-update HF parity
+(`kestrel.tasks.parity`, defaults) of each `--parity` config, so several checks share
+one Nest Run (use `--time` for long batches).
 
 Nest ships the sources of one commit without git history, so an older build is head's
 tree with the Rust build inputs (`crates/`, `Cargo.*`, `rust-toolchain.toml`) that
@@ -27,7 +29,7 @@ from pathlib import Path
 from unittest import mock
 
 HELP = "A/B of kestrel builds (head vs --build NAME=COMMIT): bitwise train records, op benches"
-RESOURCES = {"gpu": 1, "cpu": 16, "time": "1:00:00", "memory": "64G"}
+RESOURCES = {"gpu": 1, "cpu": 16, "time": "1:00:00", "memory": "128G"}
 
 BUILD_INPUTS = ["crates", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
 
@@ -62,6 +64,7 @@ def add_arguments(p) -> None:
     p.add_argument("--bench", action="append", default=[], metavar="OP[:K=V,..]")
     p.add_argument("--iters", type=int, default=20)
     p.add_argument("--check", action="append", default=[], metavar="OP")
+    p.add_argument("--parity", action="append", default=[], metavar="CONFIG")
     p.add_argument("--experiment", default="03-gemma")
 
 
@@ -171,18 +174,37 @@ def run(args: dict) -> dict:
                     "stderr_tail": res["stderr_tail"][-1500:] if res["exit_code"] else "",
                 }
             )
+    out["parity"] = []
+    for cfg in args.get("parity") or []:
+        from kestrel.tasks import parity
+
+        log(f"parity {cfg}")
+        try:
+            res = parity.run(
+                {"config": cfg, "set": [], "hf_reruns": 3, "_commit": args.get("_commit")}
+            )
+        except Exception as exc:  # one failed parity must not lose the others
+            res = {"ok": False, "error": repr(exc)[-3000:]}
+        out["parity"].append({"config": cfg, "result": res})
+        ok &= bool(res.get("ok"))
     out["ok"] = bool(ok)
     return out
 
 
 def save(result: dict, directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / "engine.json").write_text(
-        json.dumps(result.get("result", {}), indent=1, ensure_ascii=False) + "\n"
-    )
+    r = dict(result.get("result", {}))
+    for p in r.pop("parity", []):
+        (directory / f"parity-{Path(p['config']).stem}.json").write_text(
+            json.dumps(p["result"], indent=1, ensure_ascii=False) + "\n"
+        )
+        r.setdefault("parity_configs", []).append(p["config"])
+    (directory / "engine.json").write_text(json.dumps(r, indent=1, ensure_ascii=False) + "\n")
 
 
 def summary(result: dict) -> dict:
+    from kestrel.tasks.parity import summary as parity_summary
+
     r = result.get("result", {})
     return {
         "ok": r.get("ok"),
@@ -199,6 +221,11 @@ def summary(result: dict) -> dict:
                 "final_loss": {n: (e.get("loss") or [None])[-1] for n, e in t["runs"].items()},
             }
             for t in r.get("train", [])
+        ],
+        "parity": [
+            {"config": p["config"], "error": p["result"].get("error")}
+            | parity_summary({"result": p["result"]})
+            for p in r.get("parity", [])
         ],
         "bench": [
             {"build": b["build"], "exit": b["exit_code"]}

@@ -49,7 +49,38 @@
 
 ## 2. Optimizer 路徑（`optim/adamw`）
 
-RESULTS_OPTIM
+一次更新的 optimizer 路徑：`mt_grad_sumsq`（讀 g）→ `mt_grad_norm_finalize` → `mt_adamw`
+（讀 g、p、m、v，寫 p、m、v 與 BF16 copy）。另外引擎每次更新先 memset 梯度 arena。
+最低流量 = 4N（norm）+ 28N + 2N_bf16（step），N = 參數數。
+
+**Bench**（`op bench optim/adamw`，`gemma_like(35, 262144)`：PLE 表 262144×8960 F32、嵌入
+262144×1536 含 BF16 copy、276 個 2-D 矩陣 1.877 B 含 BF16 copy、227 個向量；合計
+N = 4.630 B，BF16 copy 2.28 B；狀態 + 梯度約 79 GB）。H200 SXM，中位數，GB/s 以上述流量計：
+
+| 項目 | 前（`3ced993`） | 後（`c64f492`） |
+| --- | --- | --- |
+| grad norm | 7.157 ms，2587 GB/s（54%） | 4.059 ms，4562 GB/s（95%） |
+| AdamW step | 35.720 ms，3756 GB/s（78%） | 33.453 ms，4010 GB/s（84%） |
+| **norm + clip + step** | **42.882 ms，3560 GB/s（74%）** | **37.491 ms，4072 GB/s（85%）** |
+| 梯度 memset（參考） | 4.029 ms，4595 GB/s | 4.028 ms，4596 GB/s |
+
+百分比相對 4.8 TB/s。Nest：前 `c3d3db29`、`b5724415`、`f7d4c14b`（三次一致），後 `f7d4c14b`
+（與前同一節點同一 Run）。norm 已接近純讀頻寬上限；step 是 4 讀 4 寫混合流，84% 約為 H200
+混合讀寫可達值，再往下要省 pass（例如在反向最後寫梯度時順便算平方和），屬模型／perf 包範圍。
+
+改動：
+
+- `mt_grad_sumsq`：每個 thread 一次發 8 個 load 再依序 `fmaf`。元素分配與相加順序不變，
+  norm 逐位元相同（`b5724415` 前兩次更新的 loss、grad norm 完全相同即為佐證）。
+- `mt_adamw`：16-byte 對齊的張量每 thread 4 個元素（float4 load/store、BF16 copy 一次寫
+  8 bytes），不對齊或尾端走 scalar；`ParamSet` 依指標對齊設 `vec` 旗標（`TensorDesc`
+  原 `pad` 欄位）。
+- **數值改動**：第一版 float4 沿用原運算式，結果從第 2 次更新起與原 kernel 不同
+  （`b5724415`）：PTX 裡的一般 `mul/add/sub` 可被 ptxas 依排程不同而收縮成 FMA，原 kernel
+  的位元結果本來就取決於編譯器。現在每個 rounding 都顯式（`__fmul_rn` 等不可收縮、`fmaf`
+  一次 rounding），依 torch 單張量 AdamW 的逐 op kernel 順序；唯一的公式差異是參數更新
+  改為 `fma(-step_size, m / denom, p)`（torch `addcdiv_`），原為 `p + (-step_size·m) / denom`。
+  float4 與 scalar 路徑逐位元相同（`op check optim/adamw` 新增此項）。tiny parity 重跑見 §3。
 
 ## 3. 驗證
 
