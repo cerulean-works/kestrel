@@ -2,7 +2,7 @@
 HF reference of `gemma`: text-only `transformers.Gemma4ForCausalLM` with the shapes and
 parameter names of the Rust model (built from its `describe()`).
 
-Choices that keep HF Trainer equivalent to the Rust step (see docs/03-gemma.md):
+Choices that keep HF Trainer equivalent to the Rust step (docs/03-gemma-model.md §3):
 - `use_cache=False`: with a cache, `masking_utils` skips packed-sequence detection from
   `position_ids`, so packed documents would attend across boundaries (and the shared-KV
   layers would go through `DynamicCache`).
