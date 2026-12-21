@@ -50,3 +50,13 @@ MQA_DKV_WS(512, 2, MQA_CLUSTER2, f32, float, 0)
     }
 MQA_DQ(256, 1, , 0)
 MQA_DQ(512, 2, , 0)
+
+// Warp-specialized dQ (384 threads).
+#define MQA_DQ_WS(D, CL, SUF, DBG)                                                                             \
+    extern "C" __global__ void __launch_bounds__(mqa::WS_THREADS, 1) mqa_dqws_d##D##SUF(                      \
+        const bf16_t* K, const bf16_t* dS, const int* kqend, const int* ds, bf16_t* dQ, int S, int window,     \
+        float scale, int nw, long long per_batch) {                                                            \
+        mqa::dq_ws_impl<CL, DBG>(K, dS, kqend, ds, dQ, S, window, scale, nw, per_batch);                       \
+    }
+MQA_DQ_WS(256, 1, , 0)
+MQA_DQ_WS(512, 2, , 0)

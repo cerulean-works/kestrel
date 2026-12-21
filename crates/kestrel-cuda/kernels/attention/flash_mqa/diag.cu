@@ -32,6 +32,12 @@
         mqa::dkv_ws_impl<CL, TG, DBG>(Q, K, V, dO, LSE, Di, ds, dK, dV, dS, kqend, S, window, scale, flags, nw, \
                                       per_batch);                                                              \
     }
+#define MQA_DQ_WS(D, CL, SUF, DBG)                                                                             \
+    extern "C" __global__ void __launch_bounds__(mqa::WS_THREADS, 1) mqa_dqws_d##D##SUF(                      \
+        const bf16_t* K, const bf16_t* dS, const int* kqend, const int* ds, bf16_t* dQ, int S, int window,     \
+        float scale, int nw, long long per_batch) {                                                            \
+        mqa::dq_ws_impl<CL, DBG>(K, dS, kqend, ds, dQ, S, window, scale, nw, per_batch);                       \
+    }
 #define MQA_DQ(D, CL, SUF, DBG)                                                                                \
     extern "C" __global__ void __launch_bounds__(256, 1) mqa_dq_d##D##SUF(const bf16_t* K, const bf16_t* dS,  \
                                                                           const int* kqend, const int* ds,    \
@@ -111,3 +117,9 @@ MQA_DQ(256, 1, _dbg2, 2)
 MQA_DQ(512, 2, _dbg2, 2)
 MQA_DQ(256, 1, _dbg3, 3)
 MQA_DQ(512, 2, _dbg3, 3)
+MQA_DQ_WS(256, 1, _dbg1, 1)
+MQA_DQ_WS(512, 2, _dbg1, 1)
+MQA_DQ_WS(256, 1, _dbg2, 2)
+MQA_DQ_WS(512, 2, _dbg2, 2)
+MQA_DQ_WS(256, 1, _dbg3, 3)
+MQA_DQ_WS(512, 2, _dbg3, 3)

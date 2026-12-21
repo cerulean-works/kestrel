@@ -1266,6 +1266,114 @@ __device__ __forceinline__ void dq_impl(const bf16_t* __restrict__ K, const bf16
     }
 }
 
+// ----- backward: dQ, warp-specialized -----------------------------------------------------------
+// As dq_impl, with 384 threads: warpgroup 0 streams K tiles, both dS blocks and the visit bound
+// into a 4-slot ring (mbarriers); the consumers keep one wgmma group in flight and release a
+// slot once the group that read it has completed. Same products in the same order as dq_impl.
+constexpr int DQ_STAGES = 4;
+template <int CL, int dbg>
+__device__ __forceinline__ void dq_ws_impl(const bf16_t* __restrict__ K, const bf16_t* __restrict__ dS,
+                                           const int* __restrict__ kqend, const int* __restrict__ doc_start,
+                                           bf16_t* __restrict__ dQ, int S, int window, float scale, int nw,
+                                           i64 per_batch) {
+    constexpr int D = DH * CL, NS = DQ_STAGES;
+    constexpr unsigned KB = 64 * 256 * 2, SB = 8192, STG = KB + 2 * SB;
+    extern __shared__ __align__(1024) unsigned char smem_raw[];
+    const unsigned sraw = smem_addr(smem_raw);
+    const unsigned sbase = (sraw + 1023) & ~1023u;
+    const unsigned sVis = sbase + NS * STG;  // [NS] last query of the slot's key tile
+    const unsigned bF = sVis + 64, bE = bF + 8 * NS;
+    int* vis = (int*)(smem_raw + (sVis - sraw));
+
+    const int tid = threadIdx.x, wg = tid >> 7, t = tid & 127;
+    const int pt = gridDim.x - 1 - blockIdx.x;
+    const int b = blockIdx.y, z = blockIdx.z;
+    const int col0 = z * DH;
+    const int* ds = doc_start + (i64)b * S;
+    const int q0 = pt * 16, qlast = min(q0 + 15, S - 1);
+    const int kt0 = lower_bound(ds, q0, window) / BN, nk = qlast / BN - kt0 + 1;
+    const int nkt = (S + BN - 1) / BN;
+
+    if (tid == 0) {
+        for (int i = 0; i < NS; ++i) {
+            mbar_init(bF + 8 * i, 128);
+            mbar_init(bE + 8 * i, 8);
+        }
+        asm volatile("fence.mbarrier_init.release.cluster;\n" ::: "memory");
+    }
+    __syncthreads();
+
+    if (wg == 0) {
+        reg_dealloc<WS_PRODUCER_REGS>();
+        const bf16_t* gK = K + (i64)b * S * D + col0;
+        for (int it = 0; it < nk; ++it) {
+            const int st = it % NS, n = it / NS, kt = kt0 + it, n0 = kt * BN;
+            const unsigned base = sbase + st * STG;
+            mbar_wait(bE + 8 * st, (n & 1) ^ 1);
+            if (!(dbg & 2) || it < NS) {
+                load_tile<64, 128>(base, t, gK, [&](int r) { return n0 + r < S ? gK + (i64)(n0 + r) * D : nullptr; });
+                if (t == 0) cp_async4(smem_addr(vis + st), kqend + (i64)b * nkt + kt, true);
+                for (int i = t; i < 2 * 512; i += 128) {
+                    const int w = i >> 9, c = i & 511;
+                    const int r = 2 * pt + w;
+                    const int j0 = r / 8 - kt;
+                    const bool ok = (r * 8 < S) && (r >= kt * 8) && j0 >= 0 && j0 < nw;
+                    const bf16_t* src = ok ? dS + ((i64)b * per_batch + band_offset(r, nw) + j0) * 4096 + c * 8 : dS;
+                    cp_async16(base + KB + w * SB + c * 16, src, ok);
+                }
+                cp_async_arrive(bF + 8 * st);
+            } else {
+                mbar_arrive(bF + 8 * st);
+            }
+        }
+        cp_wait<0>();
+    } else {
+        reg_alloc<WS_CONSUMER_REGS>();
+        const int c = wg - 1, warp = t >> 5, lane = tid & 31;
+        const int g = lane >> 2, tig = lane & 3;
+        const int rt = 2 * pt + c;
+        float acc[128];
+        zero(acc);
+        for (int it = 0; it < nk; ++it) {
+            const int st = it % NS, n = it / NS, kt = kt0 + it, j0 = rt / 8 - kt;
+            mbar_wait(bF + 8 * st, n & 1);
+            fence_async();
+            const bool visited = (rt * 8 < S) && (rt >= kt * 8) && (rt <= vis[st] / 8) && (j0 < nw);
+            if (visited && !(dbg & 1)) {
+                const unsigned base = sbase + st * STG;
+                fence_regs(acc);
+                wg_fence();
+#pragma unroll
+                for (int kk = 0; kk < 4; ++kk) {
+                    wg::SS<256, 1, 1>::run(acc, desc(base + KB + c * SB + kk * 2048, 8192, 1024),
+                                           desc(base + kk * 2048, 64 * 128, 1024), 1);
+                }
+                wg_commit();
+                // Waiting here costs only the issue gap: the other consumer and the producer's
+                // prefetch keep the tensor cores and the ring busy.
+                wg_wait<0>();
+                fence_regs(acc);
+            }
+            __syncwarp();
+            if (lane == 0) mbar_arrive(bE + 8 * st);
+        }
+        wg_wait<0>();
+        fence_regs(acc);
+        const int pos = rt * 8 + g;
+        if (pos < S) {
+            const int h0 = 2 * warp;
+            bf16_t* d0 = dQ + (((i64)b * HQ + h0) * S + pos) * D + col0;
+            bf16_t* d1 = d0 + (i64)S * D;
+#pragma unroll
+            for (int j = 0; j < 32; ++j) {
+                const int cc = 8 * j + 2 * tig;
+                *(unsigned*)(d0 + cc) = pack_bf16(acc[4 * j] * scale, acc[4 * j + 1] * scale);
+                *(unsigned*)(d1 + cc) = pack_bf16(acc[4 * j + 2] * scale, acc[4 * j + 3] * scale);
+            }
+        }
+    }
+}
+
 // ----- wgmma throughput microbenchmark (bench only) -------------------------------------------
 // 256 threads, `iters` groups per warpgroup of: mode 0: 16 x SS m64n64k16 (the score GEMM);
 // mode 1: 4 x RS m64n256k16 (P V); mode 2: 4 x SS m64n256k16, MN-major A and B (dS K);

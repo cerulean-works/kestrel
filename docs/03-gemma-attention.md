@@ -56,8 +56,9 @@ local（W=512）約 `B·S·9·8·64·2` bytes（4×2048：≈ 75 MB），global 
      `dPᵀ = V·dOᵀ`、`dSᵀ = Pᵀ ∘ (dPᵀ − Di)`、`dK += dSᵀ·Q`，並把 dSᵀ（BF16）寫進帶狀／三角形
      暫存區。Pᵀ 經 shared memory（fragment 順序 F32）交給 consumer 1，兩者只以 named barrier
      同步。
-  3. `mqa_dq`：`dQ = scale·dS·K`，每 CTA 16 個位置，讀暫存區的 dS 區塊（與 dK/dV kernel 相同的
-     走訪規則，由 dK/dV kernel 寫出每個 key tile 的最後一個 query），3 段 cp.async 流水。
+  3. `mqa_dqws`：`dQ = scale·dS·K`，每 CTA 16 個位置，讀暫存區的 dS 區塊（與 dK/dV kernel 相同的
+     走訪規則，由 dK/dV kernel 寫出每個 key tile 的最後一個 query）；producer warpgroup 以 4 格
+     環形緩衝預取 K tile 與 dS 區塊。
 - **D=512**：每個 CTA 只放 256 欄（2-CTA cluster，`__cluster_dims__(2,1,1)`），部分分數
   （前向 S、反向 Sᵀ 與 dPᵀ）經 DSMEM 交換（`st.shared::cluster` + cluster 範圍 mbarrier）；
   `a + b == b + a`，兩個 CTA 得到逐位元相同的完整分數，所以分數不重算、每 SM 的 shared memory
@@ -65,9 +66,10 @@ local（W=512）約 `B·S·9·8·64·2` bytes（4×2048：≈ 75 MB），global 
 - **共用 KV**：dK/dV 以 `old + new`（F32 或 BF16）寫回，16 個 local / 4 個 global 消費層依序累加
   到來源層的緩衝。
 
-舊的 lockstep kernel（`mqa_fwd_*`、`mqa_dkv_*`，所有 thread 一起載入、每個 tile 兩次
+舊的 lockstep kernel（`mqa_fwd_*`、`mqa_dkv_*`、`mqa_dq_*`，所有 thread 一起載入、每個 tile
 `__syncthreads`）保留作對照：check 要求兩代 kernel 的 out、LSE、dQ、dK、dV 逐位元相同，bench
-以 `ws=0` 計時舊版。
+以 `ws=0` 計時舊版；`v1.cu`（`v1/mqa.cuh`）是第一版（dfb2301）凍結的副本，bench 預設在同一個
+Run 內一併計時（`v1=0` 關閉）。
 
 ## 驗證（`kestrel op check attention/flash_mqa`）
 

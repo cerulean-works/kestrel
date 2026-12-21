@@ -120,8 +120,8 @@ thread_local! {
     /// Bench-only kernel variants (bits): 1 = no wgmma, 2 = no loads after the first tile,
     /// 4 = no softmax / dS arithmetic, 8 = no cluster exchange, 16 = no dS stores.
     static DBG: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// Forward and dK/dV kernels: warp-specialized (`mqa_fwdws_*`, `mqa_dkvws_*`, default) or the
-    /// lockstep ones (`mqa_fwd_*`, `mqa_dkv_*`).
+    /// Forward, dK/dV and dQ kernels: warp-specialized (`mqa_fwdws_*`, `mqa_dkvws_*`,
+    /// `mqa_dqws_*`, default) or the lockstep ones (`mqa_fwd_*`, `mqa_dkv_*`, `mqa_dq_*`).
     static WS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
     /// Bench baseline: the frozen v1 kernels (`v1.cu`; F32 dK/dV targets only).
     static USE_V1: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -448,17 +448,19 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
             .i64(per_batch as i64),
     )?;
 
-    let smem = dq_smem();
-    let name = if d512 {
-        variant("mqa_dq_d512")
-    } else {
-        variant("mqa_dq_d256")
+    // Warp-specialized dQ: 4-slot ring of K tile + two dS blocks, visit bounds, barriers.
+    let smem = if ws { (1024 + 4 * (32768 + 16384) + 128) as u32 } else { dq_smem() };
+    let name = match (ws, d512) {
+        (true, true) => variant("mqa_dqws_d512"),
+        (true, false) => variant("mqa_dqws_d256"),
+        (false, true) => variant("mqa_dq_d512"),
+        (false, false) => variant("mqa_dq_d256"),
     };
     let f = func(gpu, &BWD, name, smem)?;
     gpu.launch(
         &f,
         (g.s.div_ceil(16) as u32, g.b as u32, cl as u32),
-        (256, 1, 1),
+        (if ws { 384 } else { 256 }, 1, 1),
         smem,
         &Args::new()
             .ptr(&saved.k)
