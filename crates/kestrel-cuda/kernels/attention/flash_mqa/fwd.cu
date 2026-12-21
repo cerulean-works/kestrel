@@ -1,7 +1,8 @@
 // flash_mqa forward entry points (see mqa.cuh). KESTREL_SM90A: compiled for sm_90a (wgmma).
 #include "attention/flash_mqa/mqa.cuh"
 
-// dbg (bench only): 1 = no wgmma, 2 = no K/V loads after the first tile.
+// dbg (bench only, bits): 1 no wgmma, 2 no K/V loads after the first tile, 4 no softmax
+// arithmetic, 8 no cluster exchange.
 #define MQA_FWD(D, CL, CLATTR, SUF, DBG)                                                                        \
     extern "C" __global__ void CLATTR __launch_bounds__(256, 1) mqa_fwd_d##D##SUF(                              \
         const bf16_t* Q, const bf16_t* K, const bf16_t* V, bf16_t* O, float* LSE, const int* ds, int S,         \
@@ -16,6 +17,16 @@ MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg1, 1)
 MQA_FWD(512, 2, MQA_CLUSTER2, _dbg1, 1)
 MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg2, 2)
 MQA_FWD(512, 2, MQA_CLUSTER2, _dbg2, 2)
+MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg3, 3)
+MQA_FWD(512, 2, MQA_CLUSTER2, _dbg3, 3)
+MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg4, 4)
+MQA_FWD(512, 2, MQA_CLUSTER2, _dbg4, 4)
+MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg7, 7)
+MQA_FWD(512, 2, MQA_CLUSTER2, _dbg7, 7)
+MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg8, 8)
+MQA_FWD(512, 2, MQA_CLUSTER2, _dbg8, 8)
+MQA_FWD(256, 1, MQA_NOCLUSTER, _dbg15, 15)
+MQA_FWD(512, 2, MQA_CLUSTER2, _dbg15, 15)
 // Layout probe for the check (one warpgroup).
 extern "C" __global__ void __launch_bounds__(128, 1)
     mqa_probe(const bf16_t* A, const bf16_t* B, const bf16_t* P, const bf16_t* V, const bf16_t* T, float* C1,

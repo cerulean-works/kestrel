@@ -354,7 +354,7 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
             zero(s);
         }
         fence_regs(s);
-        if constexpr (CL > 1) {
+        if constexpr (CL > 1 && !(dbg & 8)) {
             const unsigned region = sX + wgi * 16384;
             const unsigned full = sBar + wgi * 8, empty = sBar + 16 + wgi * 8;
             mbar_wait_cluster(empty, (it & 1) ^ 1);  // the peer consumed my previous partial
@@ -363,7 +363,8 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
             add_partial(s, smem_raw + (region - smem_addr(smem_raw)), t);
             mbar_arrive_cluster(peer_addr(empty, rank ^ 1));
         }
-
+        float al0 = 1.0f, al1 = 1.0f;
+        if constexpr (!(dbg & 4)) {
         const bool full_tile = (n0 + BN - 1 <= q0) && (n0 >= lo_last);
         float mx0 = MQA_NEG_INF, mx1 = MQA_NEG_INF;
 #pragma unroll
@@ -384,7 +385,8 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
         mx1 = quad_max(mx1);
         const float mn0 = fmaxf(m0, mx0), mn1 = fmaxf(m1, mx1);
         const float base0 = mn0 == MQA_NEG_INF ? 0.0f : mn0, base1 = mn1 == MQA_NEG_INF ? 0.0f : mn1;
-        const float al0 = exp2f(m0 - base0), al1 = exp2f(m1 - base1);
+        al0 = exp2f(m0 - base0);
+        al1 = exp2f(m1 - base1);
         float ps0 = 0.0f, ps1 = 0.0f;
 #pragma unroll
         for (int j = 0; j < 8; ++j) {
@@ -399,6 +401,7 @@ __device__ __forceinline__ void fwd_impl(const bf16_t* __restrict__ Q, const bf1
         l1 = l1 * al1 + ps1;
         m0 = mn0;
         m1 = mn1;
+        }
         if constexpr (!(dbg & 1)) wg_wait<0>();  // P_{it-1} V_{it-1} done: O and a are free
         fence_regs(o);
         to_afrag(s, a);
@@ -596,7 +599,7 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
             wg_wait<0>();
         }
         fence_regs(s);
-        if constexpr (CL > 1) {
+        if constexpr (CL > 1 && !(dbg & 8)) {
             // wg 0 receives into X0, which also carries P^T to wg 1 until the next iteration's
             // first barrier: wg 0 releases it to the peer only then.
             const unsigned region = sX + wgi * 16384;
@@ -627,8 +630,10 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
                 for (int e = 0; e < 4; ++e) {
                     const int pl = 2 * tig + (e & 1), n = 8 * j + pl, q = p0 + pl;
                     const int key = e < 2 ? key0 : key1;
-                    const float v = exp2f(s[4 * j + e] * sl2 - cL[n] * LOG2E);
-                    s[4 * j + e] = (key <= q && key >= lo2[e & 1]) ? v : 0.0f;
+                    if constexpr (!(dbg & 4)) {
+                        const float v = exp2f(s[4 * j + e] * sl2 - cL[n] * LOG2E);
+                        s[4 * j + e] = (key <= q && key >= lo2[e & 1]) ? v : 0.0f;
+                    }
                 }
             }
 #pragma unroll
@@ -641,15 +646,22 @@ __device__ __forceinline__ void dkv_impl(const bf16_t* __restrict__ Q, const bf1
             for (int j = 0; j < 8; ++j) {
                 const float2 pa = *(const float2*)(x0 + xoff(4 * j, t));
                 const float2 pb = *(const float2*)(x0 + xoff(4 * j + 2, t));
-                const float d0 = cD[8 * j + 2 * tig], d1 = cD[8 * j + 2 * tig + 1];
-                s[4 * j] = pa.x * (s[4 * j] - d0);
-                s[4 * j + 1] = pa.y * (s[4 * j + 1] - d1);
-                s[4 * j + 2] = pb.x * (s[4 * j + 2] - d0);
-                s[4 * j + 3] = pb.y * (s[4 * j + 3] - d1);
+                if constexpr (!(dbg & 4)) {
+                    const float d0 = cD[8 * j + 2 * tig], d1 = cD[8 * j + 2 * tig + 1];
+                    s[4 * j] = pa.x * (s[4 * j] - d0);
+                    s[4 * j + 1] = pa.y * (s[4 * j + 1] - d1);
+                    s[4 * j + 2] = pb.x * (s[4 * j + 2] - d0);
+                    s[4 * j + 3] = pb.y * (s[4 * j + 3] - d1);
+                } else {
+                    s[4 * j] += pa.x;
+                    s[4 * j + 1] += pa.y;
+                    s[4 * j + 2] += pb.x;
+                    s[4 * j + 3] += pb.y;
+                }
             }
         }
         to_afrag(s, a);
-        if (wgi == 1 && rank == 0) {
+        if (wgi == 1 && rank == 0 && !(dbg & 16)) {
             // dS^T block (BF16, swizzled image: key row k, 16-byte chunk j holds rows 8j..8j+7).
             const int j0 = rt / 8 - kt;
             if (j0 < nw) {

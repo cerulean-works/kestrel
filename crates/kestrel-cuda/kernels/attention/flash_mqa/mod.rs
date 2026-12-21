@@ -98,13 +98,35 @@ fn dq_smem() -> u32 {
 
 thread_local! {
     static SMEM_SET: std::cell::RefCell<Vec<(usize, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// Bench-only kernel variants: 1 = no wgmma, 2 = no loads after the first tile.
+    /// Bench-only kernel variants (bits): 1 = no wgmma, 2 = no loads after the first tile,
+    /// 4 = no softmax / dS arithmetic, 8 = no cluster exchange, 16 = no dS stores.
     static DBG: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// Kernel name for the current bench variant (`DBG`).
-fn variant(names: [&'static str; 3]) -> &'static str {
-    names[DBG.with(|d| d.get()).min(2)]
+/// Debug variants compiled into the modules (see `fwd.cu`, `bwd.cu`).
+pub const DBG_VARIANTS: [usize; 9] = [1, 2, 3, 4, 7, 8, 15, 16, 31];
+
+/// Kernel name for the current bench variant (`DBG`): `base` or `base_dbg{n}`.
+fn variant(base: &'static str) -> &'static str {
+    let dbg = DBG.with(|d| d.get());
+    // dQ has no softmax, exchange or dS stores: only bits 1 and 2.
+    let dbg = if base.starts_with("mqa_dq") { dbg & 3 } else { dbg };
+    if dbg == 0 || !DBG_VARIANTS.contains(&dbg) {
+        return base;
+    }
+    thread_local! {
+        static NAMES: std::cell::RefCell<Vec<(String, &'static str)>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    let name = format!("{base}_dbg{dbg}");
+    NAMES.with(|n| {
+        let mut n = n.borrow_mut();
+        if let Some(&(_, s)) = n.iter().find(|(k, _)| *k == name) {
+            return s;
+        }
+        let s: &'static str = Box::leak(name.clone().into_boxed_str());
+        n.push((name, s));
+        s
+    })
 }
 
 /// Looks up a kernel and raises its dynamic shared memory limit once.
@@ -164,9 +186,9 @@ pub fn forward_into(
     let cl = cluster(g.dh);
     let smem = fwd_smem(cl);
     let name = if cl > 1 {
-        variant(["mqa_fwd_d512", "mqa_fwd_d512_dbg1", "mqa_fwd_d512_dbg2"])
+        variant("mqa_fwd_d512")
     } else {
-        variant(["mqa_fwd_d256", "mqa_fwd_d256_dbg1", "mqa_fwd_d256_dbg2"])
+        variant("mqa_fwd_d256")
     };
     let f = func(gpu, &FWD, name, smem)?;
     gpu.launch(
@@ -287,9 +309,9 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
     let kqend = gpu.empty(&[g.b * g.s.div_ceil(64)], DType::I32)?;
     let name = match (d512, gdt == DType::F32) {
         (false, false) => "mqa_dkv_d256_bf16",
-        (false, true) => variant(["mqa_dkv_d256_f32", "mqa_dkv_d256_f32_dbg1", "mqa_dkv_d256_f32_dbg2"]),
+        (false, true) => variant("mqa_dkv_d256_f32"),
         (true, false) => "mqa_dkv_d512_bf16",
-        (true, true) => variant(["mqa_dkv_d512_f32", "mqa_dkv_d512_f32_dbg1", "mqa_dkv_d512_f32_dbg2"]),
+        (true, true) => variant("mqa_dkv_d512_f32"),
     };
     let smem = dkv_smem(cl);
     let f = func(gpu, &BWD, name, smem)?;
@@ -320,9 +342,9 @@ pub fn backward_into(gpu: &Gpu, saved: &Saved, dout: &Tensor, t: &Targets) -> Re
 
     let smem = dq_smem();
     let name = if d512 {
-        variant(["mqa_dq_d512", "mqa_dq_d512_dbg1", "mqa_dq_d512_dbg2"])
+        variant("mqa_dq_d512")
     } else {
-        variant(["mqa_dq_d256", "mqa_dq_d256_dbg1", "mqa_dq_d256_dbg2"])
+        variant("mqa_dq_d256")
     };
     let f = func(gpu, &BWD, name, smem)?;
     gpu.launch(
@@ -827,8 +849,9 @@ fn unsupported_checks(gpu: &Gpu) -> Result<CheckReport> {
 
 /// Dims: `B`, `S`, `D` (256 or 512), `W` (window, 0 = none), `packed` (1 = YAML document
 /// lengths, B=1 S=8192), `flash` (1 = also time attention/flash on the same inputs, default 1),
-/// `dbg` (kernel variants without wgmma (1) or without loads (2), per-kernel times only; the
-/// results are wrong), `wgbench` (1 = wgmma throughput of the instruction shapes used).
+/// `dbg` (kernel variants, bits: 1 no wgmma, 2 no loads, 4 no softmax / dS arithmetic, 8 no
+/// cluster exchange, 16 no dS stores; one of `DBG_VARIANTS`; per-kernel times only, the results
+/// are wrong), `wgbench` (1 = wgmma throughput of the instruction shapes used).
 /// Hq = 8, Hkv = 1, scale 1 (Gemma 4). Default: local base (B=4 S=2048 D=256 W=512).
 fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     if args.get("wgbench", 0) == 1 {
