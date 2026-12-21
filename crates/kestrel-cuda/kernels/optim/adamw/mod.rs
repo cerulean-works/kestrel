@@ -5,7 +5,8 @@
 //! `m`, `v` (moments), plus an optional BF16 working copy refreshed after each update.
 //! Global state: the gradient norm and clip coefficient (`norm` F32 `[2]`), kept on the
 //! device so clipping needs no host sync. Matches `torch.optim.AdamW` (foreach=False,
-//! fused=False) and `torch.nn.utils.clip_grad_norm_`.
+//! fused=False: each rounding as its per-op kernels, see `adamw.cu`) and
+//! `torch.nn.utils.clip_grad_norm_`.
 
 use crate::gpu::{Args, DType, Gpu, KernelModule, Result, Tensor};
 use crate::registry::{BenchArgs, BenchReport, CheckReport, OpEntry, rand_vec, time_iters};
@@ -150,15 +151,17 @@ pub fn step(gpu: &Gpu, set: &ParamSet, h: &Hyper) -> Result<()> {
 }
 
 fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
-    // The last tensor's arrays start one element into their buffers: not 16-byte
-    // aligned, so it takes the scalar path; the others the float4 path (with tails).
-    let sizes = [1000usize, 70_000, 3, 70_001];
+    // Tensors 3 and 4 start one element into their buffers: not 16-byte aligned, so
+    // they take the scalar path; the others the float4 path (with tails). Tensor 4 holds
+    // tensor 1's data: the two paths must agree bitwise.
+    let sizes = [1000usize, 70_000, 3, 70_001, 70_000];
     let mut host: Vec<(Vec<f32>, Vec<f32>)> = Vec::new();
     let mut dev = Vec::new();
     for (i, &n) in sizes.iter().enumerate() {
-        let p = rand_vec(n, 10 + i as u64, 1.0);
-        let g = rand_vec(n, 20 + i as u64, 3.0);
-        let o = usize::from(i == 3);
+        let seed = if i == 4 { 1 } else { i as u64 };
+        let p = rand_vec(n, 10 + seed, 1.0);
+        let g = rand_vec(n, 20 + seed, 3.0);
+        let o = usize::from(i >= 3);
         let up = |x: &[f32]| -> Result<Tensor> {
             let mut b = vec![0.0f32; o];
             b.extend_from_slice(x);
@@ -208,7 +211,7 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
             }
         }
     }
-    let mut r = CheckReport::new("4 tensors (1000, 70000, 3 without decay, 70001 unaligned), 2 steps, clip 1.0");
+    let mut r = CheckReport::new("5 tensors (1000, 70000, 3 without decay, 70001 and 70000 unaligned), 2 steps, clip 1.0");
     r.compare("norm", &gpu.to_vec_f32(&set.norm)?[..1], &[norm as f32], 0.0, 1e-5);
     for (i, ((p, _g, m, v, lp), (rp, rm, rv))) in dev.iter().zip(&ref_state).enumerate() {
         let f = |x: &[f64]| x.iter().map(|&v| v as f32).collect::<Vec<f32>>();
@@ -218,7 +221,12 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         let lp_want: Vec<f32> = gpu.to_vec_f32(p)?.iter().map(|&x| crate::gpu::round_bf16(x)).collect();
         r.compare(&format!("bf16 copy {i}"), &gpu.to_vec_f32(lp)?, &lp_want, 0.0, 0.0);
     }
-    Ok(vec![r])
+    let mut b = CheckReport::new("float4 path (tensor 1) vs scalar path (tensor 4, same data): bitwise");
+    let (a, s) = (&dev[1], &dev[4]);
+    for (name, x, y) in [("p", &a.0, &s.0), ("m", &a.2, &s.2), ("v", &a.3, &s.3), ("bf16 copy", &a.4, &s.4)] {
+        b.compare(name, &gpu.to_vec_f32(y)?, &gpu.to_vec_f32(x)?, 0.0, 0.0);
+    }
+    Ok(vec![r, b])
 }
 
 /// A Gemma-4-E2B-like parameter set: `(shape, BF16 copy, decay)` per tensor. `layers`

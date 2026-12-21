@@ -8,14 +8,14 @@
 //   p    *= 1 - lr * wd                            (only tensors with decay)
 //   m     = m + (1 - b1) * (g - m)
 //   v     = v * b2 + (1 - b2) * g * g
-//   p    -= (lr / (1 - b1^t)) * m / (sqrt(v) / sqrt(1 - b2^t) + eps)
+//   p    -= (lr / (1 - b1^t)) * (m / (sqrt(v) / sqrt(1 - b2^t) + eps))   (see adamw_elem)
 //
 // Bandwidth: both passes stream at H200 rates with enough loads in flight. The norm
 // pass keeps each thread's element set and summation order (elements start + tid +
 // k * blockDim, k ascending, one fmaf each) and only issues 8 loads ahead, so the norm
 // is bitwise the same as a plain strided loop. The AdamW pass is elementwise: tensors
 // whose arrays are 16-byte aligned (`vec`) go 4 elements per thread with 16-byte loads,
-// the same per-element arithmetic ([`adamw_elem`]) as the scalar path.
+// the same per-element arithmetic (`adamw_elem`, explicit roundings) as the scalar path.
 #include "common/kestrel.cuh"
 using namespace kst;
 
@@ -78,16 +78,24 @@ struct AdamScalars {
     float coef, decay_factor, one_minus_b1, b2, one_minus_b2, eps, step_size, bc2_sqrt;
 };
 
-// One element; `p`, `m`, `v` updated in place.
+// One element; `p`, `m`, `v` updated in place. Every rounding is explicit (`__f*_rn`
+// cannot be contracted, `fmaf` is one rounding), so the result does not depend on how
+// ptxas schedules or fuses the code: the float4 and scalar paths agree bitwise, on any
+// compiler. The roundings follow torch's single-tensor AdamW kernels op by op:
+//   g = g * coef                      (clip_grad_norm_: _foreach_mul_)
+//   p = p * (1 - lr wd)               (param.mul_)
+//   m = fma(1 - b1, g - m, m)         (exp_avg.lerp_, weight < 0.5 branch)
+//   v = fma((1 - b2) g, g, v * b2)    (exp_avg_sq.mul_(b2).addcmul_(g, g, 1 - b2))
+//   d = sqrt(v) / sqrt(bc2) + eps     (denom, three ops)
+//   p = fma(-step_size, m / d, p)     (param.addcdiv_(m, d, value=-step_size))
 __device__ __forceinline__ void adamw_elem(float gi, float& p, float& m, float& v, bool decay,
                                            const AdamScalars& a) {
-    const float g = gi * a.coef;
-    if (decay) p = p * a.decay_factor;
-    m = fmaf(a.one_minus_b1, g - m, m);
-    v = v * a.b2;
-    v = fmaf(a.one_minus_b2 * g, g, v);
-    const float denom = sqrtf(v) / a.bc2_sqrt + a.eps;
-    p = p + (-a.step_size * m) / denom;
+    const float g = __fmul_rn(gi, a.coef);
+    if (decay) p = __fmul_rn(p, a.decay_factor);
+    m = fmaf(a.one_minus_b1, __fsub_rn(g, m), m);
+    v = fmaf(__fmul_rn(a.one_minus_b2, g), g, __fmul_rn(v, a.b2));
+    const float denom = __fadd_rn(__fdiv_rn(__fsqrt_rn(v), a.bc2_sqrt), a.eps);
+    p = fmaf(-a.step_size, __fdiv_rn(m, denom), p);
 }
 
 extern "C" __global__ void mt_adamw(const TensorDesc* __restrict__ td, const Chunk* __restrict__ ch,
