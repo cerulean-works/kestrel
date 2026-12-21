@@ -89,6 +89,11 @@ fn cluster(dh: usize) -> usize {
 fn fwd_smem(cl: usize) -> u32 {
     (1024 + 65536 + 4 * 32768 + if cl > 1 { 32768 + 32 } else { 0 }) as u32
 }
+/// Warp-specialized forward: Q, K/V rings of 3 (D=256) or 2 (D=512) slots, exchange, barriers.
+fn fwd_ws_smem(cl: usize) -> u32 {
+    let stages = if cl > 1 { 2 } else { 3 };
+    (1024 + 65536 + 2 * stages * 32768 + if cl > 1 { 32768 } else { 0 } + 256) as u32
+}
 fn dkv_smem(cl: usize) -> u32 {
     (1024 + 6 * 32768 + if cl > 1 { 32768 + 32 } else { 16384 } + 1088) as u32
 }
@@ -101,6 +106,8 @@ thread_local! {
     /// Bench-only kernel variants (bits): 1 = no wgmma, 2 = no loads after the first tile,
     /// 4 = no softmax / dS arithmetic, 8 = no cluster exchange, 16 = no dS stores.
     static DBG: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// Forward kernel: warp-specialized (`mqa_fwdws_*`, default) or the lockstep one (`mqa_fwd_*`).
+    static FWD_WS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
 
 /// Debug variants compiled into the modules (see `fwd.cu`, `bwd.cu`).
@@ -110,7 +117,14 @@ pub const DBG_VARIANTS: [usize; 9] = [1, 2, 3, 4, 7, 8, 15, 16, 31];
 fn variant(base: &'static str) -> &'static str {
     let dbg = DBG.with(|d| d.get());
     // dQ has no softmax, exchange or dS stores: only bits 1 and 2.
-    let dbg = if base.starts_with("mqa_dq") { dbg & 3 } else { dbg };
+    // The forward has no dS stores (bit 16).
+    let dbg = if base.starts_with("mqa_dq") {
+        dbg & 3
+    } else if base.starts_with("mqa_fwd") {
+        dbg & 15
+    } else {
+        dbg
+    };
     if dbg == 0 || !DBG_VARIANTS.contains(&dbg) {
         return base;
     }
@@ -184,17 +198,19 @@ pub fn forward_into(
         return Err(unsupported("out/lse buffers".into()));
     }
     let cl = cluster(g.dh);
-    let smem = fwd_smem(cl);
-    let name = if cl > 1 {
-        variant("mqa_fwd_d512")
-    } else {
-        variant("mqa_fwd_d256")
+    let ws = FWD_WS.with(|w| w.get());
+    let smem = if ws { fwd_ws_smem(cl) } else { fwd_smem(cl) };
+    let name = match (ws, cl > 1) {
+        (true, true) => variant("mqa_fwdws_d512"),
+        (true, false) => variant("mqa_fwdws_d256"),
+        (false, true) => variant("mqa_fwd_d512"),
+        (false, false) => variant("mqa_fwd_d256"),
     };
     let f = func(gpu, &FWD, name, smem)?;
     gpu.launch(
         &f,
         ((cl * g.s.div_ceil(16)) as u32, g.b as u32, 1),
-        (256, 1, 1),
+        (if ws { 384 } else { 256 }, 1, 1),
         smem,
         &Args::new()
             .ptr(q)
@@ -407,14 +423,28 @@ fn upload_problem(gpu: &Gpu, p: &flash::HostProblem) -> Result<(Tensor, Tensor, 
     Ok((q, k, v, ds, dout))
 }
 
-/// Forward + backward of `p` with this op (`mqa`) or attention/flash, gradients in `gdt`.
+/// NaN-filled buffer: a kernel that skips an element leaves NaN, so stale pool memory can never
+/// pass a comparison.
+fn poisoned(gpu: &Gpu, shape: &[usize], dtype: DType) -> Result<Tensor> {
+    gpu.upload(&vec![f32::NAN; shape.iter().product()], shape, dtype)
+}
+
+/// Forward + backward of `p` with this op (`mqa`) or attention/flash, gradients in `gdt`. All
+/// outputs go to NaN-filled buffers.
 fn run(gpu: &Gpu, p: &flash::HostProblem, mqa: bool, gdt: DType) -> Result<GpuOut> {
     let g = p.cfg.g;
     let (q, k, v, ds, dout) = upload_problem(gpu, p)?;
-    let (o, saved) = if mqa { forward(gpu, &p.cfg, &q, &k, &v, &ds, None)? } else { flash::forward(gpu, &p.cfg, &q, &k, &v, &ds, None)? };
-    let dq = gpu.empty(&[g.b, g.hq, g.s, g.dh], DType::BF16)?;
-    let dk = gpu.empty(&[g.b, 1, g.s, g.dh], gdt)?;
-    let dv = gpu.empty(&[g.b, 1, g.s, g.dh], gdt)?;
+    let o = poisoned(gpu, &[g.b * g.s, g.hq * g.dh], DType::BF16)?;
+    let lse = poisoned(gpu, &[g.b, g.hq, g.s], DType::F32)?;
+    if mqa {
+        forward_into(gpu, &p.cfg, &q, &k, &v, &ds, None, &o, &lse)?;
+    } else {
+        flash::forward_into(gpu, &p.cfg, &q, &k, &v, &ds, None, &o, &lse)?;
+    }
+    let saved = Saved { q, k, v, out: o, lse, doc_start: ds, sinks: None, cfg: p.cfg };
+    let dq = poisoned(gpu, &[g.b, g.hq, g.s, g.dh], DType::BF16)?;
+    let dk = poisoned(gpu, &[g.b, 1, g.s, g.dh], gdt)?;
+    let dv = poisoned(gpu, &[g.b, 1, g.s, g.dh], gdt)?;
     let t = Targets { dq: &dq, dk: &dk, dv: &dv, accumulate: false, dsinks: None };
     if mqa {
         backward_into(gpu, &saved, &dout, &t)?;
@@ -422,7 +452,7 @@ fn run(gpu: &Gpu, p: &flash::HostProblem, mqa: bool, gdt: DType) -> Result<GpuOu
         flash::backward_into(gpu, &saved, &dout, &t)?;
     }
     Ok(GpuOut {
-        o: gpu.to_vec_f32(&o)?,
+        o: gpu.to_vec_f32(&saved.out)?,
         lse: gpu.to_vec_f32(&saved.lse)?,
         dq: gpu.to_vec_f32(&dq)?,
         dk: gpu.to_vec_f32(&dk)?,
@@ -621,8 +651,9 @@ fn check(gpu: &Gpu) -> Result<Vec<CheckReport>> {
         out.push(mask_probe(gpu, Config::new(heads(1, s, 256)).window(512), vec![0; s])?);
     }
     out.push(mask_probe(gpu, Config::new(heads(2, 700, 512)), doc_start_rows(2, 700, &[333, 367]))?);
-    // 4. Native sizes against attention/flash.
+    // 4. Native sizes against attention/flash; both forward kernels bitwise equal.
     out.extend(native_vs_flash(gpu)?);
+    out.extend(forward_variants(gpu)?);
     // 5. Packed documents (YAML lengths, T = 8192).
     out.extend(packed_checks(gpu)?);
     // 6. Shared KV: accumulation over 16 local / 4 global consumers.
@@ -662,6 +693,40 @@ fn native_vs_flash(gpu: &Gpu) -> Result<Vec<CheckReport>> {
             judge_exact(&mut r, "rerun dK", &f2.dk, &f.dk);
             judge_exact(&mut r, "rerun dV", &f2.dv, &f.dv);
         }
+        out.push(r);
+    }
+    Ok(out)
+}
+
+/// The warp-specialized and the lockstep forward kernels do the same arithmetic in the same
+/// order: out and LSE must be bitwise equal (native shapes, a small window, packed documents).
+fn forward_variants(gpu: &Gpu) -> Result<Vec<CheckReport>> {
+    let layout = DocLayout::single_row(&YAML_DOC_LENGTHS);
+    let cases: Vec<(String, Config, Vec<i32>)> = vec![
+        ("local base".into(), Config::new(heads(4, 2048, 256)).window(512).scale(1.0), vec![0; 4 * 2048]),
+        ("global base".into(), Config::new(heads(4, 2048, 512)).scale(1.0), vec![0; 4 * 2048]),
+        ("W=100 S=333".into(), Config::new(heads(2, 333, 256)).window(100), doc_start_rows(2, 333, &[1, 2, 3, 5, 9, 40, 273])),
+        ("packed local".into(), Config::new(heads(1, layout.s, 256)).window(512).scale(1.0), layout.doc_start.clone()),
+        ("packed global".into(), Config::new(heads(1, layout.s, 512)).scale(1.0), layout.doc_start.clone()),
+    ];
+    let mut out = Vec::new();
+    for (i, (name, cfg, ds)) in cases.into_iter().enumerate() {
+        let g = cfg.g;
+        let p = make_problem(cfg, ds, 1500 + i as u64);
+        let (q, k, v, ds, _) = upload_problem(gpu, &p)?;
+        let mut res = Vec::new();
+        for ws in [true, false] {
+            FWD_WS.with(|w| w.set(ws));
+            let o = poisoned(gpu, &[g.b * g.s, g.hq * g.dh], DType::BF16)?;
+            let lse = poisoned(gpu, &[g.b, g.hq, g.s], DType::F32)?;
+            let r = forward_into(gpu, &cfg, &q, &k, &v, &ds, None, &o, &lse);
+            FWD_WS.with(|w| w.set(true));
+            r?;
+            res.push((gpu.to_vec_f32(&o)?, gpu.to_vec_f32(&lse)?));
+        }
+        let mut r = CheckReport::new(format!("forward warp-specialized = lockstep (bitwise): {name} B={} S={} D={}", g.b, g.s, g.dh));
+        judge_exact(&mut r, "out", &res[0].0, &res[1].0);
+        judge_exact(&mut r, "lse", &res[0].1, &res[1].1);
         out.push(r);
     }
     Ok(out)
@@ -857,14 +922,12 @@ fn bench(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
     if args.get("wgbench", 0) == 1 {
         return wgbench(gpu, args);
     }
-    let dbg = args.get("dbg", 0);
-    if dbg > 0 {
-        DBG.with(|d| d.set(dbg));
-        let r = bench_main(gpu, args);
-        DBG.with(|d| d.set(0));
-        return r;
-    }
-    bench_main(gpu, args)
+    DBG.with(|d| d.set(args.get("dbg", 0)));
+    FWD_WS.with(|w| w.set(args.get("ws", 1) == 1));
+    let r = bench_main(gpu, args);
+    DBG.with(|d| d.set(0));
+    FWD_WS.with(|w| w.set(true));
+    r
 }
 
 /// wgmma throughput: one CTA per SM, two warpgroups, each issuing `iters` committed-and-waited
@@ -946,7 +1009,13 @@ fn bench_main(gpu: &Gpu, args: &BenchArgs) -> Result<Vec<BenchReport>> {
         gpu.profile_collect()?;
         let kernels = gpu.profile_take();
         gpu.set_profiling(false);
-        let tag = if dbg > 0 { format!("{tag} dbg={dbg}") } else { tag.to_string() };
+        let mut tag = tag.to_string();
+        if mqa && !FWD_WS.with(|w| w.get()) {
+            tag += " (lockstep fwd)";
+        }
+        if dbg > 0 {
+            tag += &format!(" dbg={dbg}");
+        }
         out.push(BenchReport { name: format!("{tag} forward"), shape: shape.clone(), samples_ms: fwd, flops: fl, bytes: 0.0 });
         out.push(BenchReport { name: format!("{tag} backward (2.5x fwd FLOPs, F32 dK/dV accumulate)"), shape: shape.clone(), samples_ms: bwd, flops: fl * 2.5, bytes: 0.0 });
         out.push(BenchReport { name: format!("{tag} forward+backward"), shape: shape.clone(), samples_ms: both, flops: fl * 3.5, bytes: 0.0 });
