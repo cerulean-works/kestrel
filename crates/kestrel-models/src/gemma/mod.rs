@@ -616,6 +616,9 @@ impl Model for Gemma {
                 offsets: &batch.tok_offsets,
                 order: &batch.tok_order,
                 n_uniq: batch.n_uniq,
+                // No padding row: packed pretraining has no padding and the main embedding
+                // backward treats every id alike (HF reference: `pad_token_id=None`).
+                padding_idx: None,
             },
             ps.grad(self.ple_table),
             &pmp,
