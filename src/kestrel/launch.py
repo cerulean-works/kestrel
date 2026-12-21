@@ -74,6 +74,23 @@ def git_commit() -> tuple[str, bool]:
     return sha, bool(status)
 
 
+def sources_changed_since(sha: str, root: Path | None = None) -> bool:
+    """Whether the checkout's sources differ from commit SHA: tracked files changed
+    (committed or not) or untracked files present, `experiments/` excluded. Nest packages
+    the working tree at every submit attempt, so a job that waits for admission must still
+    match the commit it records."""
+    root = root or repo_root()
+    spec = ["--", ".", ":(exclude)experiments"]
+    diff = subprocess.run(["git", "diff", "--quiet", sha, *spec], cwd=root).returncode
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", *spec],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return diff != 0 or bool(untracked)
+
+
 def _retry(fn, *args, **kwargs):
     """Calls a Nest API, waiting out the controller's per-account rate limit."""
     # Admission refusals ("retry once a Run finishes") wait for a free Run slot: with a
@@ -186,13 +203,24 @@ def submit_task(
     existing = _retry(nest.Execution.find, key)
     job = existing
     attempt = 0
+    start_digest = source_manifest()["digest"] if dirty else None
+
+    def submit(k: str) -> nest.Execution:
+        # Every attempt (also after an admission refusal) sends the tree as it is now.
+        if source_manifest()["digest"] != start_digest if dirty else sources_changed_since(sha):
+            raise SystemExit(
+                f"sources changed while waiting to submit (recorded commit {sha[:12]}); "
+                "nothing was submitted: resubmit from the current checkout"
+            )
+        return remote.submit_with_key(k, task, args, commit=sha)
+
     while job is None:
         # A submission refused for admission still claims its key on the controller;
         # a retry then needs a new key (same prefix, so `find` by the base key misses it,
         # which only costs a duplicate run, never a wrong result).
         try_key = key if attempt == 0 else f"{key}-r{attempt}"
         try:
-            job = _retry(remote.submit_with_key, try_key, task, args, commit=sha)
+            job = _retry(submit, try_key)
             key = try_key
         except nest.errors.ControllerRefusalError as exc:
             if "idempotency_conflict" not in str(exc) or attempt >= 5:
