@@ -1,0 +1,5 @@
+# slice.yaml with the atomic (non-reproducible) embedding backward: a valid Rust variant
+# whose runs differ, for `parity --samples N --sample-config` (sampling-noise spread).
+extends: slice.yaml
+model_config:
+  deterministic_embedding: false
